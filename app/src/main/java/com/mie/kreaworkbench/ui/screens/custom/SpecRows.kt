@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +33,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,13 +72,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.composables.icons.lucide.ArrowDown
+import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.BUILTIN_SIZES
 import com.mie.kreaworkbench.data.LEGACY_BUILTIN_SIZE_VALUES
 import com.mie.kreaworkbench.data.modelFileName
 import com.mie.kreaworkbench.data.workflows.LoraEntry
+import com.mie.kreaworkbench.data.workflows.LoraStackNode
+import com.mie.kreaworkbench.data.workflows.LoraStackRow
+import com.mie.kreaworkbench.data.workflows.enabledCount
 import com.mie.kreaworkbench.data.workflows.ImportedWorkflowMeta
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_720P
@@ -82,6 +96,7 @@ import com.mie.kreaworkbench.data.workflows.loraStrengthKey
 import com.mie.kreaworkbench.data.workflows.shownHelp
 import com.mie.kreaworkbench.data.workflows.videoSourceWarnLimit
 import com.mie.kreaworkbench.ui.components.CompactMenuField
+import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.CompactTextField
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
@@ -1006,3 +1021,267 @@ private fun specSliderColors() =
 private fun specChipColors() =
     if (LocalGlassChrome.current) glassChipColors() else FilterChipDefaults.filterChipColors()
 
+
+// ---------------------------------------------------------------------------
+// AusBoss LoRA 栈（inputs.loras 字符串）：独立开关 / 整体开关 / 强度 / 增删 / 调序
+// 与上面的 LoraToggleRow 不同，这里能改栈的内容本身——加行、删行、换文件。
+// ---------------------------------------------------------------------------
+
+/**
+ * 一个栈节点一个区块：标题 + 整体开关（对齐网页端「2/2 on」）+ 每行 + 「+ LoRA」。
+ * loras 被连线或原文解析不了时 node.editable=false，只显示只读提示。
+ */
+@Composable
+fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
+    val rows = vm.rowsFor(node.nodeId)
+    var pickerOpen by remember { mutableStateOf(false) }
+    val allLabel = stringResource(R.string.lora_stack_all_cd)
+    val glassy = LocalGlassChrome.current
+    val labelInk = if (glassy) ImmersiveInk else MaterialTheme.colorScheme.onSurface
+    val metaInk = if (glassy) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.lora_stack_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = labelInk,
+                )
+                Text(
+                    "${node.nodeTitle} · ${enabledCount(rows)}/${rows.size} on",
+                    fontSize = 11.sp,
+                    color = metaInk,
+                )
+            }
+            Switch(
+                checked = rows.isNotEmpty() && rows.all { it.enabled },
+                onCheckedChange = { vm.setAllStackRows(node.nodeId, it) },
+                enabled = rows.isNotEmpty(),
+                modifier = Modifier.semantics {
+                    contentDescription = allLabel
+                },
+                colors = specSwitchColors(),
+            )
+        }
+        if (rows.isEmpty()) {
+            Text(
+                stringResource(R.string.lora_stack_empty_rows),
+                fontSize = 11.sp,
+                color = metaInk,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        rows.forEachIndexed { index, row -> StackRowItem(vm, node.nodeId, row, index, rows.size) }
+        if (node.editable) {
+            TextButton(onClick = { pickerOpen = true }, modifier = Modifier.padding(top = 4.dp)) {
+                Icon(Lucide.Plus, null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(4.dp))
+                Text(stringResource(R.string.lora_stack_add), style = MaterialTheme.typography.labelLarge)
+            }
+        } else {
+            Text(
+                stringResource(R.string.lora_stack_readonly),
+                fontSize = 11.sp,
+                color = metaInk,
+            )
+        }
+    }
+    if (pickerOpen) {
+        LoraPickSheet(
+            files = vm.loraFiles,
+            loading = vm.loraFilesLoading,
+            onDismiss = { pickerOpen = false },
+            onRefresh = { vm.refreshLoraFiles() },
+        ) { name ->
+            vm.addStackRow(node.nodeId, name)
+            pickerOpen = false
+        }
+    }
+}
+
+/** 一行：开关 + 文件名 + 强度框；下一行是上移 / 下移 / 删除。 */
+@Composable
+private fun StackRowItem(
+    vm: CustomModel,
+    nodeId: String,
+    row: LoraStackRow,
+    index: Int,
+    count: Int,
+) {
+    val glassy = LocalGlassChrome.current
+    val labelInk = if (glassy) ImmersiveInk else MaterialTheme.colorScheme.onSurface
+    val metaInk = if (glassy) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant
+    val alphaMod = if (row.enabled) Modifier else Modifier.alpha(0.5f)
+    val rowToggleCd = stringResource(R.string.lora_toggle_cd)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Row(
+            modifier = alphaMod.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Switch(
+                checked = row.enabled,
+                onCheckedChange = { vm.setStackRowEnabled(nodeId, row.id, it) },
+                modifier = Modifier.semantics { contentDescription = rowToggleCd },
+                colors = specSwitchColors(),
+            )
+            Text(
+                modelFileName(row.name).ifBlank { stringResource(R.string.lora_stack_no_file) },
+                modifier = Modifier.weight(1f),
+                fontSize = 12.sp,
+                color = if (row.name.isBlank()) metaInk else labelInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            CompactTextField(
+                value = vm.strengthText(row),
+                onValueChange = { vm.setStackStrength(nodeId, row.id, it) },
+                modifier = Modifier.width(64.dp),
+                keyboardType = KeyboardType.Decimal,
+                enabled = row.enabled,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            IconButton(
+                onClick = { vm.moveStackRow(nodeId, row.id, -1) },
+                enabled = index > 0,
+                modifier = Modifier.size(26.dp),
+            ) {
+                Icon(
+                    Lucide.ArrowUp, stringResource(R.string.lora_move_up),
+                    modifier = Modifier.size(14.dp),
+                    tint = if (index > 0) metaInk else metaInk.copy(alpha = 0.35f),
+                )
+            }
+            IconButton(
+                onClick = { vm.moveStackRow(nodeId, row.id, 1) },
+                enabled = index < count - 1,
+                modifier = Modifier.size(26.dp),
+            ) {
+                Icon(
+                    Lucide.ArrowDown, stringResource(R.string.lora_move_down),
+                    modifier = Modifier.size(14.dp),
+                    tint = if (index < count - 1) metaInk else metaInk.copy(alpha = 0.35f),
+                )
+            }
+            IconButton(
+                onClick = { vm.removeStackRow(nodeId, row.id) },
+                modifier = Modifier.size(26.dp),
+            ) {
+                Icon(
+                    Lucide.Trash2, stringResource(R.string.lora_remove),
+                    modifier = Modifier.size(14.dp),
+                    tint = metaInk,
+                )
+            }
+        }
+    }
+}
+
+/** LoRA 文件选择器：搜索 + 列表；列表为空时给「刷新」出口（可能是服务器没连上）。 */
+@Composable
+private fun LoraPickSheet(
+    files: List<String>,
+    loading: Boolean,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query, files) {
+        val q = query.trim()
+        if (q.isEmpty()) files else files.filter { it.contains(q, ignoreCase = true) }
+    }
+    val body: @Composable () -> Unit = {
+        LoraPickBody(
+            files = filtered,
+            total = files.size,
+            loading = loading,
+            query = query,
+            onQueryChange = { query = it },
+            onRefresh = onRefresh,
+            onPick = onPick,
+        )
+    }
+    if (LocalGlassChrome.current) {
+        GlassBottomSheet(onDismissRequest = onDismiss) { body() }
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismiss) { body() }
+    }
+}
+
+@Composable
+private fun LoraPickBody(
+    files: List<String>,
+    total: Int,
+    loading: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.lora_stack_pick),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onRefresh) {
+                Icon(Lucide.RefreshCw, null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(4.dp))
+                Text(stringResource(R.string.action_refresh))
+            }
+        }
+        Text(
+            stringResource(R.string.lora_stack_search),
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+        )
+        CompactTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        when {
+            files.isEmpty() -> Text(
+                if (loading) stringResource(R.string.lora_stack_loading) else stringResource(R.string.lora_stack_empty),
+                fontSize = 12.sp,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
+                itemsIndexed(files) { _, item ->
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clickable { onPick(item) }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        Text(modelFileName(item), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val dir = item.substringBeforeLast('\\', "").ifBlank { item.substringBeforeLast('/', "") }
+                        if (dir.isNotBlank()) {
+                            Text(
+                                dir,
+                                fontSize = 11.sp,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.lora_stack_total, total),
+            fontSize = 11.sp,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
+    }
+}

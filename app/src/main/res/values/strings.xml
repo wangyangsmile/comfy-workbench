@@ -733,4 +733,19 @@
     <string name="onboarding_skip_body">Server setup and workflow selection aren\'t finished yet. You can go in now and reopen Quick Start later from Settings › About.</string>
     <string name="onboarding_skip_stay">Keep setting up</string>
     <string name="onboarding_skip_go">Enter anyway</string>
+    <!-- AusBoss LoRA stack (inputs.loras): add / remove / reorder / strength -->
+    <string name="lora_stack_title">LoRA stack</string>
+    <string name="lora_stack_add">Add LoRA</string>
+    <string name="lora_stack_readonly">This stack\'s loras input is linked or cannot be parsed, so it is read-only</string>
+    <string name="lora_stack_empty_rows">No LoRA in this stack yet — add one below</string>
+    <string name="lora_stack_pick">Pick a LoRA file</string>
+    <string name="lora_stack_search">Search file name</string>
+    <string name="lora_stack_loading">Reading the server\'s LoRA list…</string>
+    <string name="lora_stack_empty">No files available: check the ComfyUI connection or tap refresh</string>
+    <string name="lora_stack_total">%1$d files</string>
+    <string name="lora_stack_no_file">(no file picked, will not apply)</string>
+    <string name="lora_stack_all_cd">LoRA stack master switch</string>
+    <string name="lora_move_up">Move up</string>
+    <string name="lora_move_down">Move down</string>
+    <string name="lora_remove">Remove</string>
 </resources>

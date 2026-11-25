@@ -35,6 +35,17 @@ import com.mie.kreaworkbench.data.comfy.readCache
 import com.mie.kreaworkbench.data.comfy.writeCache
 import com.mie.kreaworkbench.data.settings.UserSettings
 import com.mie.kreaworkbench.data.workflows.LoraEntry
+import com.mie.kreaworkbench.data.workflows.LoraStackNode
+import com.mie.kreaworkbench.data.workflows.LoraStackRow
+import com.mie.kreaworkbench.data.workflows.allEnabled
+import com.mie.kreaworkbench.data.workflows.clampStackStrength
+import com.mie.kreaworkbench.data.workflows.loraStackNodes
+import com.mie.kreaworkbench.data.workflows.movedRow
+import com.mie.kreaworkbench.data.workflows.newStackRow
+import com.mie.kreaworkbench.data.workflows.stackRowJson
+import com.mie.kreaworkbench.data.workflows.stackRowsOf
+import com.mie.kreaworkbench.data.workflows.withRow
+import com.mie.kreaworkbench.data.workflows.withoutRow
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_720P
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_SOURCE
@@ -205,6 +216,20 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
     var loraManaged by mutableStateOf(emptySet<String>())
         private set
 
+    // AusBoss LoRA 栈（items.loras 字符串）：节点来自工作流，行内容按工作流持久化在 kwb_lora_stack
+    var stackNodes by mutableStateOf(emptyList<LoraStackNode>())
+        private set
+    var stackRows by mutableStateOf(emptyMap<String, List<LoraStackRow>>())
+        private set
+    /** 栈行强度框的文本，key = 行 id（与行值分开存，允许用户打到一半） */
+    var stackStrengthText by mutableStateOf(emptyMap<String, String>())
+        private set
+    /** 「+ LoRA」选择器的文件列表（/object_info/LoraLoader → lora_name，带本地缓存） */
+    var loraFiles by mutableStateOf(emptyList<String>())
+        private set
+    var loraFilesLoading by mutableStateOf(false)
+        private set
+
     // 当前绑定工作流的 definition.json（restore / restoreDefaults 读 def 顶层 kwb_lora_* 用）
     private var defJson: JSONObject? = null
 
@@ -369,13 +394,18 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
                 }
             }.let { upgradeSamplerComboSpecs(it, wf) }
             loraEntries = loraEntriesOf(wf)
+            stackNodes = loraStackNodes(wf)
+            stackRows = stackNodes.associate { it.nodeId to it.rows }
             restore(id)
             loraManaged = loraManagedSpecKeys(loraEntries, specs)
             // 换绑先清上一工作流的选项映射，避免同名 key（node|field 可能撞）串台；
             // 下面 loadChoices 失败的槽位就是「无选项 + 提示」，而不是残留旧值
             modelChoices = emptyMap()
             comboChoices = emptyMap()
+            stackStrengthText = emptyMap()
             loadChoices()
+            // 有 AusBoss 栈节点时顺手把 LoRA 文件列表拉好，点「+ LoRA」不用等
+            if (stackNodes.any { it.editable }) ensureLoraFiles()
             maybeAutoRefreshChoices()
         } catch (e: Exception) {
             message = e.message ?: e.javaClass.simpleName
@@ -454,6 +484,17 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         val def = defJson
         loraOn = resolveLoraOn(loraEntries, saved, def)
         loraStrength = resolveLoraStrength(loraEntries, specs, saved, def)
+        // AusBoss 栈：saved.kwb_lora_stack 优先于工作流原文（用户加过 / 删过的行以存下来的为准）
+        val savedStacks = saved.optJSONObject("kwb_lora_stack")
+        if (savedStacks != null && stackNodes.isNotEmpty()) {
+            val next = HashMap<String, List<LoraStackRow>>(stackRows)
+            for (node in stackNodes) {
+                if (!node.editable) continue
+                val arr = savedStacks.optJSONArray(node.nodeId) ?: continue
+                next[node.nodeId] = stackRowsOf(arr)
+            }
+            stackRows = next
+        }
     }
 
     private fun trimNum(d: Double): String =
@@ -671,6 +712,15 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         loraStrength.forEach { (k, v) ->
             v.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { loraStrengthDoc.put(k, it) }
         }
+        // AusBoss 栈：整栈按节点落盘，换绑回来还是用户调过的那套
+        val stackDoc = JSONObject()
+        for (node in stackNodes) {
+            val rows = stackRows[node.nodeId] ?: continue
+            if (!node.editable) continue
+            val arr = JSONArray()
+            for (row in rows) arr.put(stackRowJson(row))
+            stackDoc.put(node.nodeId, arr)
+        }
         val doc = JSONObject()
             .put("values", values)
             .put("sizes", JSONArray(sizesSelected))
@@ -682,6 +732,7 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
             )
             .put("kwb_lora_on", loraOnDoc)
             .put("kwb_lora_strength", loraStrengthDoc)
+            .put("kwb_lora_stack", stackDoc)
         c.workflowStore.saveValues(id, doc)
     }
 
@@ -736,6 +787,84 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         val filtered = raw.filter { it.isDigit() || it == '.' || it == '-' }.take(20)
         loraStrength = loraStrength + (strengthKey to filtered)
         persist()
+    }
+
+    // ---- AusBoss LoRA 栈（inputs.loras 字符串） ----
+
+    /** 某栈节点当前的行。 */
+    fun rowsFor(nodeId: String): List<LoraStackRow> = stackRows[nodeId].orEmpty()
+
+    /** 强度输入框的文本（用户可能正打到一半，如 "0."，所以文本与行值分开存）。 */
+    fun strengthText(row: LoraStackRow): String =
+        stackStrengthText[row.id] ?: if (row.strength == row.strength.toLong().toDouble()) {
+            row.strength.toLong().toString()
+        } else {
+            row.strength.toString()
+        }
+
+    private fun editRows(nodeId: String, edit: (List<LoraStackRow>) -> List<LoraStackRow>) {
+        stackRows = stackRows + (nodeId to edit(rowsFor(nodeId)))
+        persist()
+    }
+
+    fun addStackRow(nodeId: String, name: String) {
+        editRows(nodeId) { it + newStackRow(name, 1.0, it.size) }
+    }
+
+    fun removeStackRow(nodeId: String, rowId: String) {
+        editRows(nodeId) { it.withoutRow(rowId) }
+        stackStrengthText = stackStrengthText - rowId
+    }
+
+    fun moveStackRow(nodeId: String, rowId: String, delta: Int) {
+        editRows(nodeId) { it.movedRow(rowId, delta) }
+    }
+
+    fun setStackRowEnabled(nodeId: String, rowId: String, on: Boolean) {
+        editRows(nodeId) { rows -> rows.map { if (it.id == rowId) it.copy(enabled = on) else it } }
+    }
+
+    /** 整体开关：全部置为 [on]。 */
+    fun setAllStackRows(nodeId: String, on: Boolean) {
+        editRows(nodeId) { it.allEnabled(on) }
+    }
+
+    /** 强度：文本实时回显，只有能解析成数字时才写进行值（越界夹到 ±10）。 */
+    fun setStackStrength(nodeId: String, rowId: String, raw: String) {
+        val filtered = raw.filter { it.isDigit() || it == '.' || it == '-' }.take(8)
+        stackStrengthText = stackStrengthText + (rowId to filtered)
+        val value = filtered.toDoubleOrNull() ?: return
+        val clamped = clampStackStrength(value)
+        editRows(nodeId) { rows ->
+            rows.map { if (it.id == rowId) it.copy(strength = clamped, strengthClip = clamped) else it }
+        }
+    }
+
+    /** 「+ LoRA」的文件列表：先吃本地缓存，再联网刷新（/object_info/LoraLoader 的 lora_name）。 */
+    private suspend fun ensureLoraFiles(force: Boolean = false) {
+        if (!force && loraFiles.isNotEmpty()) return
+        val dir = File(getApplication<Application>().filesDir, "objinfo")
+        val serverUrl = c.settings.current().serverUrl
+        if (!force) {
+            val cached = withContext(Dispatchers.IO) { readCache(dir, serverUrl) }["LoraLoader|lora_name"]
+            if (!cached.isNullOrEmpty()) loraFiles = cached
+        }
+        loraFilesLoading = true
+        try {
+            val list = c.api.modelChoices("LoraLoader", "lora_name")
+            if (list.isNotEmpty()) {
+                loraFiles = list
+                withContext(Dispatchers.IO) { writeCache(dir, serverUrl, mapOf("LoraLoader|lora_name" to list)) }
+            }
+        } catch (_: Exception) {
+            // 拉不到就继续用缓存；选择器里会说明
+        } finally {
+            loraFilesLoading = false
+        }
+    }
+
+    fun refreshLoraFiles() {
+        viewModelScope.launch { ensureLoraFiles(force = true) }
     }
 
     // ---- 抽卡共享筛选（决策 2，按工作流记忆在 kwb_draw_filter） ----
@@ -1316,6 +1445,19 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
             if (states.length() > 0) loraStates = states
             if (strengths.length() > 0) loraStrengths = strengths
         }
+        // AusBoss 栈：整栈随任务走，服务端只做字符串替换，所以「这张图用了哪几个 LoRA」是可复现的
+        var loraStacks: JSONObject? = null
+        if (stackNodes.any { it.editable }) {
+            val doc = JSONObject()
+            for (node in stackNodes) {
+                if (!node.editable) continue
+                val rows = stackRows[node.nodeId] ?: continue
+                val arr = JSONArray()
+                for (row in rows) arr.put(stackRowJson(row))
+                doc.put(node.nodeId, arr)
+            }
+            if (doc.length() > 0) loraStacks = doc
+        }
         val body = buildCustomBody(
             clientId = jobClientId,
             workflowId = id,
@@ -1331,6 +1473,7 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
                     ?.let { getApplication<Application>().workflowLabelStr(it) }.orEmpty(),
             loraStates = loraStates,
             loraStrengths = loraStrengths,
+            loraStacks = loraStacks,
         )
         val hasImageSpec = specs.any { Specs.type(it) == "file:image" }
         val hasVideoSpec = specs.any { Specs.type(it) == "file:video" }

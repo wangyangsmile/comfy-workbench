@@ -21,6 +21,7 @@ fun buildCustomBody(
     workflowName: String = "",
     loraStates: JSONObject? = null,
     loraStrengths: JSONObject? = null,
+    loraStacks: JSONObject? = null,
 ): JSONObject = JSONObject()
     .put("client_job_id", clientId)
     .put("mode", "custom")
@@ -37,6 +38,8 @@ fun buildCustomBody(
     // LoRA 开关 / 强度（round16）：服务端不读，只有 buildCustomWorkflows 用；老 body 无这些键 → 不变
     .apply { if (loraStates != null && loraStates.length() > 0) put("kwb_lora", loraStates) }
     .apply { if (loraStrengths != null && loraStrengths.length() > 0) put("kwb_lora_strength", loraStrengths) }
+    // AusBoss LoRA 栈：{"<nodeId>": [行对象…]}，只有 buildCustomWorkflows 用；老 body 无此键 → 不变
+    .apply { if (loraStacks != null && loraStacks.length() > 0) put("kwb_lora_stack", loraStacks) }
 
 private val SIZE_TOKEN = Regex("""\d+[xX×]\d+""")
 

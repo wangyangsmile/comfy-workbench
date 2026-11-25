@@ -8,6 +8,7 @@ import com.mie.kreaworkbench.ui.locale.str
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.WorkflowStore
 import com.mie.kreaworkbench.data.workflows.applyLoraStates
+import com.mie.kreaworkbench.data.workflows.applyLoraStacks
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.random.Random
@@ -38,6 +39,8 @@ suspend fun buildCustomWorkflows(ctx: Context, body: JSONObject): List<BuiltFlow
     // LoRA 开关 / 强度（round16）：老 body 没有这两个键 → null → 行为不变
     val loraStates = body.optJSONObject("kwb_lora")
     val loraStrengths = body.optJSONObject("kwb_lora_strength")
+    // AusBoss 栈：{"<nodeId>": [行对象…]}，整栈替换；老 body 没有 → null → 行为不变
+    val loraStacks = body.optJSONObject("kwb_lora_stack")
     val fixedPatches = Specs.fixedPatches(defJson)
 
     // 选中尺寸（image_sizes spec 的 values 是 "WxH" 数组）；没有 image_sizes spec 就单尺寸走 batch_count 张
@@ -142,6 +145,8 @@ suspend fun buildCustomWorkflows(ctx: Context, body: JSONObject): List<BuiltFlow
             }
             // LoRA 最后写（round16）：优先级 = 关闭(0) > 自动强度框 > 旧暴露参数 / mirror_to > 工作流原值
             applyLoraStates(wf, loraStates, loraStrengths)
+            // AusBoss 栈（整串 loras 替换）：增删调都在这一笔，写在 applyLoraStates 之后
+            applyLoraStacks(wf, loraStacks)
             result.add(BuiltFlow(seed = recordSeed, wf = wf, width = w.coerceAtLeast(0), height = h.coerceAtLeast(0)))
         }
     }

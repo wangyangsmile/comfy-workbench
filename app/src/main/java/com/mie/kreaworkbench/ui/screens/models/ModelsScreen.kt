@@ -55,6 +55,7 @@ import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.nav.NavModel
 import com.mie.kreaworkbench.ui.screens.custom.CustomModel
+import com.mie.kreaworkbench.ui.screens.custom.LoraStackSection
 import com.mie.kreaworkbench.ui.screens.custom.LoraToggleRow
 import com.mie.kreaworkbench.ui.screens.custom.SpecRow
 import com.mie.kreaworkbench.ui.locale.knownText
@@ -154,7 +155,9 @@ fun ModelsScreen(vm: CustomModel = viewModel(), nav: NavModel = viewModel()) {
                         Specs.type(it) in setOf("select", "int", "float", "bool") && !it.optBoolean("kwb_gen") &&
                             Specs.key(it) !in vm.loraManaged
                     }
-                    if (modelSpecs.isNotEmpty() || loraExtra.isNotEmpty()) {
+                    // AusBoss 栈节点：能增删、调序、调强度，排在 LoRA 开关后面
+                    val stackNodes = vm.stackNodes
+                    if (modelSpecs.isNotEmpty() || loraExtra.isNotEmpty() || stackNodes.isNotEmpty()) {
                         GlassCard(padding = 12.dp, glassFields = true) {
                             Text(stringResource(R.string.label_model), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
                             Spacer(Modifier.height(4.dp))
@@ -165,6 +168,7 @@ fun ModelsScreen(vm: CustomModel = viewModel(), nav: NavModel = viewModel()) {
                             }
                             modelHead.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                             loraExtra.forEach { entry -> LoraToggleRow(vm, entry) }
+                            stackNodes.forEach { node -> LoraStackSection(vm, node) }
                             modelTail.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                         }
                         Spacer(Modifier.height(12.dp))

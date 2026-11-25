@@ -733,4 +733,19 @@
     <string name="onboarding_skip_body">服务器配置和工作流选择还没做完。可以先进入，稍后在「设置 › 关于」里重新打开快速开始。</string>
     <string name="onboarding_skip_stay">继续配置</string>
     <string name="onboarding_skip_go">仍要进入</string>
+    <!-- AusBoss LoRA 栈（inputs.loras）：增删 / 调序 / 调强度 -->
+    <string name="lora_stack_title">LoRA 栈</string>
+    <string name="lora_stack_add">添加 LoRA</string>
+    <string name="lora_stack_readonly">这一栈的 loras 是连线输入或原文无法解析，暂不可编辑</string>
+    <string name="lora_stack_empty_rows">这一栈还没有 LoRA，点下面添加</string>
+    <string name="lora_stack_pick">选择 LoRA 文件</string>
+    <string name="lora_stack_search">搜索文件名</string>
+    <string name="lora_stack_loading">正在读取服务器的 LoRA 列表…</string>
+    <string name="lora_stack_empty">没有拿到可选文件：确认已连接 ComfyUI，或点右上角刷新</string>
+    <string name="lora_stack_total">共 %1$d 个文件</string>
+    <string name="lora_stack_no_file">（未选择文件，不会生效）</string>
+    <string name="lora_stack_all_cd">LoRA 栈总开关</string>
+    <string name="lora_move_up">上移</string>
+    <string name="lora_move_down">下移</string>
+    <string name="lora_remove">删除</string>
 </resources>
