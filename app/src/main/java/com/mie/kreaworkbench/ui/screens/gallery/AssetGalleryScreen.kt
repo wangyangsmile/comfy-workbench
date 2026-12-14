@@ -80,7 +80,6 @@ import com.composables.icons.lucide.X
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.RemoteAsset
-import com.mie.kreaworkbench.data.assets.assetViewUrl
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
@@ -220,6 +219,7 @@ fun AssetGalleryScreen(
                     itemsIndexed(vm.items, key = { _, item -> item.id }) { index, item ->
                         AssetCell(
                             asset = item,
+                            vmViewUrl = vm.viewUrl(item, thumb = true),
                             ratio = vm.ratioOf(item.id),
                             selecting = vm.selecting,
                             checked = vm.isSelected(item.id),
@@ -295,6 +295,7 @@ fun AssetGalleryScreen(
 @Composable
 private fun AssetCell(
     asset: RemoteAsset,
+    vmViewUrl: String,
     ratio: Float,
     selecting: Boolean,
     checked: Boolean,
@@ -320,7 +321,7 @@ private fun AssetCell(
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(ctx)
-                    .data(assetViewUrl(asset, thumb = true))
+                    .data(vmViewUrl)
                     // 缩略图按格子宽度解码，避免把 2K 原图整张塞进内存
                     .size(540)
                     .crossfade(120)

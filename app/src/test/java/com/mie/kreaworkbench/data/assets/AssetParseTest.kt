@@ -132,16 +132,24 @@ class AssetParseTest {
     }
 
     @Test
-    fun viewUrlUsesFolderAndThumbFlag() {
+    fun viewUrlIsAbsoluteAndCarriesFolderAndThumbFlag() {
         val a = parseRemoteAsset(assetJson(subfolder = "blacked"))!!
-        val full = assetViewUrl(a, thumb = false)
-        assertTrue(full.startsWith("/view?filename=ComfyUI_00013_.png"))
+        val base = "http://192.168.1.9:8188"
+        val full = assetViewUrl(a, base, thumb = false)
+        // v1.0 第一版就是漏了 base，Coil 拿到相对路径直接放弃 → 有参数没图。
+        assertTrue("必须以 http 开头（相对路径 Coil 不认）", full.startsWith("http://192.168.1.9:8188/view?filename=ComfyUI_00013_.png"))
         assertTrue(full.contains("subfolder=blacked"))
         assertTrue(full.contains("type=output"))
         assertFalse(full.contains("preview="))
 
-        val thumb = assetViewUrl(a, thumb = true)
+        val thumb = assetViewUrl(a, base, thumb = true)
         assertTrue(thumb.endsWith("&preview=webp;72"))
+        assertTrue(thumb.startsWith(base))
+
+        // 尾斜杠不会拼出 //view
+        assertTrue(assetViewUrl(a, "$base/").startsWith("$base/view"))
+        // base 为空时返回空串（界面走占位，而不是发一个无 scheme 的请求）
+        assertEquals("", assetViewUrl(a, ""))
     }
 
     @Test

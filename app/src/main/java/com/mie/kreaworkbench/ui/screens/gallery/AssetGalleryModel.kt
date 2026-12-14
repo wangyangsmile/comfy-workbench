@@ -12,7 +12,9 @@ import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GALLERY_PAGE_SIZE
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.GenerationMeta
+import com.mie.kreaworkbench.data.api.baseUrl
 import com.mie.kreaworkbench.data.assets.RemoteAsset
+import com.mie.kreaworkbench.data.assets.assetViewUrl
 import com.mie.kreaworkbench.ui.locale.str
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -62,6 +64,15 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
         selection = emptySet()
     }
 
+    /**
+     * 图片 URL 的前缀（`http://ip:8188`）。
+     * `/view?...` 是相对路径，Coil 不认——必须拼上这个前缀，否则界面一片空白但参数正常。
+     */
+    var imageBase by mutableStateOf("")
+        private set
+
+    fun viewUrl(asset: RemoteAsset, thumb: Boolean): String = assetViewUrl(asset, imageBase, thumb)
+
     /** 已确认的宽高比（宽/高）：瀑布流按它排版，未知时用 [DEFAULT_RATIO]。 */
     private val ratios = mutableStateMapOf<String, Float>()
 
@@ -91,6 +102,14 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
         try {
             val av = api.probe()
             availability = av
+            // 列表能拉到说明地址可用，顺手把图片前缀定下来（Coil 用）
+            imageBase = try {
+                c.settings.baseUrl()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                ""
+            }
             if (av != GalleryAvailability.READY) {
                 items = emptyList()
                 hasMore = false

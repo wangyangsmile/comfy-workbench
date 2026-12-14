@@ -67,7 +67,6 @@ import com.composables.icons.lucide.Trash2
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GenerationMeta
 import com.mie.kreaworkbench.data.assets.RemoteAsset
-import com.mie.kreaworkbench.data.assets.assetViewUrl
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.GlassDanger
@@ -126,7 +125,7 @@ fun AssetViewerScreen(
         ) { page ->
             val asset = list.getOrNull(page) ?: return@HorizontalPager
             RemoteZoomImage(
-                url = assetViewUrl(asset, thumb = false),
+                url = vm.viewUrl(asset, thumb = false),
                 active = pager.currentPage == page,
                 onToggleChrome = { chrome = !chrome },
                 onZoomed = { if (pager.currentPage == page) zoomed = it },

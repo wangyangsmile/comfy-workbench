@@ -1,6 +1,5 @@
 package com.mie.kreaworkbench.data.assets
 
-import com.mie.kreaworkbench.data.api.imageUrl
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -188,13 +187,26 @@ fun parseGenerationMeta(o: JSONObject): GenerationMeta {
 }
 
 /**
- * 图片地址。缩略图给 `/view` 加 `preview=webp;72`：ComfyUI 会重编码成 webp（体积小一个量级），
+ * 图片地址。**必须传 [base]**（`http://ip:8188`）：`imageUrl()` 给的是以 `/` 开头的相对路径，
+ * 忘了拼就是 `/view?...` 这种没有 scheme 的地址，Coil 会直接放弃加载（界面一片空白，
+ * 但同一页的参数走 API、照常显示——v1.0 第一版就是这么挂的）。
+ *
+ * 缩略图给 `/view` 加 `preview=webp;72`：ComfyUI 重编码成 webp（体积小一个量级），
  * 尺寸不变，实际解码尺寸由 Coil 按控件大小压。
  */
-fun assetViewUrl(asset: RemoteAsset, thumb: Boolean = false): String {
-    val base = imageUrl(asset.filename, asset.subfolder, asset.source.ifBlank { "output" })
-    return if (thumb) "$base&preview=webp;72" else base
+fun assetViewUrl(asset: RemoteAsset, base: String, thumb: Boolean = false): String {
+    if (base.isBlank()) return ""
+    // 不用 Transfer.imageUrl：它把 `+` 当空格（form 编码）、把 `/` 也编码成 `%2F`，
+    // 多级子目录会被当成一个目录名。这里按路径段编码，分隔符保留。
+    val fn = encPath(asset.filename)
+    val sub = asset.subfolder.split('/').filter { it.isNotBlank() }.joinToString("/") { encPath(it) }
+    val type = encPath(asset.source.ifBlank { "output" })
+    val absolute = base.trimEnd('/') + "/view?filename=$fn&subfolder=$sub&type=$type"
+    return if (thumb) "$absolute&preview=webp;72" else absolute
 }
+
+private fun encPath(s: String): String =
+    java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
 /** 单条移走结果（服务端是逐个 move，部分失败也算成功，给计数）。 */
 data class MoveOutcome(val moved: Int, val failed: Int, val firstError: String?) {
