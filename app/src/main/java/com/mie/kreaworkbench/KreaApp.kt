@@ -10,6 +10,7 @@ import com.mie.kreaworkbench.data.CacheManager
 import com.mie.kreaworkbench.data.api.RequestAuth
 import com.mie.kreaworkbench.data.api.Transfer
 import com.mie.kreaworkbench.data.api.fileClient
+import com.mie.kreaworkbench.data.assets.AssetApi
 import com.mie.kreaworkbench.data.comfy.ComfyApi
 import com.mie.kreaworkbench.data.gacha.AdvGachaClient
 import com.mie.kreaworkbench.data.db.GalleryDb
@@ -103,6 +104,8 @@ class AppContainer(context: Context) {
     // auth 先建：api/transfer/progress 的 OkHttp 客户端都要挂它的 Basic Auth 拦截器
     val auth = RequestAuth(settings)
     val api = ComfyApi(app, settings, db, auth.interceptor)
+    /** 服务器图库（output 目录）通道：走 Waxa-Studio 的资产接口，与出图链路无关。 */
+    val assets = AssetApi(settings, auth.interceptor)
     val gacha = AdvGachaClient(app)
     val library = PromptLibraryRepo(app)
     val workflowStore = WorkflowStore(app)

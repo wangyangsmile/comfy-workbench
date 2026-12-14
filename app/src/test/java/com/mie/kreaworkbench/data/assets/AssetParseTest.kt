@@ -1,0 +1,179 @@
+package com.mie.kreaworkbench.data.assets
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 图库数据契约的单测：解析、待删除判定、URL 拼装。
+ * 样例照抄 Waxa-Studio `/waxa/assets/query` 与 `/waxa/assets/meta` 的真实返回形状。
+ */
+class AssetParseTest {
+
+    private fun assetJson(
+        id: String = "ac641dd6-b088-4e3f-8374-c353a790589a",
+        name: String = "ComfyUI_00013_.png",
+        filename: String = "ComfyUI_00013_.png",
+        subfolder: String = "",
+        source: String = "output",
+        kind: String = "image",
+        mime: String? = "image/png",
+    ) = JSONObject().apply {
+        put("id", id)
+        put("name", name)
+        put("filename", filename)
+        put("subfolder", subfolder)
+        put("source", source)
+        put("kind", kind)
+        put("mime_type", mime ?: JSONObject.NULL)
+        put("size", 1_234_567L)
+        put("created_at", 1_700_000_000_000L)
+    }
+
+    @Test
+    fun parsesAsset() {
+        val a = parseRemoteAsset(assetJson())!!
+        assertEquals("ComfyUI_00013_.png", a.filename)
+        assertEquals("output", a.source)
+        assertEquals("ComfyUI_00013_", a.displayName)
+        assertEquals("image/png", a.mime)
+        assertTrue(a.isImage)
+        assertFalse(a.inTrash)
+    }
+
+    @Test
+    fun missingIdOrFilenameIsRejected() {
+        assertNull(parseRemoteAsset(assetJson(id = "")))
+        // filename 空时回退 name；两个都空才丢
+        val fallback = parseRemoteAsset(assetJson(filename = "", name = "x.png"))!!
+        assertEquals("x.png", fallback.filename)
+        assertNull(parseRemoteAsset(assetJson(filename = "", name = "")))
+    }
+
+    @Test
+    fun subfolderIsNormalizedAndTrashDetected() {
+        val nested = parseRemoteAsset(assetJson(subfolder = "/ANIMA图片/"))!!
+        assertEquals("ANIMA图片", nested.subfolder)
+        assertFalse(nested.inTrash)
+
+        val trashed = parseRemoteAsset(assetJson(subfolder = "_trash"))!!
+        assertTrue(trashed.inTrash)
+        val deeper = parseRemoteAsset(assetJson(subfolder = "_trash/2026"))!!
+        assertTrue(deeper.inTrash)
+    }
+
+    @Test
+    fun pageCarriesPagingFlags() {
+        val json = JSONObject().apply {
+            put("assets", org.json.JSONArray().put(assetJson()).put(assetJson(id = "b")))
+            put("has_more", true)
+            put("total", 919)
+        }
+        val page = parseAssetPage(json)
+        assertEquals(2, page.items.size)
+        assertTrue(page.hasMore)
+        assertEquals(919, page.total)
+    }
+
+    @Test
+    fun emptyOrBrokenPageIsEmptyNotCrash() {
+        val page = parseAssetPage(JSONObject())
+        assertTrue(page.items.isEmpty())
+        assertFalse(page.hasMore)
+        assertNull(page.total)
+    }
+
+    @Test
+    fun metaSplitsCheckpointAndLoras() {
+        val json = JSONObject().apply {
+            put("id", "a1")
+            put("prompt", "1girl, 观澜, best quality")
+            put("negative_prompt", "lowres")
+            put("resources", org.json.JSONArray().apply {
+                put(JSONObject().put("type", "checkpoint").put("name", "krea2_turbo.safetensors"))
+                put(JSONObject().put("type", "lora").put("name", "Moss/style/真实系/空気感写真").put("weight", 0.8))
+                put(JSONObject().put("type", "lora").put("name", "Moss\\很好的工作流lora\\lora_latest.safetensors"))
+            })
+            put("params", JSONObject().apply {
+                put("seed", 12345L).put("steps", 8).put("cfg", 1.0)
+                put("sampler_name", "euler").put("scheduler", "simple")
+                put("width", 1328).put("height", 1776)
+            })
+            put("has_workflow", true)
+        }
+        val meta = parseGenerationMeta(json)
+        assertEquals("1girl, 观澜, best quality", meta.prompt)
+        assertEquals("krea2_turbo.safetensors", meta.checkpointName)
+        assertEquals(1, meta.checkpoints.size)
+        assertEquals(2, meta.loras.size)
+        assertEquals(0.8, meta.loras[0].weight!!, 0.0001)
+        // 目录与扩展名都不进显示名
+        assertEquals("空気感写真", meta.loras[0].displayName)
+        assertEquals("lora_latest", meta.loras[1].displayName)
+        assertEquals(8, meta.params!!.steps)
+        assertEquals(12345L, meta.params!!.seed)
+        assertEquals(1328, meta.params!!.width)
+        assertTrue(meta.hasWorkflow)
+        assertFalse(meta.isEmpty)
+    }
+
+    @Test
+    fun metaWithoutPromptIsEmpty() {
+        val meta = parseGenerationMeta(JSONObject().put("id", "a1"))
+        assertNull(meta.prompt)
+        assertNull(meta.negative)
+        assertTrue(meta.resources.isEmpty())
+        assertNull(meta.params)
+        assertTrue(meta.isEmpty)
+        assertEquals("", meta.checkpointName)
+    }
+
+    @Test
+    fun viewUrlUsesFolderAndThumbFlag() {
+        val a = parseRemoteAsset(assetJson(subfolder = "blacked"))!!
+        val full = assetViewUrl(a, thumb = false)
+        assertTrue(full.startsWith("/view?filename=ComfyUI_00013_.png"))
+        assertTrue(full.contains("subfolder=blacked"))
+        assertTrue(full.contains("type=output"))
+        assertFalse(full.contains("preview="))
+
+        val thumb = assetViewUrl(a, thumb = true)
+        assertTrue(thumb.endsWith("&preview=webp;72"))
+    }
+
+    @Test
+    fun createdAtAcceptsWaxaStringShape() {
+        // Waxa 真实返回："2026-12-14 14:48:43.406602"（本地时间，非毫秒数）
+        val fromString = parseCreatedAt(
+            JSONObject().put("created_at", "2026-12-14 14:48:43.406602"),
+        )
+        val expected = java.time.LocalDateTime.of(2026, 12, 14, 14, 48, 43, 406_602_000)
+            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(expected, fromString)
+        // 老形状：毫秒数照收
+        assertEquals(1_700_000_000_000L, parseCreatedAt(JSONObject().put("created_at", 1_700_000_000_000L)))
+        // 坏值不炸
+        assertNull(parseCreatedAt(JSONObject().put("created_at", "not a date")))
+        assertNull(parseCreatedAt(JSONObject()))
+        // 数字形状仍能进 RemoteAsset
+        assertEquals(1_700_000_000_000L, parseRemoteAsset(assetJson())!!.createdAt)
+    }
+
+    @Test
+    fun moveOutcomeCounts() {
+        val all = parseMoveOutcome(JSONObject().put("moved", 3).put("failed", 0))
+        assertTrue(all.ok)
+        assertEquals(3, all.moved)
+
+        val partial = parseMoveOutcome(
+            JSONObject().put("moved", 2).put("failed", 1)
+                .put("errors", org.json.JSONArray().put(JSONObject().put("error", "file_missing"))),
+        )
+        assertFalse(partial.ok)
+        assertEquals(1, partial.failed)
+        assertEquals("file_missing", partial.firstError)
+    }
+}

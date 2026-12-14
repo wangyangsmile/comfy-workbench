@@ -21,6 +21,12 @@ sealed interface Overlay {
     data object Gallery : Overlay
     data class Viewer(val ids: List<Long>, val index: Int, val origin: String = "home") : Overlay
 
+    /** 服务器图库大图页：assets 是打开时的快照（含 id / 文件名 / 子目录，够拼 URL）。 */
+    data class AssetViewer(
+        val assets: List<com.mie.kreaworkbench.data.assets.RemoteAsset>,
+        val index: Int,
+    ) : Overlay
+
     /** 路 B：裸 API 工作流导入后的配置页（全屏）。 */
     data class WorkflowImport(val uris: List<android.net.Uri>) : Overlay
 
@@ -133,6 +139,12 @@ class NavModel(app: Application) : AndroidViewModel(app) {
     fun openViewer(ids: List<Long>, index: Int, origin: String = "home") {
         if (ids.isEmpty()) return
         push(Overlay.Viewer(ids, index.coerceIn(0, ids.lastIndex), origin))
+    }
+
+    /** 服务器图库的大图页：与本地查看器分开（数据是 URL + 生成参数，不碰本地文件与 hero 动画）。 */
+    fun openAssetViewer(assets: List<com.mie.kreaworkbench.data.assets.RemoteAsset>, index: Int) {
+        if (assets.isEmpty()) return
+        push(Overlay.AssetViewer(assets, index.coerceIn(0, assets.lastIndex)))
     }
 
     /**

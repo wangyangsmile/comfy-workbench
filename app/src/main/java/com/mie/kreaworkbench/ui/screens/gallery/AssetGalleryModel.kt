@@ -1,0 +1,246 @@
+package com.mie.kreaworkbench.ui.screens.gallery
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.mie.kreaworkbench.KreaApp
+import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.data.assets.GALLERY_PAGE_SIZE
+import com.mie.kreaworkbench.data.assets.GalleryAvailability
+import com.mie.kreaworkbench.data.assets.GenerationMeta
+import com.mie.kreaworkbench.data.assets.RemoteAsset
+import com.mie.kreaworkbench.ui.locale.str
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/**
+ * 服务器图库 tab 的状态机：整页分页 + 多选 + 移入待删除。
+ *
+ * 不缓存到本地库：用户要的是「看电脑上 output 目录此刻的样子」，本地副本会出现
+ * 手机上有一张、电脑上已经挪走的对不上。Coil 的磁盘缓存负责滚动流畅度。
+ */
+class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
+    private val c = (app as KreaApp).container
+    private val api = c.assets
+
+    var items by mutableStateOf(emptyList<RemoteAsset>())
+        private set
+    var availability by mutableStateOf(GalleryAvailability.UNKNOWN)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var loadingMore by mutableStateOf(false)
+        private set
+    var hasMore by mutableStateOf(false)
+        private set
+    var total by mutableStateOf<Int?>(null)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+    var selection by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** 显式进入的多选态：没有它的话「点一下多选」因为选中集为空而什么都不发生。 */
+    var picking by mutableStateOf(false)
+        private set
+
+    var busy by mutableStateOf(false)
+        private set
+
+    val selecting: Boolean get() = picking || selection.isNotEmpty()
+
+    fun startPicking() {
+        picking = true
+    }
+
+    fun exitPicking() {
+        picking = false
+        selection = emptySet()
+    }
+
+    /** 已确认的宽高比（宽/高）：瀑布流按它排版，未知时用 [DEFAULT_RATIO]。 */
+    private val ratios = mutableStateMapOf<String, Float>()
+
+    private var offset = 0
+
+    fun ratioOf(id: String): Float = ratios[id]?.takeIf { it > 0f } ?: DEFAULT_RATIO
+
+    fun setRatio(id: String, width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        val r = width.toFloat() / height.toFloat()
+        if (ratios[id] != r) ratios[id] = r
+    }
+
+    /** 首次进 tab 才拉；下拉刷新走 [refresh]。 */
+    fun ensureLoaded() {
+        if (availability == GalleryAvailability.UNKNOWN && !loading && items.isEmpty()) refresh()
+    }
+
+    fun refresh() {
+        if (loading) return
+        viewModelScope.launch { refreshNow() }
+    }
+
+    private suspend fun refreshNow() {
+        loading = true
+        error = null
+        try {
+            val av = api.probe()
+            availability = av
+            if (av != GalleryAvailability.READY) {
+                items = emptyList()
+                hasMore = false
+                total = null
+                return
+            }
+            val page = api.page(0, GALLERY_PAGE_SIZE)
+            offset = GALLERY_PAGE_SIZE
+            val visible = page.items.filterNot { it.inTrash }
+            items = visible
+            hasMore = page.hasMore
+            total = page.total
+            // 选中项收敛到还在列表里的（刷新后可能已不属于当前页）
+            val alive = visible.mapTo(HashSet()) { it.id }
+            if (selection.isNotEmpty()) selection = selection.filterTo(HashSet()) { it in alive }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            availability = GalleryAvailability.FAILED
+            error = t.message ?: getApplication<Application>().str(R.string.gallery_remote_load_failed)
+        } finally {
+            loading = false
+        }
+    }
+
+    /**
+     * 下一页。服务端不替我们隐藏 `_trash`，所以过滤后可能整页为空——继续往后翻，
+     * 但最多连翻 3 页，避免历史垃圾全在 _trash 时无限请求。
+     */
+    fun loadMore() {
+        if (loading || loadingMore || !hasMore) return
+        viewModelScope.launch {
+            loadingMore = true
+            try {
+                var guard = 0
+                var added = 0
+                while (guard < 3) {
+                    val page = api.page(offset, GALLERY_PAGE_SIZE)
+                    offset += GALLERY_PAGE_SIZE
+                    hasMore = page.hasMore
+                    page.total?.let { total = it }
+                    val fresh = page.items.filterNot { it.inTrash }.filter { a -> items.none { it.id == a.id } }
+                    if (fresh.isNotEmpty()) {
+                        items = items + fresh
+                        added += fresh.size
+                    }
+                    guard++
+                    if (added > 0 || !hasMore) break
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                error = t.message
+            } finally {
+                loadingMore = false
+            }
+        }
+    }
+
+    fun toggle(id: String) {
+        selection = if (id in selection) selection - id else selection + id
+    }
+
+    fun clearSelection() {
+        picking = false
+        selection = emptySet()
+    }
+
+    fun selectAll() {
+        selection = items.mapTo(HashSet()) { it.id }
+    }
+
+    fun isSelected(id: String): Boolean = id in selection
+
+    // ---- 大图页的生成参数（基座 / LoRA / 提示词）----
+
+    private val metas = androidx.compose.runtime.mutableStateMapOf<String, GenerationMeta>()
+    private val metaFailures = HashSet<String>()
+
+    fun metaOf(id: String): GenerationMeta? = metas[id]
+
+    /** 只拉一次；失败的 id 记下来不再重试（滑动时不要为一张坏图反复打服务器）。 */
+    suspend fun ensureMeta(id: String) {
+        if (id.isBlank() || metas.containsKey(id) || id in metaFailures) return
+        try {
+            metas[id] = api.meta(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            metaFailures.add(id)
+        }
+    }
+
+    /**
+     * 移入 output/_trash。成功就地从列表摘掉（服务端只改路径不动记录，不摘就会「删了还在」）。
+     * 部分失败时刷新整页，让真实结果以服务器为准。
+     */
+    fun moveSelectedToTrash(onDone: (String) -> Unit) {
+        val ids = selection.toList()
+        if (ids.isEmpty() || busy) return
+        viewModelScope.launch {
+            busy = true
+            try {
+                val outcome = api.moveToTrash(ids)
+                picking = false
+                selection = emptySet()
+                if (outcome.ok) {
+                    items = items.filterNot { it.id in ids }
+                    onDone(getApplication<Application>().str(R.string.gallery_trashed, outcome.moved))
+                } else {
+                    // 部分成功：计数交给用户，列表以服务器为准重拉
+                    onDone(getApplication<Application>().str(R.string.gallery_trash_partial, outcome.moved, outcome.failed))
+                    refreshNow()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                onDone(t.message ?: getApplication<Application>().str(R.string.gallery_remote_delete_failed))
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** 大图页删掉当前这张（单张，与多选共用同一条链路）。 */
+    fun moveOneToTrash(id: String, onDone: (Boolean) -> Unit) {
+        if (busy) return
+        viewModelScope.launch {
+            busy = true
+            try {
+                val outcome = api.moveToTrash(listOf(id))
+                if (outcome.ok) {
+                    items = items.filterNot { it.id == id }
+                    selection = selection - id
+                    onDone(true)
+                } else {
+                    onDone(false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                onDone(false)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    companion object {
+        /** 竖图（3:4）占多数，未知比例时按它排版，加载完再校正，跳动最小。 */
+        const val DEFAULT_RATIO = 0.75f
+    }
+}

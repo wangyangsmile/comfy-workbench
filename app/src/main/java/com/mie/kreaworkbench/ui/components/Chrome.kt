@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.FolderOpen
+import com.composables.icons.lucide.Images
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
@@ -70,6 +71,9 @@ enum class AppTab(@StringRes val labelRes: Int) {
     WORKFLOWS(R.string.tab_library),
     MODELS(R.string.tab_models),
     SETTINGS(R.string.title_settings),
+
+    /** 服务器图库（ComfyUI output 整目录）。按需求放在底栏最右。 */
+    GALLERY(R.string.tab_gallery),
 }
 
 @Composable
@@ -256,4 +260,5 @@ private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
     AppTab.WORKFLOWS -> Lucide.FolderOpen
     AppTab.MODELS -> Lucide.Cpu
     AppTab.SETTINGS -> Lucide.Settings
+    AppTab.GALLERY -> Lucide.Images
 }

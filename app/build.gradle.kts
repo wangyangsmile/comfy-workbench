@@ -20,8 +20,8 @@ android {
         applicationId = "com.mie.kreaworkbench.direct"
         minSdk = 26
         targetSdk = 37
-        versionCode = 119
-        versionName = "0.7.0"
+        versionCode = 120
+        versionName = "1.0"
     }
 
     signingConfigs {

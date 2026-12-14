@@ -83,6 +83,8 @@ import com.mie.kreaworkbench.ui.motion.HeroEasing
 import com.mie.kreaworkbench.ui.motion.LocalAnimScope
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.locale.workflowLabel
+import com.mie.kreaworkbench.ui.screens.gallery.AssetGalleryScreen
+import com.mie.kreaworkbench.ui.screens.gallery.AssetViewerScreen
 import com.mie.kreaworkbench.ui.screens.gallery.GalleryScreen
 import com.mie.kreaworkbench.ui.screens.custom.CustomModel
 import com.mie.kreaworkbench.ui.screens.custom.CustomScreen
@@ -124,6 +126,14 @@ private sealed interface Scene {
     }
 
     data class Viewer(val ids: List<Long>, val index: Int, val origin: String) : Scene {
+        override val depth = 2
+    }
+
+    /** 服务器图库的大图页（URL + 生成参数 + 删除），与本地 [Viewer] 分开。 */
+    data class AssetViewer(
+        val assets: List<com.mie.kreaworkbench.data.assets.RemoteAsset>,
+        val index: Int,
+    ) : Scene {
         override val depth = 2
     }
 
@@ -170,6 +180,7 @@ private fun sceneOf(stack: List<Overlay>): Scene = when (val top = stack.lastOrN
     null -> Scene.Home
     Overlay.Gallery -> Scene.Gallery
     is Overlay.Viewer -> Scene.Viewer(top.ids, top.index, top.origin)
+    is Overlay.AssetViewer -> Scene.AssetViewer(top.assets, top.index)
     is Overlay.WorkflowImport -> Scene.WorkflowImport(top.uris)
     is Overlay.WorkflowCustomize -> Scene.WorkflowCustomize(top.sourceId, top.mode)
     is Overlay.LibraryEditor -> Scene.LibraryEditor(top.libId)
@@ -184,6 +195,7 @@ private fun sceneOf(stack: List<Overlay>): Scene = when (val top = stack.lastOrN
 /** r47：该场景在经典风格下是否整页实心（生成页要看壁纸、看图页是黑底照片，都不算）。 */
 private fun solidSceneFor(scene: Scene, tab: AppTab): Boolean = when (scene) {
     is Scene.Viewer -> false
+    is Scene.AssetViewer -> false
     is Scene.Home -> tab != AppTab.T2I
     else -> true
 }
@@ -209,7 +221,7 @@ fun AppNav(nav: NavModel) {
     // 导入、词库编辑仍不显示，避免编辑长文本时背后有图。
     // 看图页也挂着（被它自己的黑底盖住）：进/出看图页的淡入淡出期间不会突然露出窗口白底。
     val showRootBackdrop = when (scene) {
-        Scene.Home, Scene.Gallery, is Scene.Viewer,
+        Scene.Home, Scene.Gallery, is Scene.Viewer, is Scene.AssetViewer,
         Scene.About, Scene.SettingsConnection, Scene.SettingsBackground, Scene.SettingsAppearance,
         Scene.SettingsFeedback,
         -> true
@@ -276,7 +288,8 @@ fun AppNav(nav: NavModel) {
         val current = scene
         val previous = sceneOf(stack.dropLast(1))
         // Fullscreen image: keep the E3 behaviour (wait for commit, then the normal hero pop) — confirmed OK.
-        if (current is Scene.Viewer) {
+        // 服务器图库的大图页同款处理（没有 hero，但要等手势提交再 pop，避免滑到一半被截断）。
+        if (current is Scene.Viewer || current is Scene.AssetViewer) {
             try {
                 flow.collect { }
                 nav.pop()
@@ -509,6 +522,11 @@ private fun SceneBody(scene: Scene, nav: NavModel, holder: SaveableStateHolder, 
             onBack = { nav.pop() },
             onUseForI2i = { nav.useForI2i(it) },
         )
+        is Scene.AssetViewer -> AssetViewerScreen(
+            assets = scene.assets,
+            start = scene.index,
+            onBack = { nav.pop() },
+        )
         is Scene.WorkflowImport -> WorkflowImportScreen(
             uris = scene.uris,
             onBack = { nav.pop() },
@@ -569,7 +587,8 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
                     ClassicPageVeil()
                 } else {
                     ReadabilityScrim(
-                        thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.MODELS || nav.tab == AppTab.SETTINGS,
+                        thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.MODELS ||
+                            nav.tab == AppTab.SETTINGS || nav.tab == AppTab.GALLERY,
                     )
                 }
             }
@@ -675,7 +694,7 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                                 nav.pendingI2iPath = null
                                 nav.pendingI2iWorkflowId = null
                             },
-                            onGallery = { nav.push(Overlay.Gallery) },
+                            onGallery = { nav.tab = AppTab.GALLERY },
                             onOpenGachaSettings = {
                                 // r40：抽卡空状态「去设置」→ 连接设置页并自动开抽卡扫描弹窗
                                 nav.pendingAutoScan = com.mie.kreaworkbench.data.discovery.LanHit.Kind.GACHA
@@ -688,6 +707,12 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                 AppTab.WORKFLOWS -> LibraryScreen()
                 AppTab.MODELS -> ModelsScreen()
                 AppTab.SETTINGS -> SettingsHome(onAbout = { nav.push(Overlay.About) })
+                // 相册 tab：ComfyUI output 整目录（不只是 App 生成的），瀑布流 + 多选 + 大图
+                AppTab.GALLERY -> AssetGalleryScreen(
+                    onOpen = { assets, index -> nav.openAssetViewer(assets, index) },
+                    // 手机上已下载的历史图仍可看（原本地相册页保留，入口收到这里）
+                    onOpenDownloaded = { nav.push(Overlay.Gallery) },
+                )
             }
         }
     }

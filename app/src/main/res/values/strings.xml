@@ -753,4 +753,41 @@
     <string name="lora_tree_expand">Expand folder</string>
     <string name="lora_tree_collapse">Collapse folder</string>
     <string name="prompt_paste_clear">Clear and paste</string>
+
+    <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
+    <string name="tab_gallery">Gallery</string>
+    <string name="gallery_remote_selected">%1$d selected</string>
+    <string name="gallery_downloaded">On device</string>
+    <string name="gallery_pick_mode">Pick multiple</string>
+    <string name="gallery_select_all">Select all</string>
+    <string name="gallery_remote_load_failed">Couldn\'t load the gallery</string>
+    <string name="gallery_remote_retry">Retry</string>
+    <string name="gallery_remote_empty">The output folder is empty</string>
+    <string name="gallery_remote_empty_body">Nothing has been written into ComfyUI\'s output folder yet. Generate an image, then tap refresh.</string>
+    <string name="gallery_remote_no_plugin_title">Needs the ComfyUI-Waxa-Studio plugin</string>
+    <string name="gallery_remote_no_plugin_body">Browsing the whole output folder goes through Waxa-Studio: stock ComfyUI has no endpoint that lists a directory. Put ComfyUI-Waxa-Studio into ComfyUI/custom_nodes, restart ComfyUI, then refresh. Without it, the images this app generated are still reachable from the generation page.</string>
+    <string name="gallery_trash_action">Move to trash</string>
+    <string name="gallery_trash_title">Move to trash?</string>
+    <string name="gallery_trash_body">%1$d image(s) will be moved into output/_trash on your computer. Nothing is deleted — clean that folder up on the PC once you\'re sure.</string>
+    <string name="gallery_trashed">Moved %1$d image(s) to trash</string>
+    <string name="gallery_trash_partial">Moved %1$d, %2$d failed</string>
+    <string name="gallery_remote_delete_failed">Couldn\'t move to trash</string>
+
+    <!-- 服务器大图页：翻页 / 参数 / 复制提示词 -->
+    <string name="viewer_page_of">%1$d / %2$d</string>
+    <string name="viewer_delete_this">Delete this image</string>
+    <string name="viewer_delete_title">Move to trash?</string>
+    <string name="viewer_meta_unknown">Unknown base</string>
+    <string name="viewer_meta_lora_count">LoRA %1$d</string>
+    <string name="viewer_meta_prompt">Prompt</string>
+    <string name="viewer_meta_copy">Copy prompt</string>
+    <string name="viewer_meta_copied">Prompt copied</string>
+    <string name="viewer_meta_loading">Reading metadata…</string>
+    <string name="viewer_meta_empty">No generation metadata embedded in this image</string>
+    <string name="viewer_meta_negative">Negative prompt</string>
+    <string name="viewer_meta_checkpoint">Base model</string>
+    <string name="viewer_meta_loras">LoRA</string>
+    <string name="viewer_meta_params">Sampling</string>
+    <string name="viewer_meta_steps">Steps</string>
+    <string name="viewer_meta_seed">Seed</string>
 </resources>
