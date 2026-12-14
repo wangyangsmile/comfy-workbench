@@ -748,4 +748,9 @@
     <string name="lora_move_up">Move up</string>
     <string name="lora_move_down">Move down</string>
     <string name="lora_remove">Remove</string>
+    <!-- LoRA folder tree picker -->
+    <string name="lora_tree_no_match">No matching file</string>
+    <string name="lora_tree_expand">Expand folder</string>
+    <string name="lora_tree_collapse">Collapse folder</string>
+    <string name="prompt_paste_clear">Clear and paste</string>
 </resources>

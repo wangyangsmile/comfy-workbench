@@ -35,10 +35,12 @@ import com.mie.kreaworkbench.data.comfy.readCache
 import com.mie.kreaworkbench.data.comfy.writeCache
 import com.mie.kreaworkbench.data.settings.UserSettings
 import com.mie.kreaworkbench.data.workflows.LoraEntry
+import com.mie.kreaworkbench.data.workflows.LoraStackDialect
 import com.mie.kreaworkbench.data.workflows.LoraStackNode
 import com.mie.kreaworkbench.data.workflows.LoraStackRow
 import com.mie.kreaworkbench.data.workflows.allEnabled
 import com.mie.kreaworkbench.data.workflows.clampStackStrength
+import com.mie.kreaworkbench.data.workflows.loraManagerName
 import com.mie.kreaworkbench.data.workflows.loraStackNodes
 import com.mie.kreaworkbench.data.workflows.movedRow
 import com.mie.kreaworkbench.data.workflows.newStackRow
@@ -808,7 +810,11 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addStackRow(nodeId: String, name: String) {
-        editRows(nodeId) { it + newStackRow(name, 1.0, it.size) }
+        // 选择器回传的是服务器原始名（含扩展名、可能反斜杠）；按节点方言转换：
+        // AusBoss 用原名；LoraManager 用「去扩展名 + 正斜杠」的路径名
+        val node = stackNodes.firstOrNull { it.nodeId == nodeId }
+        val stored = if (node?.dialect == LoraStackDialect.LORA_MANAGER) loraManagerName(name) else name
+        editRows(nodeId) { it + newStackRow(stored, 1.0, it.size) }
     }
 
     fun removeStackRow(nodeId: String, rowId: String) {

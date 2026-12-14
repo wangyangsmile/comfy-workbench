@@ -25,6 +25,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.composables.icons.lucide.Lucide
+import androidx.compose.ui.platform.LocalClipboardManager
+import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Maximize2
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,8 +74,10 @@ fun PromptField(
     minLines: Int = 5,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     // r21：展开入口从「装饰盒内的 48dp 大 IconButton」改为「框内右上角一颗小图标」——
-    // 不再占横向空间、不把输入框撑高，多行时贴顶右，文本右侧留 34dp 避免遮字。
+    // 不再占横向空间、不把输入框撑高，多行时贴顶右，文本右侧留出图标区避免遮字。
+    // 本次在展开图标左边加了「清空并粘贴」：一次点按 = 清空输入框 + 填入剪贴板文本。
     Box {
         FollowingTextField(
             value = value,
@@ -83,20 +87,40 @@ fun PromptField(
             minLines = minLines,
             // 固定高度：行数封顶在 minLines，超出在框内滚动，不随打字撑高整页
             maxLines = minLines,
-            innerEndPadding = 34.dp,
+            innerEndPadding = 68.dp,
         )
-        Icon(
-            Lucide.Maximize2,
-            contentDescription = stringResource(R.string.prompt_expand),
-            tint = if (LocalGlassChrome.current) ImmersiveInk else MaterialTheme.colorScheme.primary,
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 10.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable { expanded = true }
-                .padding(8.dp)
-                .size(18.dp),
-        )
+                .padding(top = 10.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val iconTint =
+                if (LocalGlassChrome.current) ImmersiveInk else MaterialTheme.colorScheme.primary
+            Icon(
+                Lucide.ClipboardPaste,
+                contentDescription = stringResource(R.string.prompt_paste_clear),
+                tint = iconTint,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable {
+                        // 读剪贴板必须在主线程；Android 12+ 系统会自行提示「已粘贴」
+                        onValueChange(clipboard.getText()?.text.orEmpty())
+                    }
+                    .padding(8.dp)
+                    .size(18.dp),
+            )
+            Icon(
+                Lucide.Maximize2,
+                contentDescription = stringResource(R.string.prompt_expand),
+                tint = iconTint,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { expanded = true }
+                    .padding(8.dp)
+                    .size(18.dp),
+            )
+        }
     }
     if (expanded) {
         FullPromptDialog(

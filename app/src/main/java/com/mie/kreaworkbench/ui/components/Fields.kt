@@ -247,6 +247,7 @@ fun CompactTextField(
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
     enabled: Boolean = true,
+    placeholder: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val glass = LocalGlassChrome.current
@@ -289,6 +290,15 @@ fun CompactTextField(
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
+                if (value.isEmpty() && !placeholder.isNullOrEmpty()) {
+                    Text(
+                        placeholder,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (glass) ImmersiveInkMuted else scheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 inner()
             }
         },

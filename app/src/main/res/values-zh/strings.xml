@@ -748,4 +748,9 @@
     <string name="lora_move_up">上移</string>
     <string name="lora_move_down">下移</string>
     <string name="lora_remove">删除</string>
+    <!-- LoRA 目录树选择器 -->
+    <string name="lora_tree_no_match">没有匹配的文件</string>
+    <string name="lora_tree_expand">展开文件夹</string>
+    <string name="lora_tree_collapse">收起文件夹</string>
+    <string name="prompt_paste_clear">清空并粘贴</string>
 </resources>

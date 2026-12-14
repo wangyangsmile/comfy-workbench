@@ -1087,7 +1087,7 @@ fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
         }
     }
     if (pickerOpen) {
-        LoraPickSheet(
+        LoraTreePickerSheet(
             files = vm.loraFiles,
             loading = vm.loraFilesLoading,
             onDismiss = { pickerOpen = false },
@@ -1178,110 +1178,5 @@ private fun StackRowItem(
                 )
             }
         }
-    }
-}
-
-/** LoRA 文件选择器：搜索 + 列表；列表为空时给「刷新」出口（可能是服务器没连上）。 */
-@Composable
-private fun LoraPickSheet(
-    files: List<String>,
-    loading: Boolean,
-    onDismiss: () -> Unit,
-    onRefresh: () -> Unit,
-    onPick: (String) -> Unit,
-) {
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(query, files) {
-        val q = query.trim()
-        if (q.isEmpty()) files else files.filter { it.contains(q, ignoreCase = true) }
-    }
-    val body: @Composable () -> Unit = {
-        LoraPickBody(
-            files = filtered,
-            total = files.size,
-            loading = loading,
-            query = query,
-            onQueryChange = { query = it },
-            onRefresh = onRefresh,
-            onPick = onPick,
-        )
-    }
-    if (LocalGlassChrome.current) {
-        GlassBottomSheet(onDismissRequest = onDismiss) { body() }
-    } else {
-        ModalBottomSheet(onDismissRequest = onDismiss) { body() }
-    }
-}
-
-@Composable
-private fun LoraPickBody(
-    files: List<String>,
-    total: Int,
-    loading: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onRefresh: () -> Unit,
-    onPick: (String) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.lora_stack_pick),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onRefresh) {
-                Icon(Lucide.RefreshCw, null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.size(4.dp))
-                Text(stringResource(R.string.action_refresh))
-            }
-        }
-        Text(
-            stringResource(R.string.lora_stack_search),
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurfaceVariant,
-        )
-        CompactTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        )
-        Spacer(Modifier.height(8.dp))
-        when {
-            files.isEmpty() -> Text(
-                if (loading) stringResource(R.string.lora_stack_loading) else stringResource(R.string.lora_stack_empty),
-                fontSize = 12.sp,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
-            else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
-                itemsIndexed(files) { _, item ->
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .clickable { onPick(item) }
-                            .padding(vertical = 10.dp),
-                    ) {
-                        Text(modelFileName(item), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val dir = item.substringBeforeLast('\\', "").ifBlank { item.substringBeforeLast('/', "") }
-                        if (dir.isNotBlank()) {
-                            Text(
-                                dir,
-                                fontSize = 11.sp,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        Text(
-            stringResource(R.string.lora_stack_total, total),
-            fontSize = 11.sp,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
     }
 }
