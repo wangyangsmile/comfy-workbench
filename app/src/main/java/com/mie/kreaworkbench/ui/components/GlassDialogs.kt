@@ -104,8 +104,8 @@ val GlassPanelFallback: Color
     @Composable @ReadOnlyComposable
     get() = when {
         isClassic() -> MaterialTheme.colorScheme.surfaceContainerHigh
-        LocalIsDark.current -> Color.Black.copy(alpha = 0.86f)
-        else -> Color(0xFFF9F9FB).copy(alpha = 0.94f)
+        LocalIsDark.current -> Color(0xFF191A1F)
+        else -> Color(0xFFF7F8FA)
     }
 val GlassPanelTint: Color
     @Composable @ReadOnlyComposable
@@ -257,7 +257,6 @@ private fun GlassChrome(content: @Composable () -> Unit) {
 private fun Modifier.glassPanel(shape: Shape, face: Color = GlassPanelFallback): Modifier =
     clip(shape)
         .background(face)
-        .glass(face, 24.dp, GlassPanelTint, shape = shape as RoundedCornerShape)
         .border(1.dp, ImmersiveHairline, shape)
 
 @Composable
@@ -337,7 +336,7 @@ private fun GlassLayer(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.38f * scrim.value))
+                .background(Color.Black.copy(alpha = 0.20f * scrim.value))
                 .then(
                     if (dismissOnClickOutside) {
                         Modifier.clickable(interactionSource = eat, indication = null, onClick = dismiss)
@@ -621,7 +620,7 @@ private fun GlassSheetPanel(
     // 首帧还量不到面板高度，先用整屏高度把它挪到屏外，避免在终点闪一帧。
     var sheetHeight by remember { mutableIntStateOf(0) }
     val eat = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     // 底部弹层的面：毛玻璃与对话框同色；经典下用 Material 底部弹层默认面（surfaceContainerLow）。
     val face = if (isClassic()) MaterialTheme.colorScheme.surfaceContainerLow else GlassPanelFallback
     GlassChrome {

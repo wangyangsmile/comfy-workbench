@@ -756,6 +756,7 @@
 
     <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
     <string name="tab_gallery">相册</string>
+    <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">已选 %1$d</string>
     <string name="gallery_downloaded">手机已下载</string>
     <string name="gallery_pick_mode">多选</string>
@@ -778,7 +779,7 @@
     <string name="viewer_delete_this">删除这张</string>
     <string name="viewer_delete_title">移入待删除？</string>
     <string name="viewer_meta_unknown">未知基座</string>
-    <string name="viewer_meta_lora_count">LoRA %1$d</string>
+    <string name="viewer_meta_lora_count">LoRA × %1$d</string>
     <string name="viewer_meta_prompt">提示词</string>
     <string name="viewer_meta_copy">复制提示词</string>
     <string name="viewer_meta_copied">提示词已复制</string>
@@ -800,4 +801,10 @@
     <string name="gallery_download_done">已保存 %1$d 张到手机相册</string>
     <string name="gallery_download_partial">已保存 %1$d 张，%2$d 张失败</string>
     <string name="gallery_download_failed">图片下载失败</string>
+    <string name="gen_subtitle">ComfyUI · 已连接</string>
+    <string name="gen_meta_count">%1$d 张</string>
+    <string name="model_switch_caption">服务器可用扩散模型 · %1$d 个</string>
+    <string name="base_model_label">基座模型</string>
+    <string name="model_switch_current">当前使用</string>
+    <string name="model_switch_hint">点一行立即切换当前工作流的扩散模型；列表随服务器模型刷新</string>
 </resources>

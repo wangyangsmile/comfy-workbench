@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -50,10 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +86,10 @@ import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
+import com.mie.kreaworkbench.ui.theme.Jade
+import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.locale.str
 import kotlinx.coroutines.launch
 
@@ -122,137 +131,182 @@ fun AssetViewerScreen(
 
     BackHandler { onBack() }
 
-    // 全屏看图是黑底：把 OverPhoto 置真，让玻璃/文字 token 统一走白字体系
-    CompositionLocalProvider(LocalOverPhoto provides true) {
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HorizontalPager(
-            state = pager,
-            userScrollEnabled = !zoomed,
-            modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            val asset = list.getOrNull(page) ?: return@HorizontalPager
-            RemoteZoomImage(
-                url = vm.viewUrl(asset, thumb = false),
-                active = pager.currentPage == page,
-                onToggleChrome = { chrome = !chrome },
-                onZoomed = { if (pager.currentPage == page) zoomed = it },
-            )
-        }
-
-        // 顶栏：返回 / 序号 / 删除
-        AnimatedVisibility(
-            visible = chrome && !zoomed,
-            enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { -it / 3 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 3 },
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.35f))
-                    .statusBarsPadding()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    // r1.2.1（mockup ⑦）：整页 air 底（深色主题走暗底），不再用黑底 + OverPhoto 白字体系。
+    val dark = LocalIsDark.current
+    val pageBg = if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background
+    val stageBrush = if (dark) {
+        Brush.linearGradient(listOf(Color(0xFF1B1D22), Color(0xFF14161A)))
+    } else {
+        Brush.linearGradient(listOf(Color(0xFFE9EEF4), Color(0xFFD3DEE8), Color(0xFFE0E8E3)))
+    }
+    Box(Modifier.fillMaxSize().background(pageBg)) {
+        Column(Modifier.fillMaxSize()) {
+            // 顶栏：返回玻璃圆钮 + 居中页码；独立一行不压图
+            AnimatedVisibility(
+                visible = chrome && !zoomed,
+                enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { -it / 3 },
+                exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { -it / 3 },
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = ImmersiveInk)
-                }
-                Column(Modifier.weight(1f)) {
-                    if (list.size > 1) {
-                        Text(
-                            stringResource(R.string.viewer_page_of, pager.currentPage + 1, list.size),
-                            color = ImmersiveInk,
-                            fontSize = 12.sp,
-                        )
-                    }
-                    current?.let {
-                        Text(
-                            it.displayName,
-                            color = ImmersiveInkMuted,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 底部参数细条：不占地方，点开才是完整面板
-        AnimatedVisibility(
-            visible = chrome && !zoomed,
-            enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 3 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 3 },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                MetaStrip(
-                    meta = meta,
-                    onOpenSheet = { showMeta = true },
-                    onCopyPrompt = {
-                        val text = meta?.prompt
-                        if (text.isNullOrBlank()) {
-                            notify(toaster, ctx, ctx.str(R.string.viewer_meta_empty))
-                        } else {
-                            copyToClipboard(ctx, text)
-                            notify(toaster, ctx, ctx.str(R.string.viewer_meta_copied))
-                        }
-                    },
-                )
-                // r1.2：大图页操作放底部——左「下载到手机」，右「移入待删除」
-                Spacer(Modifier.height(6.dp))
-                val pill = RoundedCornerShape(22.dp)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .statusBarsPadding()
+                        .padding(start = 13.dp, end = 13.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
+                    val ring = RoundedCornerShape(50)
+                    Box(
                         Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(pill)
-                            .immersiveGlass(22.dp, pill)
-                            .border(1.dp, ImmersiveHairline, pill)
-                            .clickable(enabled = !vm.busy) {
-                                val target = current ?: return@clickable
-                                if (!vm.busy) {
-                                    vm.downloadOne(target) { ok ->
-                                        notify(
-                                            toaster,
-                                            ctx,
-                                            ctx.str(
-                                                if (ok) R.string.gallery_download_done else R.string.gallery_download_failed,
-                                                1,
-                                            ),
-                                        )
-                                    }
-                                }
-                            },
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                            .size(40.dp)
+                            .clip(ring)
+                            .immersiveGlass(20.dp, ring)
+                            .border(1.dp, ImmersiveHairline, ring)
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Lucide.Download, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.gallery_download_action), color = ImmersiveInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Icon(
+                            Lucide.ArrowLeft,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = ImmersiveInk,
+                            modifier = Modifier.size(17.dp),
+                        )
                     }
                     Row(
-                        Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(pill)
-                            .immersiveGlass(22.dp, pill)
-                            .border(1.dp, ImmersiveHairline, pill)
-                            .clickable(enabled = !vm.busy) { confirmDelete = true },
+                        Modifier.weight(1f),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.gallery_trash_action), color = GlassDanger, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            "${pager.currentPage + 1}",
+                            color = ImmersiveInk,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            " / ${list.size}",
+                            color = ImmersiveInkMuted,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(Modifier.size(40.dp))
+                }
+            }
+
+            // 图片 stage 卡：圆角 22、四周留白；左右滑翻页 / 双指缩放
+            val stageShape = RoundedCornerShape(22.dp)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp)
+                    .padding(top = 6.dp, bottom = 10.dp)
+                    .clip(stageShape)
+                    .background(stageBrush)
+                    .border(1.dp, ImmersiveHairline, stageShape),
+            ) {
+                HorizontalPager(
+                    state = pager,
+                    userScrollEnabled = !zoomed,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    val asset = list.getOrNull(page) ?: return@HorizontalPager
+                    RemoteZoomImage(
+                        url = vm.viewUrl(asset, thumb = false),
+                        active = pager.currentPage == page,
+                        onToggleChrome = { chrome = !chrome },
+                        onZoomed = { if (pager.currentPage == page) zoomed = it },
+                    )
+                }
+            }
+
+            // 参数条 + 底部操作（左「下载到手机」Jade 绿底白字 / 右「移入待删除」玻璃底 ember）
+            AnimatedVisibility(
+                visible = chrome && !zoomed,
+                enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 3 },
+                exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 3 },
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    MetaStrip(
+                        meta = meta,
+                        onOpenSheet = { showMeta = true },
+                        onCopyPrompt = {
+                            val text = meta?.prompt
+                            if (text.isNullOrBlank()) {
+                                notify(toaster, ctx, ctx.str(R.string.viewer_meta_empty))
+                            } else {
+                                copyToClipboard(ctx, text)
+                                notify(toaster, ctx, ctx.str(R.string.viewer_meta_copied))
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(start = 13.dp, end = 13.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val pill = RoundedCornerShape(22.dp)
+                        // 左：下载到手机 —— 标准绿底白字（Jade）
+                        Row(
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(pill)
+                                .background(if (vm.busy) Jade.copy(alpha = 0.55f) else Jade)
+                                .clickable(enabled = !vm.busy) {
+                                    val target = current ?: return@clickable
+                                    if (!vm.busy) {
+                                        vm.downloadOne(target) { ok ->
+                                            notify(
+                                                toaster,
+                                                ctx,
+                                                ctx.str(
+                                                    if (ok) R.string.gallery_download_done else R.string.gallery_download_failed,
+                                                    1,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Lucide.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.gallery_download_action),
+                                color = Color.White,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
+                        // 右：移入待删除 —— 玻璃胶囊 + ember 文字/图标
+                        Row(
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(pill)
+                                .immersiveGlass(22.dp, pill)
+                                .border(1.dp, ImmersiveHairline, pill)
+                                .clickable(enabled = !vm.busy) { confirmDelete = true },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.gallery_trash_action),
+                                color = GlassDanger,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -297,67 +351,91 @@ fun AssetViewerScreen(
             },
         )
     }
-    }
 }
 
-/** 底部细条：基座 / LoRA 数 / 提示词（带独立复制按钮）。 */
+/** 参数细条（mockup ⑦）：玻璃胶囊 42dp 高 —— 基座 / LoRA × n / 提示词摘要 + 独立复制圆钮；整条可点开完整参数面板。 */
 @Composable
 private fun MetaStrip(
     meta: GenerationMeta?,
     onOpenSheet: () -> Unit,
     onCopyPrompt: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(21.dp)
+    val modelLabel = meta?.checkpointName?.substringAfterLast('/')?.substringBeforeLast('.')
+        ?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.viewer_meta_unknown)
+    val promptSummary = meta?.prompt?.replace('\n', ' ')?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.viewer_meta_prompt)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 13.dp)
+            .height(42.dp)
             .clip(shape)
-            .background(ImmersiveGlassFallback.copy(alpha = 0.92f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+            .immersiveGlass(21.dp, shape)
+            .border(1.dp, ImmersiveHairline, shape)
             .clickable(onClick = onOpenSheet)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(start = 11.dp, end = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        StripChip(
-            icon = Lucide.Cpu,
-            label = meta?.checkpointName?.substringAfterLast('/')?.substringBeforeLast('.')
-                ?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.viewer_meta_unknown),
+        StripChip(icon = Lucide.Cpu, label = modelLabel)
+        StripSep()
+        StripChip(icon = Lucide.Layers, label = stringResource(R.string.viewer_meta_lora_count, meta?.loras?.size ?: 0))
+        StripSep()
+        Text(
+            promptSummary,
+            color = ImmersiveInkMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
             modifier = Modifier.weight(1f),
         )
-        StripChip(
-            icon = Lucide.Layers,
-            label = stringResource(R.string.viewer_meta_lora_count, meta?.loras?.size ?: 0),
-            modifier = Modifier.weight(0.6f),
-        )
-        StripChip(
-            icon = Lucide.MessageSquareText,
-            label = stringResource(R.string.viewer_meta_prompt),
-            modifier = Modifier.weight(0.7f),
-        )
-        IconButton(onClick = onCopyPrompt, modifier = Modifier.size(30.dp)) {
-            Icon(Lucide.Copy, stringResource(R.string.viewer_meta_copy), tint = ImmersiveInk, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(5.dp))
+        val ring = RoundedCornerShape(50)
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(ring)
+                .immersiveGlass(15.dp, ring)
+                .clickable(onClick = onCopyPrompt),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Lucide.Copy,
+                contentDescription = stringResource(R.string.viewer_meta_copy),
+                tint = ImmersiveInk,
+                modifier = Modifier.size(13.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun StripChip(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = ImmersiveInkMuted, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(5.dp))
+private fun StripSep() {
+    Box(
+        Modifier
+            .padding(horizontal = 7.dp)
+            .width(0.5.dp)
+            .height(14.dp)
+            .background(ImmersiveHairline),
+    )
+}
+
+@Composable
+private fun StripChip(icon: ImageVector, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = ImmersiveInkMuted, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             label,
             color = ImmersiveInk,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 110.dp),
         )
     }
 }

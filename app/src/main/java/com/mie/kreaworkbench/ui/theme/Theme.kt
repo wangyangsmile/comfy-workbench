@@ -175,7 +175,8 @@ fun KreaTheme(
     val dark = themeIsDark(mode, isSystemInDarkTheme())
     val ctx = LocalContext.current
     val base = when {
-        dynamicColor && Build.VERSION.SDK_INT >= 31 -> {
+        // GLASS（air/ink 固定品牌色）不吃动态取色；只有经典主题保留原行为
+        dynamicColor && isClassic() && Build.VERSION.SDK_INT >= 31 -> {
             if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
         dark -> DarkColors

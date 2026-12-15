@@ -70,7 +70,7 @@ fun RemoteZoomImage(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(Color.Transparent)
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { onToggleChrome() },

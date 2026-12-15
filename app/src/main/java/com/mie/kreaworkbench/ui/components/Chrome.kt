@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -64,6 +65,7 @@ import com.composables.icons.lucide.Sparkles
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.ui.motion.buzz
 import com.mie.kreaworkbench.ui.motion.pressScale
+import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.cardBorder
 import com.mie.kreaworkbench.ui.theme.isClassic
 
@@ -169,29 +171,35 @@ private val ChromeFadeDip = 24.dp
 
 @Composable
 fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
-    val shape = MaterialTheme.shapes.extraLarge
+    // r1.2.1（mockup ①）：54dp 高玻璃胶囊条，内边距 4dp；选中项垫 46dp 高浅白药丸（94% 白），
+    // 图标 19dp 在上、文字 9.5sp 在下；未选中 titanium。经典主题仍走 Material 颜色。
     val haptic = LocalHapticFeedback.current
     val classic = isClassic()
+    val dark = LocalIsDark.current
     val scheme = MaterialTheme.colorScheme
-    // 四格玻璃胶囊：选中项垫一块同半径的淡墨/浅白药丸，字色跟 ImmersiveInk（浅色 ink、深色白）。
-    val itemShape = RoundedCornerShape(50)
+    val barShape = RoundedCornerShape(27.dp)
+    val itemShape = RoundedCornerShape(23.dp)
     Box(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+            .padding(start = 13.dp, end = 13.dp, top = 4.dp, bottom = 10.dp),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .clip(shape)
-                .immersiveGlass(28.dp, shape as RoundedCornerShape)
-                .border(1.dp, ImmersiveHairline, shape),
+                .height(54.dp)
+                .clip(barShape)
+                .immersiveGlass(27.dp, barShape)
+                .border(1.dp, ImmersiveHairline, barShape),
         )
         Row(
-            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 6.dp, vertical = 7.dp),
+            Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             AppTab.entries.forEach { item ->
                 val selected = tab == item
@@ -205,7 +213,8 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
                 val pill by animateColorAsState(
                     targetValue = when {
                         selected && classic -> scheme.primary.copy(alpha = 0.14f)
-                        selected -> ImmersiveInk.copy(alpha = 0.09f)
+                        selected && dark -> ImmersiveInk.copy(alpha = 0.09f)
+                        selected -> Color.White.copy(alpha = 0.94f)
                         else -> Color.Transparent
                     },
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Color>(),
@@ -228,20 +237,22 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
                     contentAlignment = Alignment.Center,
                 ) {
                     val label = stringResource(item.labelRes)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                    ) {
                         Icon(
                             tabIcon(item),
                             contentDescription = null,
                             tint = ink,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(19.dp),
                         )
-                        Spacer(Modifier.height(2.dp))
                         Text(
                             label,
                             color = ink,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 10.sp,
                             maxLines = 1,
                         )
                     }

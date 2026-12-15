@@ -89,6 +89,7 @@ import com.mie.kreaworkbench.ui.screens.gallery.GalleryScreen
 import com.mie.kreaworkbench.ui.screens.custom.CustomModel
 import com.mie.kreaworkbench.ui.screens.custom.CustomScreen
 import com.mie.kreaworkbench.ui.screens.custom.WorkflowEmptyState
+import com.mie.kreaworkbench.ui.screens.gen.AirBackdrop
 import com.mie.kreaworkbench.ui.screens.gen.ImmersiveBackdrop
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.isClassic
@@ -338,7 +339,12 @@ fun AppNav(nav: NavModel) {
     Box(Modifier.fillMaxSize()) {
         // r27.2：背景只有这一份，并且画在 AnimatedContent 下面（z 更低）。
         // 进出图库、进出看图页、切 tab 都不会拆它，所以背景图不会「先消失再冲出来」。
-        if (showRootBackdrop) {
+        // r1.2.1：GLASS（air）主题不再把生图当全 App 壁纸——页面底统一不透明 air mesh；
+        // 经典主题保留原照片壁纸行为。
+        if (!isClassic()) {
+            AirBackdrop(Modifier.fillMaxSize())
+        }
+        if (showRootBackdrop && isClassic()) {
             ImmersiveBackdrop(
                 image = rootMedia.firstOrNull(),
                 onOpen = {
@@ -585,9 +591,22 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
                     // 经典主题：不铺薄纱，直接实心页底（保留吃点击，防止点穿到背景图）。
                     ClassicPageVeil()
                 } else {
-                    ReadabilityScrim(
-                        thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.SETTINGS || nav.tab == AppTab.GALLERY,
-                    )
+                    // GLASS：底色已是不透明 air mesh，薄纱只负责吃掉空白点击
+                    if (isClassic()) {
+                        ReadabilityScrim(
+                            thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.SETTINGS || nav.tab == AppTab.GALLERY,
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {},
+                                ),
+                        )
+                    }
                 }
             }
             TabPager(nav, holder, genChromeVisible)
@@ -663,6 +682,8 @@ private fun tabContentTransform(initial: AppTab, target: AppTab, classic: Boolea
 private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisible: Boolean) {
     // transitionSpec 不是 composable，先在外层取好。
     val classic = isClassic()
+    // 与 CustomScreen 同一个 Activity 级实例：预览卡点击时取最近成品开大图
+    val customVm: CustomModel = viewModel()
     AnimatedContent(
         targetState = nav.tab,
         transitionSpec = {
@@ -692,7 +713,11 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                                 nav.pendingI2iPath = null
                                 nav.pendingI2iWorkflowId = null
                             },
-                            onGallery = { nav.tab = AppTab.GALLERY },
+                            // r1.2.1：生成页预览卡点击 → 进大图查看器（最近成品起，最多 20 张）
+                            onPreviewClick = {
+                                val ids = customVm.mediaResults().take(20).map { it.id }
+                                if (ids.isNotEmpty()) nav.openViewer(ids, 0)
+                            },
                             chromeVisible = genChromeVisible,
                         )
                     }
@@ -702,8 +727,6 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                 // 相册 tab：ComfyUI output 整目录（不只是 App 生成的），瀑布流 + 多选 + 大图
                 AppTab.GALLERY -> AssetGalleryScreen(
                     onOpen = { assets, index -> nav.openAssetViewer(assets, index) },
-                    // 手机上已下载的历史图仍可看（原本地相册页保留，入口收到这里）
-                    onOpenDownloaded = { nav.push(Overlay.Gallery) },
                 )
             }
         }

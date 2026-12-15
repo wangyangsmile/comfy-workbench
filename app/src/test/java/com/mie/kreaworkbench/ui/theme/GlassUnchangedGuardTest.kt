@@ -54,13 +54,13 @@ class GlassUnchangedGuardTest {
     fun `glass dialogs literals unchanged`() {
         assertLiteral(
             mainSource("ui", "components", "GlassDialogs.kt"),
-            "Color.Black.copy(alpha = 0.86f)",
+            // r1.2.1：弹层面改为不透明实色（浅 #F7F8FA / 深 #191A1F），遮罩 0.20
+            "Color(0xFF191A1F)",
+            "Color(0xFFF7F8FA)",
             "Color.Black.copy(alpha = 0.55f)",
             "Color(0xFFFF8A80)",
-            "Color.Black.copy(alpha = 0.38f * scrim.value)",
+            "Color.Black.copy(alpha = 0.20f * scrim.value)",
             "GLASS_OPEN_MS",
-            // 浅色 air 分支
-            "Color(0xFFF9F9FB).copy(alpha = 0.94f)",
             "Color.White.copy(alpha = 0.40f)",
             "Ember",
         )

@@ -756,6 +756,7 @@
 
     <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
     <string name="tab_gallery">Gallery</string>
+    <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">%1$d selected</string>
     <string name="gallery_downloaded">On device</string>
     <string name="gallery_pick_mode">Pick multiple</string>
@@ -778,7 +779,7 @@
     <string name="viewer_delete_this">Delete this image</string>
     <string name="viewer_delete_title">Move to trash?</string>
     <string name="viewer_meta_unknown">Unknown base</string>
-    <string name="viewer_meta_lora_count">LoRA %1$d</string>
+    <string name="viewer_meta_lora_count">LoRA × %1$d</string>
     <string name="viewer_meta_prompt">Prompt</string>
     <string name="viewer_meta_copy">Copy prompt</string>
     <string name="viewer_meta_copied">Prompt copied</string>
@@ -800,4 +801,10 @@
     <string name="gallery_download_done">Saved %1$d image(s) to your phone</string>
     <string name="gallery_download_partial">Saved %1$d, %2$d failed</string>
     <string name="gallery_download_failed">Could not download the image</string>
+    <string name="gen_subtitle">ComfyUI · Connected</string>
+    <string name="gen_meta_count">%1$d images</string>
+    <string name="model_switch_caption">%1$d diffusion models on the server</string>
+    <string name="base_model_label">Base model</string>
+    <string name="model_switch_current">In use</string>
+    <string name="model_switch_hint">Tap a row to switch this workflow\'s diffusion model; the list follows the server.</string>
 </resources>

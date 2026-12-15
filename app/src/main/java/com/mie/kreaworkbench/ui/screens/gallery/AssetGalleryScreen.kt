@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
@@ -60,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Images
 import com.composables.icons.lucide.Lucide
@@ -89,6 +94,7 @@ import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.ScreenHeader
+import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.motion.pressScale
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
@@ -104,7 +110,6 @@ import com.mie.kreaworkbench.ui.theme.pageBackground
 @Composable
 fun AssetGalleryScreen(
     onOpen: (List<RemoteAsset>, Int) -> Unit,
-    onOpenDownloaded: () -> Unit,
     vm: AssetGalleryModel = viewModel(),
 ) {
     val ctx = LocalContext.current
@@ -115,6 +120,12 @@ fun AssetGalleryScreen(
 
     LaunchedEffect(Unit) { vm.ensureLoaded() }
     BackHandler(enabled = vm.selecting) { vm.clearSelection() }
+    val heading = when {
+        vm.selection.isNotEmpty() -> stringResource(R.string.gallery_remote_selected, vm.selection.size)
+        // 进了多选但还没点：显示模式名，而不是「已选 0」
+        vm.selecting -> stringResource(R.string.gallery_pick_mode)
+        else -> stringResource(R.string.tab_gallery)
+    }
 
     // 滚到倒数第 6 格就开始拉下一页：瀑布流高度不一，留点余量才不会看见空白。
     val nearEnd by remember {
@@ -133,58 +144,66 @@ fun AssetGalleryScreen(
             .background(if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background),
     ) {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(
-                title = when {
-                    vm.selection.isNotEmpty() ->
-                        stringResource(R.string.gallery_remote_selected, vm.selection.size)
-                    // 进了多选但还没点：显示模式名，而不是「已选 0」
-                    vm.selecting -> stringResource(R.string.gallery_pick_mode)
-                    else -> stringResource(R.string.tab_gallery)
-                },
-                ink = ImmersiveInk,
-                actions = {
+            // 页头（mockup ⑥）：小字「ComfyUI · output」+ 大标题；右侧玻璃圆钮（多选 / 刷新）
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = 15.dp, end = 13.dp, top = 4.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.gallery_subtitle),
+                        color = ImmersiveInkMuted,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        heading,
+                        color = ImmersiveInk,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                        lineHeight = 30.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
                     if (vm.selecting) {
-                        IconButton(onClick = { vm.selectAll() }) {
-                            Icon(
-                                Lucide.SquareCheck,
-                                stringResource(R.string.gallery_select_all),
-                                tint = ImmersiveInk,
-                            )
-                        }
-                        IconButton(onClick = { vm.clearSelection() }) {
-                            Icon(Lucide.X, stringResource(R.string.action_cancel), tint = ImmersiveInk)
-                        }
+                        GalleryCircleButton(
+                            icon = Lucide.SquareCheck,
+                            desc = stringResource(R.string.gallery_select_all),
+                            onClick = { vm.selectAll() },
+                        )
+                        GalleryCircleButton(
+                            icon = Lucide.X,
+                            desc = stringResource(R.string.action_cancel),
+                            onClick = { vm.clearSelection() },
+                        )
                     } else {
-                        IconButton(onClick = onOpenDownloaded) {
-                            Icon(
-                                Lucide.Download,
-                                stringResource(R.string.gallery_downloaded),
-                                tint = ImmersiveInk,
+                        if (vm.items.isNotEmpty()) {
+                            GalleryCircleButton(
+                                icon = Lucide.SquareCheck,
+                                desc = stringResource(R.string.gallery_pick_mode),
+                                onClick = { vm.startPicking() },
                             )
                         }
-                        if (vm.items.isNotEmpty()) {
-                            IconButton(onClick = { vm.startPicking() }) {
-                                Icon(
-                                    Lucide.SquareCheck,
-                                    stringResource(R.string.gallery_pick_mode),
-                                    tint = ImmersiveInk,
-                                )
-                            }
-                        }
-                        IconButton(onClick = { vm.refresh() }, enabled = !vm.loading) {
-                            if (vm.loading) {
-                                ContainedLoadingIndicator(Modifier.size(22.dp))
-                            } else {
-                                Icon(
-                                    Lucide.RefreshCw,
-                                    stringResource(R.string.action_refresh),
-                                    tint = ImmersiveInk,
-                                )
-                            }
-                        }
+                        GalleryCircleButton(
+                            icon = Lucide.RefreshCw,
+                            desc = stringResource(R.string.action_refresh),
+                            loading = vm.loading,
+                            enabled = !vm.loading,
+                            onClick = { vm.refresh() },
+                        )
                     }
-                },
-            )
+                }
+            }
 
             when {
                 vm.availability == GalleryAvailability.NO_PLUGIN -> PluginMissingCard()
@@ -209,13 +228,13 @@ fun AssetGalleryScreen(
                     state = state,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 10.dp,
-                        end = 10.dp,
+                        start = 13.dp,
+                        end = 13.dp,
                         top = 2.dp,
                         bottom = bottomInset + 16.dp,
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalItemSpacing = 6.dp,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalItemSpacing = 8.dp,
                 ) {
                     itemsIndexed(vm.items, key = { _, item -> item.id }) { index, item ->
                         AssetCell(
@@ -253,16 +272,23 @@ fun AssetGalleryScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp),
         ) {
-            HorizontalFloatingToolbar(
-                expanded = true,
-                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                    toolbarContainerColor = ImmersiveGlassFallback,
-                    toolbarContentColor = ImmersiveInk,
-                ),
+            // 多选工具条（mockup ⑥）：左「下载到手机」玻璃胶囊，右「移入待删除 · N」玻璃胶囊 + ember
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    onClick = {
-                        if (!vm.busy) {
+                val pill = RoundedCornerShape(22.dp)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(pill)
+                        .immersiveGlass(22.dp, pill)
+                        .border(1.dp, ImmersiveHairline, pill)
+                        .clickable(enabled = !vm.busy) {
                             notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
                             vm.downloadSelected { ok, fail ->
                                 val msg = if (fail == 0) {
@@ -272,21 +298,40 @@ fun AssetGalleryScreen(
                                 }
                                 notify(toaster, ctx, msg)
                             }
-                        }
-                    },
-                    enabled = !vm.busy,
-                    colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Lucide.Download, null, modifier = Modifier.padding(end = 4.dp), tint = ImmersiveInk)
-                    Text(stringResource(R.string.gallery_download_action))
+                    Icon(Lucide.Download, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.gallery_download_action),
+                        color = ImmersiveInk,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
                 }
-                TextButton(
-                    onClick = { confirmTrash = true },
-                    enabled = !vm.busy,
-                    colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .clip(pill)
+                        .immersiveGlass(22.dp, pill)
+                        .border(1.dp, ImmersiveHairline, pill)
+                        .clickable(enabled = !vm.busy) { confirmTrash = true },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Lucide.Trash2, null, modifier = Modifier.padding(end = 4.dp), tint = ImmersiveInk)
-                    Text(stringResource(R.string.gallery_trash_action))
+                    Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
+                        color = GlassDanger,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -326,54 +371,79 @@ private fun AssetCell(
 ) {
     val press = remember { MutableInteractionSource() }
     val ctx = LocalContext.current
-    CompositionLocalProvider(LocalOverPhoto provides true) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .pressScale(press)
-                .aspectRatio(ratio)
-                .clip(RoundedCornerShape(14.dp))
-                .combinedClickable(
-                    interactionSource = press,
-                    indication = null,
-                    onClick = onClick,
-                    onLongClick = onLong,
-                ),
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(ctx)
-                    .data(vmViewUrl)
-                    // 缩略图按格子宽度解码，避免把 2K 原图整张塞进内存
-                    .size(540)
-                    .crossfade(120)
-                    .build(),
-                contentDescription = asset.displayName,
-                contentScale = ContentScale.Crop,
-                onSuccess = { s ->
-                    val size = s.painter.intrinsicSize
-                    onLoaded(size.width.toInt(), size.height.toInt())
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (checked) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.32f)),
-                )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .pressScale(press)
+            .aspectRatio(ratio)
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                interactionSource = press,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLong,
+            ),
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(ctx)
+                .data(vmViewUrl)
+                // 缩略图按格子宽度解码，避免把 2K 原图整张塞进内存
+                .size(540)
+                .crossfade(120)
+                .build(),
+            contentDescription = asset.displayName,
+            contentScale = ContentScale.Crop,
+            onSuccess = { s ->
+                val size = s.painter.intrinsicSize
+                onLoaded(size.width.toInt(), size.height.toInt())
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        // 多选角标（mockup ⑥）：右上 18dp 圆，未选白圈 + 墨半透底，选中墨底白勾
+        if (selecting) {
+            val ring = RoundedCornerShape(50)
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(7.dp)
+                    .size(18.dp)
+                    .clip(ring)
+                    .background(if (checked) Color(0xFF111114) else Color(0xFF111114).copy(alpha = 0.16f))
+                    .border(1.3.dp, if (checked) Color(0xFF111114) else Color.White.copy(alpha = 0.95f), ring),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (checked) {
+                    Icon(Lucide.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+                }
             }
-            if (selecting) {
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = { onClick() },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = ImmersiveInk,
-                        checkmarkColor = Color.Black,
-                        uncheckedColor = ImmersiveInk,
-                    ),
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
-            }
+        }
+    }
+}
+
+/** 页头玻璃圆钮（mockup ⑥：40dp 圆，17dp 图标）。 */
+@Composable
+private fun GalleryCircleButton(
+    icon: ImageVector,
+    desc: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val ring = RoundedCornerShape(50)
+    Box(
+        Modifier
+            .padding(bottom = 1.dp)
+            .size(40.dp)
+            .clip(ring)
+            .immersiveGlass(20.dp, ring)
+            .border(1.dp, ImmersiveHairline, ring)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            ContainedLoadingIndicator(Modifier.size(16.dp))
+        } else {
+            Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(17.dp))
         }
     }
 }

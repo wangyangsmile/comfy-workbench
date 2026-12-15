@@ -87,6 +87,7 @@ import coil.request.SuccessResult
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.Sparkles
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.db.ImageRow
 import com.mie.kreaworkbench.service.LiveJob
@@ -288,23 +289,26 @@ fun GenerateCapsule(
     LaunchedEffect(pressed) {
         if (pressed) haptic.buzz(HapticFeedbackType.ContextClick)
     }
-    val shape = RoundedCornerShape(16.dp)
-    // DESIGN.md：主操作 = 墨色实心胶囊（每屏唯一）。浅色主题 primary = ink，深色主题 primary = 浅墨白。
+    val shape = RoundedCornerShape(26.dp)
+    // DESIGN.md：主操作 = 墨色实心胶囊（每屏唯一）。浅色主题固定 ink 垂直渐变，深色主题 primary。
     val filled = frosted || isClassic()
     val classic = filled && isClassic()
+    val inkPlate = Brush.verticalGradient(listOf(Color(0xFF222228), Color(0xFF111114)))
     val plate = when {
+        filled && !isClassic() && !LocalIsDark.current -> Modifier.background(inkPlate)
         filled -> Modifier.background(scheme.primary)
         generating -> Modifier.background(scheme.primary.copy(alpha = 0.22f))
         else -> Modifier.background(scheme.primary)
     }
+    // 禁用/未就绪：不降整块透明度（会叠出脏色），换浅墨灰实底 + 白字
+    val dimColor = if (LocalIsDark.current) Color(0xFF3A3B41) else Color(0xFFA7A8AE)
     Box(
         modifier
-            .height(56.dp)
-            .alpha(if (dimmed) 0.45f else 1f)
+            .height(50.dp)
             .pressScale(interaction, pressedScale = 0.92f)
             .clip(shape)
-            .then(plate)
-            .then(if (frosted && !classic) Modifier.border(1.dp, ImmersiveHairline, shape) else Modifier)
+            .then(if (dimmed && !generating) Modifier.background(dimColor) else plate)
+            .then(if (filled && !isClassic() && !LocalIsDark.current) Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), shape) else Modifier)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(color = if (filled) scheme.onPrimary.copy(alpha = 0.20f) else if (generating) scheme.primary else scheme.onPrimary),
@@ -360,17 +364,38 @@ fun GenerateCapsule(
                 }
             }
         } else {
-            Text(
-                label,
-                color = ink,
-                style = MaterialTheme.typography.titleMedium.copy(shadow = inkStyle),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
                 modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            ) {
+                if (filled) {
+                    Icon(
+                        Lucide.Sparkles,
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    label,
+                    color = ink,
+                    style = MaterialTheme.typography.titleMedium.copy(shadow = inkStyle),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
+}
+
+/** DESIGN.md air mesh 页面底：air 底 + ice / silver / mint 三团径向渐变（同效果图 .screen）。 */
+@Composable
+fun AirBackdrop(modifier: Modifier = Modifier) {
+    GlassFallback(dark = LocalIsDark.current, modifier = modifier)
 }
 
 @Composable
