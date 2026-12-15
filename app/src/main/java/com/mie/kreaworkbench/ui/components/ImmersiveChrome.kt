@@ -1,6 +1,7 @@
 package com.mie.kreaworkbench.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -86,7 +87,13 @@ val LocalOverPhoto = staticCompositionLocalOf { false }
 
 @Composable
 fun Modifier.immersiveGlass(radius: Dp = 18.dp, shape: RoundedCornerShape = RoundedCornerShape(0.dp)): Modifier =
-    glass(ImmersiveGlassFallback, radius, ImmersiveGlassTint, shape = shape)
+    if (!isClassic() && !LocalIsDark.current) {
+        // r1.2.2：浅色 GLASS 的控件一律白底实面。毛玻璃会采样邻近的预览图 / 照片（发粉、发灰、透底），
+        // 文字对比度跟着背景漂；参考「air 网底 + 白控件」直接给不透明白。深色 / 经典仍走原玻璃。
+        background(Color.White, shape)
+    } else {
+        glass(ImmersiveGlassFallback, radius, ImmersiveGlassTint, shape = shape)
+    }
 
 /** 图标永远跟 [ImmersiveInk]（浅色 ink / 压图白 / 深色白）；显式 tint 可换选中态颜色。 */
 @Composable

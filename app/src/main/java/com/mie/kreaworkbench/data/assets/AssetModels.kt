@@ -191,9 +191,16 @@ fun parseGenerationMeta(o: JSONObject): GenerationMeta {
  * 忘了拼就是 `/view?...` 这种没有 scheme 的地址，Coil 会直接放弃加载（界面一片空白，
  * 但同一页的参数走 API、照常显示——v1.0 第一版就是这么挂的）。
  *
- * 缩略图给 `/view` 加 `preview=webp;72`：ComfyUI 重编码成 webp（体积小一个量级），
- * 尺寸不变，实际解码尺寸由 Coil 按控件大小压。
+ * r1.2.2：**不再给 `/view` 加 `preview=webp;72`**。实测（本机 1440×2560 PNG，3.4MB）：
+ * - 带 preview：ComfyUI 在 aiohttp 事件循环里同步 `Image.open` + 全尺寸 webp 重编码，
+ *   每张 ~1.1s 且**阻塞整个事件循环**，瀑布流 N 张就是串行 N 秒；
+ * - 不带 preview：直接静态文件流式返回，~10–20ms，解码/缩放交给手机端 Coil（`.size(540)`）。
+ * Waxa 自己的网页相册对图片也是 `/waxa/media/thumb` → 302 到同一个 `/view` 原文件，
+ * 所以浏览器才快。
+ *
+ * [thumb] 参数保留只为调用签名兼容（缩略图和大图同址，靠 Coil 的磁盘/内存缓存复用）。
  */
+@Suppress("UNUSED_PARAMETER")
 fun assetViewUrl(asset: RemoteAsset, base: String, thumb: Boolean = false): String {
     if (base.isBlank()) return ""
     // 不用 Transfer.imageUrl：它把 `+` 当空格（form 编码）、把 `/` 也编码成 `%2F`，
@@ -201,8 +208,7 @@ fun assetViewUrl(asset: RemoteAsset, base: String, thumb: Boolean = false): Stri
     val fn = encPath(asset.filename)
     val sub = asset.subfolder.split('/').filter { it.isNotBlank() }.joinToString("/") { encPath(it) }
     val type = encPath(asset.source.ifBlank { "output" })
-    val absolute = base.trimEnd('/') + "/view?filename=$fn&subfolder=$sub&type=$type"
-    return if (thumb) "$absolute&preview=webp;72" else absolute
+    return base.trimEnd('/') + "/view?filename=$fn&subfolder=$sub&type=$type"
 }
 
 private fun encPath(s: String): String =

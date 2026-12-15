@@ -410,7 +410,7 @@ fun CustomScreen(
             if (mainSpecKey != null && mainPromptSpec != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PromptPill(
                         value = vm.textValues[mainSpecKey].orEmpty(),
@@ -423,31 +423,22 @@ fun CustomScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(7.dp))
-                    // 右侧独立「清空并粘贴」玻璃胶囊（mockup ①：46 高、圆角 23、图标 14 + 11sp 文字）
-                    val pasteShape = RoundedCornerShape(23.dp)
-                    Row(
+                    // r1.2.2：清空并粘贴改为 50dp 圆形图标钮（白底），与下方齿轮同尺寸
+                    val pasteShape = RoundedCornerShape(50)
+                    Box(
                         Modifier
-                            .height(46.dp)
+                            .size(50.dp)
                             .clip(pasteShape)
-                            .immersiveGlass(23.dp, pasteShape)
+                            .immersiveGlass(25.dp, pasteShape)
                             .border(1.dp, ImmersiveHairline, pasteShape)
-                            .clickable(onClick = clearAndPaste)
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .clickable(onClick = clearAndPaste),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Lucide.ClipboardPaste,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.prompt_paste_clear),
                             tint = ImmersiveInk,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            stringResource(R.string.prompt_paste_clear),
-                            color = ImmersiveInk,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }

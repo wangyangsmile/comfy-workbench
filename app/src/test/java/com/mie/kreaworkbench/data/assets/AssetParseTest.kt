@@ -142,8 +142,10 @@ class AssetParseTest {
         assertTrue(full.contains("type=output"))
         assertFalse(full.contains("preview="))
 
+        // r1.2.2：缩略图不再带 preview=（服务端会同步重编码整张 PNG、阻塞事件循环 ~1s），与大图同址
         val thumb = assetViewUrl(a, base, thumb = true)
-        assertTrue(thumb.endsWith("&preview=webp;72"))
+        assertEquals(full, thumb)
+        assertFalse(thumb.contains("preview="))
         assertTrue(thumb.startsWith(base))
 
         // 尾斜杠不会拼出 //view
