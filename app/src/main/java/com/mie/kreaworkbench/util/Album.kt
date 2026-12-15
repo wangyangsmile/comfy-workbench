@@ -4,7 +4,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.media.MediaScannerConnection
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.mie.kreaworkbench.KreaApp
@@ -148,4 +150,92 @@ fun shareVideo(context: Context, file: File) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(Intent.createChooser(intent, context.str(R.string.action_share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** r1.2：服务器图库「下载到手机」的落盘目录：Pictures/ComfyWorkbench（无则自动创建）。 */
+const val WORKBENCH_ALBUM_DIR = "ComfyWorkbench"
+private const val WORKBENCH_RELATIVE_PATH = "Pictures/$WORKBENCH_ALBUM_DIR"
+
+/** 按文件名扩展名给图片 MIME；未知扩展名按 png。 */
+fun mimeForRemoteImage(filename: String): String = when (filename.substringAfterLast('.', "").lowercase()) {
+    "jpg", "jpeg" -> "image/jpeg"
+    "webp" -> "image/webp"
+    "gif" -> "image/gif"
+    "bmp" -> "image/bmp"
+    "heic", "heif" -> "image/heic"
+    else -> "image/png"
+}
+
+/** 同名文件已存在时依次加 -1、-2…，返回不与相册目录冲突的展示名。 */
+fun uniqueWorkbenchName(context: Context, displayName: String): String {
+    val safe = displayName.ifBlank { "image.png" }
+    val ext = safe.substringAfterLast('.', "")
+    val hasExt = ext.isNotEmpty() && ext != safe
+    val base = if (hasExt) safe.substringBeforeLast('.') else safe
+    val suffix = if (hasExt) ".$ext" else ""
+    var candidate = safe
+    var i = 1
+    while (workbenchNameExists(context, candidate) && i <= 999) {
+        candidate = "$base-$i$suffix"
+        i++
+    }
+    return candidate
+}
+
+private fun workbenchNameExists(context: Context, name: String): Boolean = try {
+    val resolver = context.contentResolver
+    if (Build.VERSION.SDK_INT >= 29) {
+        resolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Images.Media._ID),
+            "${MediaStore.Images.Media.DISPLAY_NAME}=? AND ${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
+            arrayOf(name, "$WORKBENCH_RELATIVE_PATH%"),
+            null,
+        )?.use { it.moveToFirst() } == true
+    } else {
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), WORKBENCH_ALBUM_DIR)
+        File(dir, name).exists()
+    }
+} catch (_: Exception) {
+    false
+}
+
+/**
+ * 把远程图库原图字节流存进手机相册 Pictures/ComfyWorkbench。
+ * API 29+ 走 MediaStore（RELATIVE_PATH + IS_PENDING，失败回滚删除占位行）；
+ * API 26–28 直接写公共 Pictures/ComfyWorkbench 并通知媒体扫描。返回写入后的 URI。
+ */
+fun saveRemoteImageToAlbum(context: Context, bytes: ByteArray, displayName: String): String {
+    val mime = mimeForRemoteImage(displayName)
+    val name = uniqueWorkbenchName(context, displayName)
+    if (Build.VERSION.SDK_INT < 29) {
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), WORKBENCH_ALBUM_DIR)
+        if (!dir.exists()) dir.mkdirs()
+        val file = File(dir, name)
+        file.writeBytes(bytes)
+        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf(mime), null)
+        return Uri.fromFile(file).toString()
+    }
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, name)
+        put(MediaStore.Images.Media.MIME_TYPE, mime)
+        put(MediaStore.Images.Media.RELATIVE_PATH, WORKBENCH_RELATIVE_PATH)
+        put(MediaStore.Images.Media.IS_PENDING, 1)
+    }
+    val resolver = context.contentResolver
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: error(context.str(R.string.err_album))
+    try {
+        resolver.openOutputStream(uri).use { out ->
+            requireNotNull(out) { context.str(R.string.err_album) }
+            out.write(bytes)
+        }
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+    } catch (e: Exception) {
+        runCatching { resolver.delete(uri, null, null) }
+        throw e
+    }
+    return uri.toString()
 }

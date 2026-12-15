@@ -30,12 +30,27 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
+/** 旧经典主题遗留主色（界面上不再使用蓝色，仅保留常量避免引用处编译失败）。 */
 val Blue = Color(0xFF2F6BFF)
 val BlueDark = Color(0xFF4F7CFF)
-val LightBg = Color(0xFFEEF1F6)
-val DarkBg = Color(0xFF0E1116)
-val DarkCard = Color(0xFF1A1D23)
-val Ink = Color(0xFF152033)
+
+// ---- DESIGN.md（Apple 灵感 Liquid Glass）色彩：air 底 + 白卡 + ink 字 ----
+val Air = Color(0xFFF3F4F6)
+val AirIce = Color(0xFFE4ECF4)
+val AirSilver = Color(0xFFF1EEEA)
+val AirMint = Color(0xFFE3F0EA)
+val Tile = Color(0xFFF4F4F6)
+val Ink = Color(0xFF111114)
+val Titanium = Color(0xFF63636A)
+val Titanium2 = Color(0xFF9C9CA3)
+/** 只用于正向数值（≤2% 面积），不做大面积主色。 */
+val Jade = Color(0xFF1A9E6F)
+/** 只用于破坏性操作。 */
+val Ember = Color(0xFFD9480F)
+
+val LightBg = Air
+val DarkBg = Color(0xFF0E0F12)
+val DarkCard = Color(0xFF18191D)
 
 /** Fullscreen photo canvas stays black so the image is not tinted by the app theme. */
 val PhotoBackdrop = Color(0xFF000000)
@@ -61,82 +76,83 @@ val KreaShapes = Shapes(
 
 val KreaTypography = Typography()
 
+// 浅色：air 底、白卡、ink 字；primary = ink（主操作是墨色胶囊），危险色用 ember。
 private val LightColors = lightColorScheme(
-    primary = Blue,
+    primary = Ink,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E3FF),
-    onPrimaryContainer = Color(0xFF001B44),
-    secondary = Color(0xFF4B5F86),
+    primaryContainer = AirIce,
+    onPrimaryContainer = Ink,
+    secondary = Titanium,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD6E3FF),
-    onSecondaryContainer = Color(0xFF061A35),
-    tertiary = Color(0xFF6B4FCF),
+    secondaryContainer = AirSilver,
+    onSecondaryContainer = Ink,
+    tertiary = Titanium,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE9DDFF),
-    onTertiaryContainer = Color(0xFF23005C),
-    background = LightBg,
+    tertiaryContainer = AirMint,
+    onTertiaryContainer = Ink,
+    background = Air,
     onBackground = Ink,
-    surface = Color(0xFFF7F9FC),
+    surface = Color.White,
     onSurface = Ink,
-    surfaceVariant = Color(0xFFE1E6EF),
-    onSurfaceVariant = Color(0xFF545E6E),
-    surfaceDim = Color(0xFFD9DDE5),
+    surfaceVariant = Tile,
+    onSurfaceVariant = Titanium,
+    surfaceDim = Color(0xFFE7E8EC),
     surfaceBright = Color.White,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF4F6FA),
-    surfaceContainer = Color(0xFFEEF1F6),
-    surfaceContainerHigh = Color(0xFFE6EAF1),
-    surfaceContainerHighest = Color(0xFFDEE3EB),
-    outline = Color(0xFF747C8A),
-    outlineVariant = Color(0xFFC4CBD6),
-    inverseSurface = Color(0xFF2C313A),
-    inverseOnSurface = Color(0xFFF2F4F8),
-    inversePrimary = BlueDark,
+    surfaceContainerLow = Color(0xFFFAFAFB),
+    surfaceContainer = Air,
+    surfaceContainerHigh = Color(0xFFEDEEF1),
+    surfaceContainerHighest = Color(0xFFE6E7EB),
+    outline = Titanium2,
+    outlineVariant = Color(0xFFD9DADF),
+    inverseSurface = Ink,
+    inverseOnSurface = Color.White,
+    inversePrimary = Color.White,
     scrim = Color(0x99000000),
-    error = Color(0xFFBA1A1A),
+    error = Ember,
     onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    surfaceTint = Blue,
+    errorContainer = Color(0xFFFFE4D6),
+    onErrorContainer = Color(0xFF6B2500),
+    surfaceTint = Ink,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = BlueDark,
-    onPrimary = Color(0xFF001B44),
-    primaryContainer = Color(0xFF1E3F8A),
-    onPrimaryContainer = Color(0xFFD6E3FF),
-    secondary = Color(0xFFB4C5E4),
-    onSecondary = Color(0xFF1C3048),
-    secondaryContainer = Color(0xFF334666),
-    onSecondaryContainer = Color(0xFFD6E3FF),
-    tertiary = Color(0xFFCDB4FF),
-    onTertiary = Color(0xFF3B1D73),
-    tertiaryContainer = Color(0xFF533A9A),
-    onTertiaryContainer = Color(0xFFE9DDFF),
+    primary = Color(0xFFECEDEF),
+    onPrimary = Ink,
+    primaryContainer = Color(0xFF2A2B31),
+    onPrimaryContainer = Color(0xFFECEDEF),
+    secondary = Color(0xFFB9BAC1),
+    onSecondary = Ink,
+    secondaryContainer = Color(0xFF2B2C33),
+    onSecondaryContainer = Color(0xFFECEDEF),
+    tertiary = Color(0xFFB9BAC1),
+    onTertiary = Ink,
+    tertiaryContainer = Color(0xFF2B2C33),
+    onTertiaryContainer = Color(0xFFECEDEF),
     background = DarkBg,
-    onBackground = Color(0xFFE7ECF4),
+    onBackground = Color(0xFFECEDEF),
     surface = DarkCard,
-    onSurface = Color(0xFFE7ECF4),
-    surfaceVariant = Color(0xFF262A33),
-    onSurfaceVariant = Color(0xFFB7C0CC),
-    surfaceDim = Color(0xFF0B0D11),
-    surfaceBright = Color(0xFF2A3038),
-    surfaceContainerLowest = Color(0xFF090B0E),
-    surfaceContainerLow = Color(0xFF12151A),
-    surfaceContainer = Color(0xFF1A1D23),
-    surfaceContainerHigh = Color(0xFF242830),
-    surfaceContainerHighest = Color(0xFF2E333C),
-    outline = Color(0xFF8B94A3),
-    outlineVariant = Color(0xFF3A4150),
-    inverseSurface = Color(0xFFE7ECF2),
-    inverseOnSurface = Color(0xFF1A1D23),
-    inversePrimary = Blue,
+    onSurface = Color(0xFFECEDEF),
+    surfaceVariant = Color(0xFF26272D),
+    onSurfaceVariant = Color(0xFFA4A5AC),
+    surfaceDim = Color(0xFF0A0A0C),
+    surfaceBright = Color(0xFF34363D),
+    surfaceContainerLowest = Color(0xFF0A0A0C),
+    surfaceContainerLow = Color(0xFF121317),
+    surfaceContainer = DarkCard,
+    surfaceContainerHigh = Color(0xFF202126),
+    surfaceContainerHighest = Color(0xFF282A30),
+    outline = Color(0xFF4A4B52),
+    outlineVariant = Color(0xFF2E2F35),
+    inverseSurface = Color(0xFFECEDEF),
+    inverseOnSurface = DarkCard,
+    inversePrimary = Ink,
     scrim = Color(0xCC000000),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    surfaceTint = BlueDark,
+    error = Color(0xFFFF7A50),
+    onError = Color(0xFF2A0F06),
+    errorContainer = Color(0xFF4A1A0A),
+    onErrorContainer = Color(0xFFFFD9CC),
+    surfaceTint = Color(0xFFECEDEF),
 )
 
 @Composable

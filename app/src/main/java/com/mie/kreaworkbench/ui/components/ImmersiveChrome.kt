@@ -19,34 +19,61 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mie.kreaworkbench.ui.theme.Ink
+import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.Titanium
 import com.mie.kreaworkbench.ui.theme.isClassic
 
-/** 压在大图上的控件：固定暗底、白字白图标。不跟主题色，也不跟图片取色。 */
+/**
+ * 压在大图上的控件。DESIGN.md：浅色（air）下是近白毛玻璃 + ink 字；深色主题回落深底白字。
+ * 经典主题跟主题色，两套都保留。
+ */
 val ImmersiveGlassFallback: Color
     @Composable @ReadOnlyComposable
-    get() = if (isClassic()) MaterialTheme.colorScheme.surfaceBright else Color.Black.copy(alpha = 0.58f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.surfaceBright
+        LocalIsDark.current -> Color.Black.copy(alpha = 0.58f)
+        else -> Color(0xFFF7F7F9).copy(alpha = 0.86f)
+    }
 val ImmersiveGlassTint: Color
     @Composable @ReadOnlyComposable
-    get() = if (isClassic()) MaterialTheme.colorScheme.surfaceBright else Color.Black.copy(alpha = 0.22f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.surfaceBright
+        LocalIsDark.current -> Color.Black.copy(alpha = 0.22f)
+        else -> Color.White.copy(alpha = 0.55f)
+    }
+/** 浅色下 ink 字；直接压在照片上（[LocalOverPhoto]）或深色主题为白字。 */
 val ImmersiveInk: Color
     @Composable @ReadOnlyComposable
-    get() = if (themedInk()) MaterialTheme.colorScheme.onSurface else Color.White
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.onSurface
+        LocalIsDark.current || LocalOverPhoto.current -> Color.White
+        else -> Ink
+    }
 val ImmersiveInkMuted: Color
     @Composable @ReadOnlyComposable
-    get() = if (themedInk()) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.72f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.onSurfaceVariant
+        LocalIsDark.current || LocalOverPhoto.current -> Color.White.copy(alpha = 0.72f)
+        else -> Titanium
+    }
 val ImmersiveHairline: Color
     @Composable @ReadOnlyComposable
-    get() = if (themedInk()) MaterialTheme.colorScheme.outlineVariant else Color.White.copy(alpha = 0.22f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.outlineVariant
+        LocalIsDark.current -> Color.White.copy(alpha = 0.22f)
+        else -> Color(0x14111114)
+    }
 val ImmersiveShadow: Shadow
     @Composable @ReadOnlyComposable
-    get() = if (themedInk()) {
-        Shadow(color = Color.Transparent, offset = Offset.Zero, blurRadius = 0f)
-    } else {
-        Shadow(
+    get() = when {
+        isClassic() -> Shadow(color = Color.Transparent, offset = Offset.Zero, blurRadius = 0f)
+        LocalIsDark.current || LocalOverPhoto.current -> Shadow(
             color = Color.Black.copy(alpha = 0.65f),
             offset = Offset(0f, 1.2f),
             blurRadius = 4f,
         )
+        else -> Shadow(color = Color.Transparent, offset = Offset.Zero, blurRadius = 0f)
     }
 
 /** 经典主题下压在实心面上时字色跟主题；直接压在大图/黑底上时仍是白字。毛玻璃下永远 false。 */
@@ -61,7 +88,7 @@ val LocalOverPhoto = staticCompositionLocalOf { false }
 fun Modifier.immersiveGlass(radius: Dp = 18.dp, shape: RoundedCornerShape = RoundedCornerShape(0.dp)): Modifier =
     glass(ImmersiveGlassFallback, radius, ImmersiveGlassTint, shape = shape)
 
-/** 白图标，底下垫一层很轻的暗影，浅色图和深色图上都站得住。 */
+/** 图标永远跟 [ImmersiveInk]（浅色 ink / 压图白 / 深色白）；显式 tint 可换选中态颜色。 */
 @Composable
 fun ImmersiveIcon(
     icon: ImageVector,
@@ -71,32 +98,10 @@ fun ImmersiveIcon(
     alpha: Float = 1f,
     tint: Color? = null,
 ) {
-    val themed = themedInk()
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        if (themed) {
-            // tint 仅经典跟主题分支可用（经典里给选中态换主色之类）；毛玻璃分支不读它。
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                tint = (tint ?: ImmersiveInk).copy(alpha = alpha),
-                modifier = Modifier.size(size),
-            )
-        } else {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = Color.Black.copy(alpha = 0.55f * alpha),
-                modifier = Modifier
-                    .size(size)
-                    .offset(y = 1.dp)
-                    .then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(2.dp) else Modifier),
-            )
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                tint = Color.White.copy(alpha = alpha),
-                modifier = Modifier.size(size),
-            )
-        }
-    }
+    Icon(
+        icon,
+        contentDescription = contentDescription,
+        tint = (tint ?: ImmersiveInk).copy(alpha = alpha),
+        modifier = modifier.size(size),
+    )
 }

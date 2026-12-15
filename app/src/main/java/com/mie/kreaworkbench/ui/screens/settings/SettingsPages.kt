@@ -126,7 +126,7 @@ import kotlinx.coroutines.withContext
 internal fun SettingsPageVeil(): Color =
     if (isClassic()) {
         pageBackground()
-    } else if (LocalIsDark.current) Color.Black.copy(alpha = 0.48f) else Color.Black.copy(alpha = 0.52f)
+    } else if (LocalIsDark.current) Color.Black.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.82f)
 
 /** 设置二级页共用外壳：薄纱 + 透明沉浸顶栏 + 玻璃语境（列表/分组标题走白字）。 */
 @Composable

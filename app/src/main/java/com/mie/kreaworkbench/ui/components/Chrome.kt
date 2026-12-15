@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,10 +67,10 @@ import com.mie.kreaworkbench.ui.motion.pressScale
 import com.mie.kreaworkbench.ui.theme.cardBorder
 import com.mie.kreaworkbench.ui.theme.isClassic
 
+/** 底栏四格：生成 / 库 / 设置 / 相册。「模型和采样」已并入生成页齿轮弹层，不再是独立 tab。 */
 enum class AppTab(@StringRes val labelRes: Int) {
     T2I(R.string.tab_generate),
     WORKFLOWS(R.string.tab_library),
-    MODELS(R.string.tab_models),
     SETTINGS(R.string.title_settings),
 
     /** 服务器图库（ComfyUI output 整目录）。按需求放在底栏最右。 */
@@ -172,7 +173,7 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
     val haptic = LocalHapticFeedback.current
     val classic = isClassic()
     val scheme = MaterialTheme.colorScheme
-    // 固定暗底白字，不跟主题色，浅色图和深色图都看得清。
+    // 四格玻璃胶囊：选中项垫一块同半径的淡墨/浅白药丸，字色跟 ImmersiveInk（浅色 ink、深色白）。
     val itemShape = RoundedCornerShape(50)
     Box(
         modifier
@@ -194,7 +195,6 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
         ) {
             AppTab.entries.forEach { item ->
                 val selected = tab == item
-                // 经典：选中态用主色（素皮的样子）；毛玻璃：白字体系不变。
                 val ink = when {
                     selected && classic -> scheme.primary
                     selected -> ImmersiveInk
@@ -205,7 +205,7 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
                 val pill by animateColorAsState(
                     targetValue = when {
                         selected && classic -> scheme.primary.copy(alpha = 0.14f)
-                        selected -> Color.White.copy(alpha = 0.16f)
+                        selected -> ImmersiveInk.copy(alpha = 0.09f)
                         else -> Color.Transparent
                     },
                     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Color>(),
@@ -220,32 +220,28 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
                         .background(pill, itemShape)
                         .clickable(
                             interactionSource = press,
-                            indication = ripple(color = if (classic) scheme.primary else Color.White),
+                            indication = ripple(color = if (classic) scheme.primary else ImmersiveInk.copy(alpha = 0.20f)),
                         ) {
                             haptic.buzz(HapticFeedbackType.SegmentTick)
                             onSelect(item)
                         },
                     contentAlignment = Alignment.Center,
                 ) {
+                    val label = stringResource(item.labelRes)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val label = stringResource(item.labelRes)
-                        ImmersiveIcon(
+                        Icon(
                             tabIcon(item),
-                            label,
-                            size = 22.dp,
-                            alpha = if (selected) 1f else 0.72f,
-                            tint = when {
-                                selected && classic -> scheme.primary
-                                classic -> scheme.onSurfaceVariant
-                                else -> null
-                            },
+                            contentDescription = null,
+                            tint = ink,
+                            modifier = Modifier.size(22.dp),
                         )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             label,
                             color = ink,
-                            style = MaterialTheme.typography.labelSmall.copy(shadow = ImmersiveShadow),
+                            style = MaterialTheme.typography.labelSmall,
                             fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                         )
                     }
@@ -258,7 +254,6 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
 private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
     AppTab.T2I -> Lucide.Sparkles
     AppTab.WORKFLOWS -> Lucide.FolderOpen
-    AppTab.MODELS -> Lucide.Cpu
     AppTab.SETTINGS -> Lucide.Settings
     AppTab.GALLERY -> Lucide.Images
 }

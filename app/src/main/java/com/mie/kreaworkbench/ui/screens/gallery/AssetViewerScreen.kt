@@ -40,6 +40,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,7 @@ import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquareText
+import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Trash2
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GenerationMeta
@@ -71,10 +73,13 @@ import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
+import com.mie.kreaworkbench.ui.components.ImmersiveHairline
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalGlassChrome
+import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalToaster
+import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.locale.str
 import kotlinx.coroutines.launch
@@ -117,6 +122,8 @@ fun AssetViewerScreen(
 
     BackHandler { onBack() }
 
+    // 全屏看图是黑底：把 OverPhoto 置真，让玻璃/文字 token 统一走白字体系
+    CompositionLocalProvider(LocalOverPhoto provides true) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(
             state = pager,
@@ -168,9 +175,6 @@ fun AssetViewerScreen(
                         )
                     }
                 }
-                IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Lucide.Trash2, stringResource(R.string.viewer_delete_this), tint = ImmersiveInk)
-                }
             }
         }
 
@@ -181,19 +185,77 @@ fun AssetViewerScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 3 },
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            MetaStrip(
-                meta = meta,
-                onOpenSheet = { showMeta = true },
-                onCopyPrompt = {
-                    val text = meta?.prompt
-                    if (text.isNullOrBlank()) {
-                        notify(toaster, ctx, ctx.str(R.string.viewer_meta_empty))
-                    } else {
-                        copyToClipboard(ctx, text)
-                        notify(toaster, ctx, ctx.str(R.string.viewer_meta_copied))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                MetaStrip(
+                    meta = meta,
+                    onOpenSheet = { showMeta = true },
+                    onCopyPrompt = {
+                        val text = meta?.prompt
+                        if (text.isNullOrBlank()) {
+                            notify(toaster, ctx, ctx.str(R.string.viewer_meta_empty))
+                        } else {
+                            copyToClipboard(ctx, text)
+                            notify(toaster, ctx, ctx.str(R.string.viewer_meta_copied))
+                        }
+                    },
+                )
+                // r1.2：大图页操作放底部——左「下载到手机」，右「移入待删除」
+                Spacer(Modifier.height(6.dp))
+                val pill = RoundedCornerShape(22.dp)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                            .clip(pill)
+                            .immersiveGlass(22.dp, pill)
+                            .border(1.dp, ImmersiveHairline, pill)
+                            .clickable(enabled = !vm.busy) {
+                                val target = current ?: return@clickable
+                                if (!vm.busy) {
+                                    vm.downloadOne(target) { ok ->
+                                        notify(
+                                            toaster,
+                                            ctx,
+                                            ctx.str(
+                                                if (ok) R.string.gallery_download_done else R.string.gallery_download_failed,
+                                                1,
+                                            ),
+                                        )
+                                    }
+                                }
+                            },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Lucide.Download, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.gallery_download_action), color = ImmersiveInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
-                },
-            )
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                            .clip(pill)
+                            .immersiveGlass(22.dp, pill)
+                            .border(1.dp, ImmersiveHairline, pill)
+                            .clickable(enabled = !vm.busy) { confirmDelete = true },
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.gallery_trash_action), color = GlassDanger, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
         }
     }
 
@@ -234,6 +296,7 @@ fun AssetViewerScreen(
                 }
             },
         )
+    }
     }
 }
 

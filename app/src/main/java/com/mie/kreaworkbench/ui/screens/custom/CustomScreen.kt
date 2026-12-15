@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +30,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,11 +62,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -83,13 +90,15 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.Dices
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ClipboardPaste
+import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Video
-import com.mie.kreaworkbench.data.modelFileName
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.isTextToImageWorkflow
 import com.mie.kreaworkbench.service.line
@@ -103,13 +112,13 @@ import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.ChromeFade
-import com.mie.kreaworkbench.ui.components.ImmersiveShadow
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.GlassCard
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.GlassPopup
 import com.mie.kreaworkbench.ui.components.LocalGlassDismiss
+import com.mie.kreaworkbench.ui.components.LocalGlassFields
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.components.glassPopupPanel
@@ -127,7 +136,6 @@ import com.mie.kreaworkbench.service.pickProgressJob
 import com.mie.kreaworkbench.ui.screens.gen.AssetStack
 import com.mie.kreaworkbench.ui.screens.gen.BatchPicker
 import com.mie.kreaworkbench.ui.screens.gen.GenerateCapsule
-import com.mie.kreaworkbench.ui.screens.gen.GlassPeekBar
 import com.mie.kreaworkbench.ui.screens.gen.StatusScrim
 import com.mie.kreaworkbench.ui.screens.gen.capsuleHint
 import com.mie.kreaworkbench.ui.screens.gen.capsuleStatus
@@ -139,9 +147,6 @@ import org.json.JSONObject
 import com.mie.kreaworkbench.ui.screens.gen.VideoThumbCell
 import com.mie.kreaworkbench.KreaApp
 import com.mie.kreaworkbench.R
-import com.mie.kreaworkbench.ui.locale.knownText
-import com.mie.kreaworkbench.ui.locale.qty
-import com.mie.kreaworkbench.ui.locale.str
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -155,7 +160,6 @@ fun CustomScreen(
     pendingWorkflowId: String?,
     onConsumePending: () -> Unit,
     onGallery: () -> Unit,
-    onOpenGachaSettings: () -> Unit = {},
     vm: CustomModel = viewModel(),
     // r55：生成页 chrome（底栏生成/齿轮/胶囊/摘要 + 顶部表单区）显隐。即时预览大图态
     // 单击根背景时由 AppNav 切换；false = 全藏（对标图库看大图，但不进 Viewer）。默认 true。
@@ -201,34 +205,19 @@ fun CustomScreen(
     var videoSheet by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     val textToImage = isTextToImageWorkflow(vm.outputKind, vm.specs)
-    val gachaWanted = vm.advEnabled(s.advGacha)
-    val gachaOn = gachaWanted && textToImage
     val total = vm.totalCount()
-    // 高级抽卡的张数是「抽几条词」，每条单独入队，不受单次 8 张的限制。10 是十连。
-    val overLimit = !gachaOn && total > 8
-    LaunchedEffect(gachaOn, vm.batchSize) {
-        if (!gachaOn && vm.batchSize > 8) {
+    // r1.2：高级抽卡下线，单次张数上限固定 8（旧的 10 张设置被夹回 8）。
+    val overLimit = total > 8
+    LaunchedEffect(vm.batchSize) {
+        if (vm.batchSize > 8) {
             vm.setBatch(8)
             vm.persist()
         }
     }
-    // r39：设置真正从磁盘加载完成后才按真实地址刷新；key 带 loaded，避免拿 stateIn 初值（默认地址）开刷。
-    // 函数内部自带单飞 + 同址 10s 防抖，tab 来回切不会狂刷。
-    LaunchedEffect(gachaOn, vm.settingsLoaded, s.advGachaUrl) {
-        if (gachaOn && vm.settingsLoaded) vm.refreshGachaMasters(s.advGachaUrl)
-    }
     var paramsOpen by remember { mutableStateOf(false) }
-    var gachaGuide by remember { mutableStateOf(false) }
     var promptOpen by remember { mutableStateOf(false) }
-    var libraryOpen by remember { mutableStateOf(false) }
-    var filtersOpen by remember { mutableStateOf(false) }
-    var tempOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(gachaOn) {
-        if (gachaOn) {
-            promptOpen = false
-            libraryOpen = false
-        }
-    }
+    var modelSheet by remember { mutableStateOf(false) }
+    var confirmRestore by remember { mutableStateOf(false) }
     var cancelAsk by remember { mutableStateOf(false) }
     // r44：排队/运行太久的一次性「卡住了」提示（同一任务只弹一次）+ 卡住判定的定时时间源
     var stallAsk by remember { mutableStateOf<String?>(null) }
@@ -279,22 +268,35 @@ fun CustomScreen(
     val advanced = vm.specs.filter {
         Specs.tier(it) == "advanced" && Specs.type(it) in GEN_TYPES && !it.optBoolean("kwb_negative")
     }
-    val summary = customSummary(vm, LocalContext.current)
     val media = vm.mediaResults()
     val onPhoto = media.isNotEmpty()
-        // r46：经典下无图时底是 DarkBg 深色，字保持白；毛玻璃维持 r45 的主题副字色。
-    val metaColor = if (onPhoto || isClassic()) Color.White.copy(alpha = 0.88f) else scheme.onSurfaceVariant
     val mainKey = vm.mainPromptKey()
-    val hasLib by vm.hasPromptLibrary.collectAsState()
-    // 普通抽卡才在生成页抽本地库。高级抽卡自己有四筛，这里不放骰子。
-    val drawKey = mainKey?.takeIf {
-        !gachaOn && hasLib && textToImage && prompts.any { spec -> Specs.key(spec) == it }
+    val mainPromptSpec = prompts.firstOrNull { Specs.key(it) == mainKey } ?: prompts.firstOrNull()
+    val mainSpecKey = mainPromptSpec?.let { Specs.key(it) }
+    val otherPrompts = prompts.filter { Specs.key(it) != mainSpecKey }
+    // 基座模型 chip（生成页底部）+ 模型卡（齿轮弹层）：复用设置页同一套 model spec 规则。
+    val modelSpecs = vm.specs.filter { Specs.type(it) == "model" }.sortedBy { Specs.modelTier(it) }
+    val modelHead = modelSpecs.filter { Specs.modelTier(it) < 4 }
+    val modelTail = modelSpecs.filter { Specs.modelTier(it) >= 4 }
+    val baseModelSpec = modelSpecs.firstOrNull()
+    val baseModelKey = baseModelSpec?.let { Specs.key(it) }
+    val baseModelValue = baseModelKey?.let { vm.textValues[it] }.orEmpty()
+    // LoRA 单加载器（无对应 model spec 的）+ 所有 LoRA 开关
+    val loraExtra = vm.loraEntries.filter { entry -> vm.specs.none { vm.loraEntryForSpec(it) == entry } }
+    val stackNodes = vm.stackNodes
+    // 采样参数（select/int/float/bool，非视频参数、非自动接管的 LoRA 强度）
+    val paramSpecs = vm.specs.filter {
+        Specs.type(it) in setOf("select", "int", "float", "bool") && !it.optBoolean("kwb_gen") &&
+            Specs.key(it) !in vm.loraManaged
     }
-    val promptPreview = vm.mainPrompt().replace('\n', ' ').trim()
-    val poolCount by vm.drawPoolSize.collectAsState()
-    val poolNow = poolCount
-    val catShown = if (vm.drawCat.isBlank()) stringResource(R.string.label_all) else knownText(vm.drawCat)
-    val libraryLine = if (poolNow == null) catShown else stringResource(R.string.draw_library_line, catShown, poolNow)
+    val clipboard = LocalClipboardManager.current
+    val clearAndPaste: () -> Unit = {
+        val key = mainSpecKey
+        if (key != null) {
+            vm.setText(key, clipboard.getText()?.text.orEmpty(), Specs.maxChars(mainPromptSpec))
+            vm.persist()
+        }
+    }
 
     if (onPhoto) SystemBarAppearance(dark = true)
     Column(Modifier.fillMaxSize()) {
@@ -425,47 +427,52 @@ fun CustomScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            if (!gachaOn && prompts.isNotEmpty()) {
-                GlassPeekBar(
-                    text = promptPreview.ifBlank { stringResource(R.string.prompt_placeholder) },
-                    contentDescription = stringResource(R.string.prompt_edit_title),
-                    placeholder = promptPreview.isBlank(),
-                    onClick = { promptOpen = true },
-                    trailing = drawKey?.let { key ->
-                        {
-                            val drawing = vm.drawingKey == key
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(enabled = !drawing) { vm.draw(key) }
-                                    .padding(6.dp),
-                            ) {
-                                ImmersiveIcon(
-                                    Lucide.Dices,
-                                    if (drawing) stringResource(R.string.state_drawing) else stringResource(R.string.action_draw),
-                                    size = 18.dp,
-                                    alpha = if (drawing) 0.45f else 1f,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
-            if (drawKey != null) {
-                Spacer(Modifier.height(8.dp))
-                GlassPeekBar(
-                    text = libraryLine,
-                    contentDescription = stringResource(R.string.draw_library_open),
-                    onClick = { libraryOpen = true },
-                )
-            }
-            if (gachaOn) {
-                AdvGachaFilterBar(
-                    summary = advGachaSummary(vm, s),
-                    tempPrompt = vm.tempPrompt,
-                    onClick = { filtersOpen = true },
-                    onTemp = { tempOpen = true },
-                )
+            // ① 提示词输入框 + 右侧独立的「清空并粘贴」玻璃圆钮（r1.2 生成页新布局）
+            if (mainSpecKey != null && mainPromptSpec != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    PromptPill(
+                        value = vm.textValues[mainSpecKey].orEmpty(),
+                        onValueChange = {
+                            vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
+                            vm.persist()
+                        },
+                        placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    val pasteShape = RoundedCornerShape(50)
+                    Box(
+                        Modifier
+                            .size(52.dp)
+                            .clip(pasteShape)
+                            .immersiveGlass(26.dp, pasteShape)
+                            .border(1.dp, ImmersiveHairline, pasteShape)
+                            .clickable(onClick = clearAndPaste),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Lucide.ClipboardPaste,
+                            contentDescription = stringResource(R.string.prompt_paste_clear),
+                            tint = ImmersiveInk,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                if (otherPrompts.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.other_prompts, otherPrompts.size),
+                        fontSize = 11.sp,
+                        color = ImmersiveInkMuted,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { promptOpen = true }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
             Row(
                 Modifier
@@ -538,16 +545,35 @@ fun CustomScreen(
                     ImmersiveIcon(Lucide.Settings, stringResource(R.string.more_settings), size = 22.dp)
                 }
             }
-            // 摘要小字贴着生成按钮下（r21：与底栏同区，不随滚动跑到看不见；单行省略）
-            if (summary.isNotBlank()) {
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.labelSmall.copy(shadow = if (onPhoto) ImmersiveShadow else null),
-                    color = metaColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+            // ③ 当前基座模型胶囊：点开半屏列表快捷切换
+            if (baseModelSpec != null && baseModelKey != null) {
+                Spacer(Modifier.height(8.dp))
+                val chipShape = RoundedCornerShape(50)
+                val modelShown = shortModelName(baseModelValue).ifBlank { stringResource(R.string.please_select) }
+                Row(
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clip(chipShape)
+                        .immersiveGlass(22.dp, chipShape)
+                        .border(1.dp, ImmersiveHairline, chipShape)
+                        .clickable { modelSheet = true }
+                        .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Lucide.Cpu, contentDescription = null, tint = ImmersiveInkMuted, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        modelShown,
+                        color = ImmersiveInk,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 220.dp),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Icon(Lucide.ChevronDown, contentDescription = stringResource(R.string.model_switch_title), tint = ImmersiveInkMuted, modifier = Modifier.size(16.dp))
+                }
             }
         }
         }
@@ -718,10 +744,9 @@ fun CustomScreen(
         )
     }
 
-    if (promptOpen) {
-        GlassBottomSheet(
-            onDismissRequest = { promptOpen = false },
-        ) {
+    // 其他提示词（非主提示词槽）：小入口进底部弹层逐项编辑
+    if (promptOpen && otherPrompts.isNotEmpty()) {
+        GlassBottomSheet(onDismissRequest = { promptOpen = false }) {
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
@@ -733,9 +758,9 @@ fun CustomScreen(
                     modifier = Modifier.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ImmersiveInk,
                 )
-                prompts.forEach { spec ->
+                otherPrompts.forEach { spec ->
                     SpecRow(
                         vm, spec,
                         { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -748,252 +773,319 @@ fun CustomScreen(
         }
     }
 
-    if (libraryOpen) {
-        GlassBottomSheet(
-            onDismissRequest = { libraryOpen = false },
-        ) {
+    // 基座模型快捷切换：半屏列表，点选即写入并落盘
+    if (modelSheet && baseModelSpec != null && baseModelKey != null) {
+        val choices = vm.modelChoices[baseModelKey].orEmpty()
+        GlassBottomSheet(onDismissRequest = { modelSheet = false }) {
             Column(
                 Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
+                    .padding(bottom = 20.dp),
             ) {
                 Text(
-                    stringResource(R.string.draw_library_title),
+                    stringResource(R.string.model_switch_title),
                     modifier = Modifier.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ImmersiveInk,
                 )
-                DrawFilterRow(vm)
-                poolNow?.let { n ->
-                    Spacer(Modifier.height(8.dp))
+                if (choices.isEmpty()) {
                     Text(
-                        pluralStringResource(R.plurals.draw_pool_count, n, n),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        if (baseModelValue.isBlank()) stringResource(R.string.please_select) else baseModelValue,
+                        color = ImmersiveInkMuted,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
-                }
-                Spacer(Modifier.height(12.dp))
-                val close = LocalGlassDismiss.current
-                TextButton(
-                    onClick = { close() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.action_done)) }
-            }
-        }
-    }
-
-    if (tempOpen) {
-        AdvGachaTempSheet(vm) { tempOpen = false }
-    }
-
-    if (filtersOpen) {
-        GlassBottomSheet(
-            onDismissRequest = { filtersOpen = false },
-        ) {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                // r57：「刷新目录」从筛选面板状态行挪到标题行右上角（对齐模型参数页的刷新图标观感）
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.gacha_filters_title),
-                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    IconButton(
-                        onClick = { vm.refreshGachaCatalog() },
-                        enabled = vm.gachaMastersLoaded,
-                    ) {
-                        if (!vm.gachaMastersLoaded) {
-                            ContainedLoadingIndicator(Modifier.size(24.dp))
-                        } else {
-                            Icon(
-                                Lucide.RefreshCw,
-                                contentDescription = stringResource(R.string.gacha_refresh_catalog),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                } else {
+                    choices.forEach { name ->
+                        val selected = name == baseModelValue
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    vm.setText(baseModelKey, name)
+                                    vm.persist()
+                                    modelSheet = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                shortModelName(name),
+                                color = ImmersiveInk,
+                                fontSize = 14.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
+                            if (selected) {
+                                Box(
+                                    Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Lucide.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(14.dp))
+                                }
+                            }
                         }
                     }
                 }
-                AdvGachaFilterPanel(vm, s, onGoSettings = onOpenGachaSettings)
-                Spacer(Modifier.height(12.dp))
-                val close = LocalGlassDismiss.current
-                TextButton(
-                    onClick = { close() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.action_done)) }
             }
         }
     }
 
     if (paramsOpen) {
-        GlassBottomSheet(
-            onDismissRequest = { paramsOpen = false },
-        ) {
-            Column(
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                Text(
-                    stringResource(R.string.more_settings),
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (textToImage) {
-                    AdvGachaSettings(vm, s, onAskEnable = { gachaGuide = true })
-                }
-                // r51：「即时预览」开关从外观页挪到这里（生成页齿轮 → 更多设置），
-                // 默认关、存储键（live_preview）不变，只是换位置。无解释小字（界面文案规矩）。
-                // 与抽屉里其它卡同款节奏：每张卡前各留 12dp，卡间等距。
-                Spacer(Modifier.height(12.dp))
-                GlassCard {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_live_preview),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ImmersiveInk,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = s.livePreviewEnabled,
-                            onCheckedChange = { vm.setLivePreview(it) },
-                            colors = glassSwitchColors(),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                val showSizesHere = sizes.isNotEmpty()
-                val sizeTitleRes = if (showSizesHere) R.string.card_size_batch else R.string.card_count
-                GlassCard {
+        GlassBottomSheet(onDismissRequest = { paramsOpen = false }) {
+            CompositionLocalProvider(LocalGlassFields provides !isClassic()) {
+                Column(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 24.dp),
+                ) {
                     Text(
-                        stringResource(sizeTitleRes),
-                        style = MaterialTheme.typography.titleSmall,
+                        stringResource(R.string.more_settings),
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = ImmersiveInk,
                     )
-                    if (showSizesHere) {
-                        sizes.forEach { spec ->
-                            SpecRow(
-                                vm, spec,
-                                { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                { sheet = true },
-                                cardTitle = sizeTitleRes,
+                    // ① 即时预览
+                    GlassCard(padding = 12.dp) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.settings_live_preview),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ImmersiveInk,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Switch(
+                                checked = s.livePreviewEnabled,
+                                onCheckedChange = { vm.setLivePreview(it) },
+                                colors = glassSwitchColors(),
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    if (sizeTitleRes != R.string.card_count) {
-                        Text(stringResource(R.string.card_count), style = MaterialTheme.typography.labelMedium, color = ImmersiveInkMuted)
-                    }
-                    BatchPicker(vm.batchSize, showTen = gachaOn, onChange = { vm.setBatch(it); vm.persist() })
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        if (overLimit) stringResource(R.string.over_limit, total) else pluralStringResource(R.plurals.image_total, total, total),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (overLimit) GlassDanger else ImmersiveInkMuted,
-                    )
-                }
-                if (genInts.isNotEmpty()) {
+                    // ② 模型：扩散模型 → 文本编码器 → VAE → LoRA 开关 → LoRA 栈 → 其它模型
                     Spacer(Modifier.height(12.dp))
+                    GlassCard(padding = 12.dp) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.label_model),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ImmersiveInk,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(
+                                onClick = {
+                                    if (!vm.refreshing) {
+                                        vm.refreshAll { err ->
+                                            notify(
+                                                toaster, uiCtx,
+                                                if (err == null) uiCtx.getString(R.string.refresh_done)
+                                                else uiCtx.getString(R.string.refresh_failed, err),
+                                            )
+                                        }
+                                    }
+                                },
+                                enabled = !vm.refreshing,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                if (vm.refreshing) {
+                                    ContainedLoadingIndicator(Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        Lucide.RefreshCw,
+                                        contentDescription = stringResource(R.string.action_refresh),
+                                        tint = ImmersiveInk,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (vm.choicesFromCache) {
+                            Text(stringResource(R.string.choice_cache_stale), fontSize = 11.sp, color = ImmersiveInkMuted)
+                        }
+                        if (vm.loading) {
+                            Spacer(Modifier.height(6.dp))
+                            ContainedLoadingIndicator(Modifier.size(28.dp))
+                        }
+                        if (vm.specs.isEmpty() && !vm.loading) {
+                            Text(stringResource(R.string.workflows_empty), fontSize = 11.sp, color = ImmersiveInkMuted)
+                        }
+                        modelHead.forEach { spec -> SpecRow(vm, spec, {}, {}) }
+                        loraExtra.forEach { entry -> LoraToggleRow(vm, entry) }
+                        stackNodes.forEach { node -> LoraStackSection(vm, node) }
+                        modelTail.forEach { spec -> SpecRow(vm, spec, {}, {}) }
+                    }
+                    // ③ 尺寸和张数
+                    Spacer(Modifier.height(12.dp))
+                    val showSizesHere = sizes.isNotEmpty()
+                    val sizeTitleRes = if (showSizesHere) R.string.card_size_batch else R.string.card_count
                     GlassCard {
-                        Text(stringResource(R.string.card_video), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
-                        genInts.forEach { spec ->
-                            SpecRow(
-                                vm, spec,
-                                { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                { sheet = true },
-                                cardTitle = R.string.card_video,
-                            )
+                        Text(
+                            stringResource(sizeTitleRes),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ImmersiveInk,
+                        )
+                        if (showSizesHere) {
+                            sizes.forEach { spec ->
+                                SpecRow(
+                                    vm, spec,
+                                    { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                    { sheet = true },
+                                    cardTitle = sizeTitleRes,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (sizeTitleRes != R.string.card_count) {
+                            Text(stringResource(R.string.card_count), style = MaterialTheme.typography.labelMedium, color = ImmersiveInkMuted)
+                        }
+                        BatchPicker(vm.batchSize, showTen = false, onChange = { vm.setBatch(it); vm.persist() })
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (overLimit) stringResource(R.string.over_limit, total) else pluralStringResource(R.plurals.image_total, total, total),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (overLimit) GlassDanger else ImmersiveInkMuted,
+                        )
+                    }
+                    if (genInts.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        GlassCard {
+                            Text(stringResource(R.string.card_video), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
+                            genInts.forEach { spec ->
+                                SpecRow(
+                                    vm, spec,
+                                    { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                    { sheet = true },
+                                    cardTitle = R.string.card_video,
+                                )
+                            }
                         }
                     }
-                }
-                if (seeds.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    GlassCard {
-                        Text(stringResource(R.string.label_seed), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
-                        seeds.forEach { spec ->
-                            SpecRow(
-                                vm, spec,
-                                { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                { sheet = true },
-                                cardTitle = R.string.label_seed,
+                    // ④ 其他内容：采样参数 → 种子 → 高级（折叠）→ 恢复默认
+                    if (paramSpecs.isNotEmpty() || seeds.isNotEmpty() || advanced.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        GlassCard(padding = 12.dp) {
+                            Text(
+                                stringResource(R.string.card_more_options),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ImmersiveInk,
                             )
+                            paramSpecs.forEach { spec -> SpecRow(vm, spec, {}, {}) }
+                            if (seeds.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(stringResource(R.string.label_seed), style = MaterialTheme.typography.labelLarge, color = ImmersiveInk)
+                                seeds.forEach { spec -> SpecRow(vm, spec, {}, {}) }
+                            }
+                            if (advanced.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                var advOpen by remember { mutableStateOf(false) }
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { advOpen = !advOpen }
+                                        .padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.label_advanced),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = ImmersiveInk,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        if (advOpen) stringResource(R.string.collapse) else stringResource(R.string.expand),
+                                        fontSize = 12.sp,
+                                        color = ImmersiveInkMuted,
+                                    )
+                                }
+                                if (advOpen) {
+                                    advanced.forEach { spec ->
+                                        SpecRow(
+                                            vm, spec,
+                                            {
+                                                suppressIme(view) {
+                                                    focus.clearFocus(force = true)
+                                                    paramsOpen = false
+                                                }
+                                                pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                            },
+                                            {
+                                                suppressIme(view) {
+                                                    focus.clearFocus(force = true)
+                                                    paramsOpen = false
+                                                }
+                                                sheet = true
+                                            },
+                                            onPickVideo = {
+                                                suppressIme(view) {
+                                                    focus.clearFocus(force = true)
+                                                    paramsOpen = false
+                                                }
+                                                pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                                            },
+                                            onPickVideoGallery = {
+                                                suppressIme(view) {
+                                                    focus.clearFocus(force = true)
+                                                    paramsOpen = false
+                                                }
+                                                videoSheet = true
+                                            },
+                                            cardTitle = R.string.label_advanced,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                }
-                if (advanced.isNotEmpty()) {
+                    // 恢复默认
                     Spacer(Modifier.height(12.dp))
-                    CollapsibleCard(stringResource(R.string.label_advanced)) {
-                        advanced.forEach { spec ->
-                            SpecRow(
-                                vm, spec,
-                                {
-                                    suppressIme(view) {
-                                        focus.clearFocus(force = true)
-                                        paramsOpen = false
-                                    }
-                                    pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                },
-                                {
-                                    suppressIme(view) {
-                                        focus.clearFocus(force = true)
-                                        paramsOpen = false
-                                    }
-                                    sheet = true
-                                },
-                                onPickVideo = {
-                                    suppressIme(view) {
-                                        focus.clearFocus(force = true)
-                                        paramsOpen = false
-                                    }
-                                    pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                                },
-                                onPickVideoGallery = {
-                                    suppressIme(view) {
-                                        focus.clearFocus(force = true)
-                                        paramsOpen = false
-                                    }
-                                    videoSheet = true
-                                },
-                                cardTitle = R.string.label_advanced,
-                            )
-                        }
+                    OutlinedButton(
+                        onClick = { confirmRestore = true },
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, ImmersiveHairline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ImmersiveInk),
+                    ) {
+                        Text(stringResource(R.string.restore_defaults), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                    if (vm.message.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(vm.message, color = GlassDanger)
                     }
                 }
             }
         }
     }
 
-    if (gachaGuide) {
-        AdvGachaGuideDialog(
-            onConfirm = {
-                vm.setAdvGacha(true)
-                gachaGuide = false
+    if (confirmRestore) {
+        GlassAlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text(stringResource(R.string.restore_defaults)) },
+            text = { Text(stringResource(R.string.restore_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = false
+                    vm.restoreDefaults()
+                }) { Text(stringResource(R.string.restore_defaults)) }
             },
-            onNever = {
-                vm.setAdvGacha(true)
-                vm.dismissGachaGuide()
-                gachaGuide = false
+            dismissButton = {
+                TextButton(onClick = { confirmRestore = false }) { Text(stringResource(R.string.action_cancel)) }
             },
-            onCancel = { gachaGuide = false },
         )
     }
 }
@@ -1439,34 +1531,49 @@ private fun CollapsibleCard(
     }
 }
 
-/** 生成按钮上方的摘要行：模型 · 步数 · CFG · 种子状态（随机/固定值）；取不到的项直接省略。 */
-private fun customSummary(vm: CustomModel, context: Context): String {
-    val parts = mutableListOf<String>()
-    // round20：展示模型优先 UNET/Checkpoint，别被排在前面的 CLIP 抢走
-    vm.specs.filter { Specs.type(it) == "model" }.minByOrNull { Specs.modelTier(it) }?.let { spec ->
-        vm.textValues[Specs.key(spec)]?.takeIf { it.isNotBlank() }?.let { parts.add(modelFileName(it)) }
-    }
-    vm.specs.firstOrNull { Specs.type(it) == "int" && Specs.field(it) == "steps" }?.let { spec ->
-        vm.textValues[Specs.key(spec)]?.toIntOrNull()?.let { n -> parts.add(context.qty(R.plurals.steps, n, n)) }
-    }
-    vm.specs.firstOrNull { Specs.type(it) == "float" && Specs.field(it) == "cfg" }?.let { spec ->
-        vm.textValues[Specs.key(spec)]?.toDoubleOrNull()?.let { v ->
-            val cfg = if (v == v.roundToInt().toDouble()) v.roundToInt().toString() else String.format("%.1f", v)
-            parts.add("CFG $cfg")
-        }
-    }
-    vm.specs.firstOrNull { Specs.type(it) == "int_random" }?.let { spec ->
-        val key = Specs.key(spec)
-        val random = vm.randomOn[key] ?: Specs.randomDefault(spec)
-        // r21：摘要只写「随机/固定种子」，不拼完整数字（完整种子仍在「更多设置」抽屉里编辑）
-        parts.add(if (random) context.str(R.string.seed_random) else context.str(R.string.seed_fixed))
-    }
-    // LoRA 开关（round16）：有工作流级的 LoRA 且至少一个关闭时显示「开启数/总数」；全开不显示
-    if (vm.loraEntries.isNotEmpty()) {
-        val off = vm.loraEntries.count { vm.loraOn[it.key] == false }
-        if (off > 0) {
-            parts.add(context.getString(R.string.lora_summary, vm.loraEntries.size - off, vm.loraEntries.size))
-        }
-    }
-    return parts.joinToString(" · ")
+/** 生成页主提示词输入：浅底毛玻璃胶囊，单行起、最多三行滚动，墨色字。 */
+@Composable
+private fun PromptPill(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(26.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .clip(shape)
+            .immersiveGlass(26.dp, shape)
+            .border(1.dp, ImmersiveHairline, shape),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk),
+        cursorBrush = SolidColor(ImmersiveInk),
+        singleLine = false,
+        maxLines = 3,
+        decorationBox = { inner ->
+            Box(
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        placeholder,
+                        color = ImmersiveInkMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                inner()
+            }
+        },
+    )
+}
+
+/** 取模型文件名去掉扩展名：胶囊与切换列表里只显示短名。 */
+private fun shortModelName(name: String): String {
+    val leaf = name.replace('\\', '/').substringAfterLast('/')
+    val dot = leaf.lastIndexOf('.')
+    return if (dot > 0) leaf.substring(0, dot) else leaf
 }

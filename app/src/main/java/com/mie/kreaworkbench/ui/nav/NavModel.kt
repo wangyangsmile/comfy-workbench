@@ -187,11 +187,11 @@ class NavModel(app: Application) : AndroidViewModel(app) {
         i2iChooserPath = null
     }
 
-    /** r36.1 引导页②步：打开挑工作流弹窗。内置模板排前，其余按原序；列表空时弹窗只显示「还没就绪」。 */
+    /** r36.1 引导页②步：打开挑工作流弹窗。r1.2 起内置模板下线，只列用户自己导入的工作流。 */
     fun openWfChooser() {
         viewModelScope.launch {
-            val list = c.workflowStore.list()
-            wfChooser = list.sortedByDescending { it.source == BuiltinTemplates.SOURCE }
+            val list = c.workflowStore.list().filter { it.source != BuiltinTemplates.SOURCE }
+            wfChooser = list
         }
     }
 

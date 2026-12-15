@@ -790,4 +790,14 @@
     <string name="viewer_meta_params">采样参数</string>
     <string name="viewer_meta_steps">步数</string>
     <string name="viewer_meta_seed">种子</string>
+    <string name="other_prompts">其他提示词（%1$d）</string>
+    <string name="model_switch_title">切换基座模型</string>
+    <string name="card_more_options">其他内容</string>
+    <string name="empty_state_no_workflows">还没有导入工作流</string>
+    <string name="empty_state_no_workflows_body">到「工作流/库」页导入，或点下方按钮选择 JSON 文件。</string>
+    <string name="gallery_download_action">下载到手机</string>
+    <string name="gallery_downloading">正在保存…</string>
+    <string name="gallery_download_done">已保存 %1$d 张到手机相册</string>
+    <string name="gallery_download_partial">已保存 %1$d 张，%2$d 张失败</string>
+    <string name="gallery_download_failed">图片下载失败</string>
 </resources>

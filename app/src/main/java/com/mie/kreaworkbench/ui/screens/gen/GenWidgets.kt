@@ -289,11 +289,11 @@ fun GenerateCapsule(
         if (pressed) haptic.buzz(HapticFeedbackType.ContextClick)
     }
     val shape = RoundedCornerShape(16.dp)
-    // r48：经典主题下生成按钮恢复主色实底（同设置页「恢复导入时默认值」的主按钮），空闲与生成中同色。
-    val classic = frosted && isClassic()
+    // DESIGN.md：主操作 = 墨色实心胶囊（每屏唯一）。浅色主题 primary = ink，深色主题 primary = 浅墨白。
+    val filled = frosted || isClassic()
+    val classic = filled && isClassic()
     val plate = when {
-        classic -> Modifier.background(scheme.primary)
-        frosted -> Modifier.immersiveGlass(20.dp, shape)
+        filled -> Modifier.background(scheme.primary)
         generating -> Modifier.background(scheme.primary.copy(alpha = 0.22f))
         else -> Modifier.background(scheme.primary)
     }
@@ -307,7 +307,7 @@ fun GenerateCapsule(
             .then(if (frosted && !classic) Modifier.border(1.dp, ImmersiveHairline, shape) else Modifier)
             .combinedClickable(
                 interactionSource = interaction,
-                indication = ripple(color = if (classic) scheme.onPrimary else if (frosted) Color.White else if (generating) scheme.primary else scheme.onPrimary),
+                indication = ripple(color = if (filled) scheme.onPrimary.copy(alpha = 0.20f) else if (generating) scheme.primary else scheme.onPrimary),
                 enabled = enabled,
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -320,24 +320,21 @@ fun GenerateCapsule(
                     .align(Alignment.CenterStart)
                     .fillMaxHeight()
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                    // r48：经典主题下底板是主色实底，进度改 onPrimary 才看得见；毛玻璃仍是白进度。
                     .background(
-                        if (classic) scheme.onPrimary.copy(alpha = 0.28f)
-                        else if (frosted) Color.White.copy(alpha = 0.28f)
+                        if (filled) scheme.onPrimary.copy(alpha = 0.28f)
                         else scheme.primary.copy(alpha = 0.55f),
                     ),
             )
         } else if (generating && indeterminate) {
             LinearProgressIndicator(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
-                color = if (classic) scheme.onPrimary else if (frosted) Color.White else scheme.primary,
-                trackColor = if (classic) scheme.onPrimary.copy(alpha = 0.15f)
-                else if (frosted) Color.White.copy(alpha = 0.15f)
+                color = if (filled) scheme.onPrimary else scheme.primary,
+                trackColor = if (filled) scheme.onPrimary.copy(alpha = 0.15f)
                 else scheme.primary.copy(alpha = 0.15f),
             )
         }
-        val ink = if (classic) scheme.onPrimary else if (frosted) ImmersiveInk else if (generating) scheme.onSurface else scheme.onPrimary
-        val inkStyle = if (frosted) ImmersiveShadow else null
+        val ink = if (filled) scheme.onPrimary else if (generating) scheme.onSurface else scheme.onPrimary
+        val inkStyle = if (filled) ImmersiveShadow else null
         if (generating) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -354,7 +351,7 @@ fun GenerateCapsule(
                 if (hint.isNotBlank()) {
                     Text(
                         hint,
-                        color = if (frosted && !classic) ImmersiveInkMuted else ink.copy(alpha = 0.62f),
+                        color = ink.copy(alpha = 0.62f),
                         style = MaterialTheme.typography.labelSmall.copy(shadow = inkStyle),
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -770,33 +767,34 @@ private fun HeroStill(shot: HeroShot?, dark: Boolean, pending: Boolean, modifier
 }
 
 /** 无图时的底。Compose 直接画渐变，不用 painterResource 去读 XML shape（那种资源会在启动时崩）。 */
+/** 无图时的底：DESIGN.md air mesh（air / air-ice / air-silver / air-mint），不用蓝色。 */
 @Composable
 private fun GlassFallback(dark: Boolean, modifier: Modifier) {
-    val top = if (dark) Color(0xFF1A1F29) else Color(0xFFF7F9FC)
-    val bottom = if (dark) Color(0xFF0E1116) else Color(0xFFE4E9F2)
-    val blue = Color(0xFF5C8CFF).copy(alpha = if (dark) 0.53f else 0.40f)
-    val violet = Color(0xFF7B6CFF).copy(alpha = if (dark) 0.47f else 0.33f)
-    val teal = Color(0xFF48C7C0).copy(alpha = if (dark) 0.40f else 0.25f)
+    val top = if (dark) Color(0xFF17181C) else Color(0xFFF4F5F7)
+    val bottom = if (dark) Color(0xFF0E0F12) else Color(0xFFEDEEF2)
+    val ice = Color(0xFFE4ECF4).copy(alpha = if (dark) 0.18f else 0.90f)
+    val silver = Color(0xFFF1EEEA).copy(alpha = if (dark) 0.12f else 0.90f)
+    val mint = Color(0xFFE3F0EA).copy(alpha = if (dark) 0.14f else 0.85f)
     Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, bottom)))) {
         Box(
             Modifier
                 .align(Alignment.TopStart)
                 .offset(x = (-70).dp, y = (-50).dp)
                 .size(300.dp)
-                .background(Brush.radialGradient(listOf(blue, Color.Transparent))),
+                .background(Brush.radialGradient(listOf(ice, Color.Transparent))),
         )
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = 90.dp, y = (-20).dp)
                 .size(340.dp)
-                .background(Brush.radialGradient(listOf(violet, Color.Transparent))),
+                .background(Brush.radialGradient(listOf(silver, Color.Transparent))),
         )
         Box(
             Modifier
                 .align(Alignment.Center)
                 .size(220.dp)
-                .background(Brush.radialGradient(listOf(teal, Color.Transparent))),
+                .background(Brush.radialGradient(listOf(mint, Color.Transparent))),
         )
     }
 }

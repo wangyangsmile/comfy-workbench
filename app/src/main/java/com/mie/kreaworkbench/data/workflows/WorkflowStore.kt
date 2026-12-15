@@ -135,11 +135,8 @@ class WorkflowStore(private val ctx: Context) {
             }
         }
         _deletedBuiltins.value = tombstones
-        // 空列表 = 首次安装或用户删光了：自动播种内置模板（r35）。
-        // 只在装填时判一次，会话内删光不会立刻重现，下次启动再补。
-        // r37 迁移：种子版本落后于资产时也要跑一次播种（重灌存量内置条目），跑完写回版本号。
-        // r38 E3：墓碑里的内置不播种（删了就不回来）。
-        if (_workflows.value.isEmpty() || seedVersion < BuiltinTemplates.SEED_VERSION) seedBuiltinsLocked()
+        // r1.2：内置模板整体下线，不再自动播种（老设备 index 里已有的内置条目由界面过滤掉）。
+        // 播种函数与 BuiltinTemplates 清单保留（历史数据迁移/单测仍引用），只是不再被调用。
     }
 
     private fun persistIndexLocked() {

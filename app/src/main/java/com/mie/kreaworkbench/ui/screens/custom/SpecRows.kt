@@ -834,15 +834,12 @@ fun DrawFilterRow(vm: CustomModel) {
     }
 }
 
-/** 生成页空状态（r38 E6 重做，模型页未选工作流时同用）：深色铺底/沉浸风格保持。
- *  按配置进度显示两种状态——没配服务器：引导去配置；配好了：直接列当前内置模板点选。
- *  两种状态底部都有「导入自己的工作流」小字入口。 */
+/** 生成页空状态（无选中工作流时）：按配置进度引导。
+ *  r1.2：内置模板下线，不再列模板；只引导配置服务器 / 去「库」页导入自己的工作流。 */
 @Composable
 fun WorkflowEmptyState(
     serverReady: Boolean,
-    builtins: List<ImportedWorkflowMeta>,
     onConfigureServer: () -> Unit,
-    onPickWorkflow: (String) -> Unit,
     onGoImport: () -> Unit,
     immersive: Boolean = false,
 ) {
@@ -881,27 +878,15 @@ fun WorkflowEmptyState(
                 Text(stringResource(R.string.empty_state_configure_server))
             }
         } else {
-            Text(stringResource(R.string.empty_state_pick_template), style = titleStyle, color = ink)
-            Spacer(Modifier.height(12.dp))
-            if (builtins.isEmpty()) {
-                Text(
-                    stringResource(R.string.empty_state_no_builtins),
-                    fontSize = 12.sp,
-                    color = muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-            } else {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    builtins.forEach { meta ->
-                        EmptyTemplateRow(
-                            label = workflowLabel(meta),
-                            immersive = immersive,
-                            onClick = { onPickWorkflow(meta.id) },
-                        )
-                    }
-                }
-            }
+            Text(stringResource(R.string.empty_state_no_workflows), style = titleStyle, color = ink)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.empty_state_no_workflows_body),
+                fontSize = 12.sp,
+                color = muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
         }
         Spacer(Modifier.height(16.dp))
         Text(

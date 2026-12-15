@@ -1306,11 +1306,9 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 底部生成按钮。高级抽卡开着且是文生图时，按当前张数去抽词再逐条入队。临时词优先，不关高级抽卡。 */
+    /** 底部生成按钮。r1.2：高级抽卡下线，直接按当前参数生成。 */
     fun generateFromButton() {
-        val on = advEnabled(settings.value.advGacha) && isTextToImageWorkflow(outputKind, specs)
-        val temp = tempPrompt.trim()
-        if (on && temp.isNotBlank()) runTempPrompt(temp) else if (on) drawAdvanced(batchSize) else generate()
+        generate()
     }
 
     /** 用临时词跑当前张数。每张各排一个任务，和抽卡的张数一样，但不去抽卡服务要词。

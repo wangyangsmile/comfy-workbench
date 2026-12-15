@@ -790,4 +790,14 @@
     <string name="viewer_meta_params">Sampling</string>
     <string name="viewer_meta_steps">Steps</string>
     <string name="viewer_meta_seed">Seed</string>
+    <string name="other_prompts">Other prompts (%1$d)</string>
+    <string name="model_switch_title">Switch base model</string>
+    <string name="card_more_options">More options</string>
+    <string name="empty_state_no_workflows">No workflows yet</string>
+    <string name="empty_state_no_workflows_body">Import one on the Library tab, or tap the button below to pick a JSON file.</string>
+    <string name="gallery_download_action">Save to phone</string>
+    <string name="gallery_downloading">Saving…</string>
+    <string name="gallery_download_done">Saved %1$d image(s) to your phone</string>
+    <string name="gallery_download_partial">Saved %1$d, %2$d failed</string>
+    <string name="gallery_download_failed">Could not download the image</string>
 </resources>

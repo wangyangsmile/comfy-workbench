@@ -1,18 +1,17 @@
 package com.mie.kreaworkbench.ui.components
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -36,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +48,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
@@ -60,9 +57,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.mie.kreaworkbench.KreaApp
 import com.mie.kreaworkbench.R
-import com.mie.kreaworkbench.ui.locale.str
 import kotlinx.coroutines.launch
 
 @Composable
@@ -142,11 +137,6 @@ private fun FullPromptDialog(
     // 存入提示词库（round8 2.2）：所有 PromptField（text/prompt_pool，含负向词）共用本对话框。
     // r27：弹层改挂同窗口的 GlassHost 叠层，sheet 后开在上层，保存后全屏编辑态原样保留
     // （不清空、不改动输入内容）；不再需要「独立窗口」那套降级。
-    val app = LocalContext.current.applicationContext as KreaApp
-    val libraries by app.container.library.libraries.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var showSaveSheet by remember { mutableStateOf(false) }
     GlassDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(
@@ -170,9 +160,6 @@ private fun FullPromptDialog(
                     color = ImmersiveInk,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { showSaveSheet = true }, enabled = value.isNotBlank()) {
-                    Text(stringResource(R.string.action_to_library))
-                }
                 // 走弹层自己的关闭流程（先锁输入法再收），别直接改状态把面板硬拆掉
                 val close = LocalGlassDismiss.current
                 TextButton(onClick = { close() }) { Text(stringResource(R.string.action_done)) }
@@ -195,30 +182,6 @@ private fun FullPromptDialog(
                     // 全屏编辑没有固定高度，光标跟随靠祖先滚动
                     followCursor = true,
                 )
-            }
-        }
-    }
-    if (showSaveSheet) {
-        SaveToLibrarySheet(
-            libraries = libraries,
-            onDismiss = { showSaveSheet = false },
-        ) { libId, newName ->
-            // SaveToLibrarySheet 内部已先 onDismiss 再回调；这里再置一次兜底
-            showSaveSheet = false
-            scope.launch {
-                // 不查重：连存两条相同文字各算一条；入库不消费，value 原样保留
-                val ok = try {
-                    val id = libId ?: app.container.library.createLibrary(newName)
-                    app.container.library.addEntry(id, value)
-                } catch (_: Exception) {
-                    false
-                }
-                // 用系统 Toast：不依赖弹层窗口层级，键盘开着时也一定看得见（行为同 r26）
-                Toast.makeText(
-                    context,
-                    if (ok) context.str(R.string.saved_to_library) else context.str(R.string.err_save_to_library),
-                    Toast.LENGTH_SHORT,
-                ).show()
             }
         }
     }
@@ -276,7 +239,7 @@ private fun FollowingTextField(
         )
     }
     val ink = if (glass) ImmersiveInk else scheme.onSurface
-    val cursor = if (glass) Color.White else scheme.primary
+    val cursor = if (glass) ImmersiveInk else scheme.primary
     val hint = if (glass) ImmersiveInkMuted else scheme.onSurfaceVariant
     LaunchedEffect(requestFocus) {
         if (requestFocus) {

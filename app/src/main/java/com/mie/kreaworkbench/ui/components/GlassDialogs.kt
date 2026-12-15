@@ -90,6 +90,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.mie.kreaworkbench.ui.motion.HeroEasing
+import com.mie.kreaworkbench.ui.theme.Ember
+import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.isClassic
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -97,18 +99,30 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
-/** 弹窗面板的着色底。真模糊画在这层上面；采不到背景时用户看到的就是这块。 */
+/** 弹窗面板的着色底。真模糊画在这层上面；采不到背景时用户看到的就是这块。浅色 = 近白面板，深色 = 深色面板。 */
 val GlassPanelFallback: Color
     @Composable @ReadOnlyComposable
-    get() = if (isClassic()) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Black.copy(alpha = 0.86f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.surfaceContainerHigh
+        LocalIsDark.current -> Color.Black.copy(alpha = 0.86f)
+        else -> Color(0xFFF9F9FB).copy(alpha = 0.94f)
+    }
 val GlassPanelTint: Color
     @Composable @ReadOnlyComposable
-    get() = if (isClassic()) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Black.copy(alpha = 0.55f)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.surfaceContainerHigh
+        LocalIsDark.current -> Color.Black.copy(alpha = 0.55f)
+        else -> Color.White.copy(alpha = 0.40f)
+    }
 
-/** 深底上的危险操作。和生成页失败状态用的是同一个浅红。 */
+/** 危险操作：浅色 ember，深色浅红；经典走主题 error。 */
 val GlassDanger: Color
     @Composable @ReadOnlyComposable
-    get() = if (isClassic()) MaterialTheme.colorScheme.error else Color(0xFFFF8A80)
+    get() = when {
+        isClassic() -> MaterialTheme.colorScheme.error
+        LocalIsDark.current -> Color(0xFFFF8A80)
+        else -> Ember
+    }
 
 private val LocalGlassHost = staticCompositionLocalOf<GlassHostController?> { null }
 private val LocalGlassHostRendering = staticCompositionLocalOf { false }
@@ -552,8 +566,11 @@ fun GlassDragHandle() {
             .padding(vertical = 6.dp)
             .size(width = 36.dp, height = 4.dp)
             .background(
-                if (isClassic()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                else Color.White.copy(alpha = 0.45f),
+                when {
+                    isClassic() -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    LocalIsDark.current -> Color.White.copy(alpha = 0.45f)
+                    else -> Color(0x2E111114)
+                },
                 RoundedCornerShape(2.dp),
             ),
     )

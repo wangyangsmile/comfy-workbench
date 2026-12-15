@@ -16,6 +16,11 @@ import com.mie.kreaworkbench.data.api.baseUrl
 import com.mie.kreaworkbench.data.assets.RemoteAsset
 import com.mie.kreaworkbench.data.assets.assetViewUrl
 import com.mie.kreaworkbench.ui.locale.str
+import com.mie.kreaworkbench.data.api.fileClient
+import com.mie.kreaworkbench.util.saveRemoteImageToAlbum
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -255,6 +260,65 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 busy = false
             }
+        }
+    }
+
+    // ---- r1.2：下载远程原图到手机相册 Pictures/ComfyWorkbench ----
+
+    private val downloadClient by lazy { fileClient(c.auth.interceptor) }
+
+    /** 多选：逐张下载选中项到手机相册，结束后回报成功/失败张数（不改变选中态）。 */
+    fun downloadSelected(onDone: (ok: Int, fail: Int) -> Unit) {
+        val ids = selection.toList()
+        if (ids.isEmpty() || busy) return
+        val targets = items.filter { it.id in ids }
+        if (targets.isEmpty()) return
+        viewModelScope.launch {
+            busy = true
+            var ok = 0
+            var fail = 0
+            try {
+                targets.forEach { a -> if (downloadToPhone(a)) ok++ else fail++ }
+            } finally {
+                busy = false
+            }
+            onDone(ok, fail)
+        }
+    }
+
+    /** 大图页：下载当前这一张到手机相册。 */
+    fun downloadOne(asset: RemoteAsset, onDone: (Boolean) -> Unit) {
+        if (busy) return
+        viewModelScope.launch {
+            busy = true
+            val ok = try {
+                downloadToPhone(asset)
+            } finally {
+                busy = false
+            }
+            onDone(ok)
+        }
+    }
+
+    private suspend fun downloadToPhone(asset: RemoteAsset): Boolean {
+        return try {
+            val base = imageBase.ifBlank { c.settings.baseUrl() }
+            val url = assetViewUrl(asset, base, thumb = false)
+            val bytes = withContext(Dispatchers.IO) {
+                downloadClient.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    resp.body?.bytes() ?: error("empty body")
+                }
+            }
+            val name = asset.filename.ifBlank { asset.displayName.ifBlank { asset.id + ".png" } }
+            withContext(Dispatchers.IO) {
+                saveRemoteImageToAlbum(getApplication(), bytes, name)
+            }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            false
         }
     }
 

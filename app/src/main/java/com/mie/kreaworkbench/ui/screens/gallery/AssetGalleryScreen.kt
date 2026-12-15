@@ -83,6 +83,7 @@ import com.mie.kreaworkbench.data.assets.RemoteAsset
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
+import com.mie.kreaworkbench.ui.components.ImmersiveHairline
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
@@ -129,7 +130,7 @@ fun AssetGalleryScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(if (isClassic()) pageBackground() else Color.Black.copy(alpha = 0.62f)),
+            .background(if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background),
     ) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(
@@ -260,6 +261,26 @@ fun AssetGalleryScreen(
                 ),
             ) {
                 TextButton(
+                    onClick = {
+                        if (!vm.busy) {
+                            notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
+                            vm.downloadSelected { ok, fail ->
+                                val msg = if (fail == 0) {
+                                    ctx.getString(R.string.gallery_download_done, ok)
+                                } else {
+                                    ctx.getString(R.string.gallery_download_partial, ok, fail)
+                                }
+                                notify(toaster, ctx, msg)
+                            }
+                        }
+                    },
+                    enabled = !vm.busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                ) {
+                    Icon(Lucide.Download, null, modifier = Modifier.padding(end = 4.dp), tint = ImmersiveInk)
+                    Text(stringResource(R.string.gallery_download_action))
+                }
+                TextButton(
                     onClick = { confirmTrash = true },
                     enabled = !vm.busy,
                     colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
@@ -365,8 +386,8 @@ private fun PluginMissingCard() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, ImmersiveHairline, RoundedCornerShape(18.dp))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -396,7 +417,7 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
     ) {
         Text(title, color = ImmersiveInk, fontWeight = FontWeight.SemiBold)

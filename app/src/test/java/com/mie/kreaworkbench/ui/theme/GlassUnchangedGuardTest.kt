@@ -6,12 +6,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * r46 经典主题的「毛玻璃不变」守卫（源码级，不需要 Android 运行时）。
+ * 主题 token 的「三分支字面量」守卫（源码级，不需要 Android 运行时）。
  *
- * r46 把 ImmersiveInk / GlassPanelFallback 这类毛玻璃颜色常量改成了 @Composable 取值，
- * 经典分支取主题色、毛玻璃分支必须**逐字返回原来的字面量**。这里把这些字面量钉在源码里：
- * 谁要是「顺手整理」了毛玻璃一侧的值、alpha、模糊样式，这条测试就红。
- * 以后往经典分支加东西没问题，别动 else 里的原值。
+ * r1.2 起毛玻璃 token 是三段式：经典主题跟主题色；深色主题保留原来的黑底白字原值；
+ * 浅色 air 主题是「近白毛玻璃 + ink 字」。这里把两套非经典分支的字面量钉在源码里，
+ * 防止「顺手整理」时把深色或浅色的值/alpha 改掉。
  */
 class GlassUnchangedGuardTest {
 
@@ -30,7 +29,7 @@ class GlassUnchangedGuardTest {
 
     private fun assertLiteral(file: String, vararg literals: String) {
         for (lit in literals) {
-            assertTrue("$file 缺少毛玻璃原值：$lit", file.contains(lit))
+            assertTrue("$file 缺少 token 原值：$lit", file.contains(lit))
         }
     }
 
@@ -38,12 +37,16 @@ class GlassUnchangedGuardTest {
     fun `immersive chrome glass literals unchanged`() {
         assertLiteral(
             mainSource("ui", "components", "ImmersiveChrome.kt"),
+            // 深色分支原值
             "Color.Black.copy(alpha = 0.58f)",
-            // r53 液态玻璃：Tint 0.40→0.22（hazeGlass 靠折射/边光补质感，厚 tint 只会更黑更扁）
             "Color.Black.copy(alpha = 0.22f)",
             "Color.White.copy(alpha = 0.72f)",
             "Color.White.copy(alpha = 0.22f)",
             "Color.Black.copy(alpha = 0.65f)",
+            // 浅色 air 分支
+            "Color(0xFFF7F7F9).copy(alpha = 0.86f)",
+            "Color.White.copy(alpha = 0.55f)",
+            "Color(0x14111114)",
         )
     }
 
@@ -56,6 +59,10 @@ class GlassUnchangedGuardTest {
             "Color(0xFFFF8A80)",
             "Color.Black.copy(alpha = 0.38f * scrim.value)",
             "GLASS_OPEN_MS",
+            // 浅色 air 分支
+            "Color(0xFFF9F9FB).copy(alpha = 0.94f)",
+            "Color.White.copy(alpha = 0.40f)",
+            "Ember",
         )
     }
 
@@ -65,6 +72,11 @@ class GlassUnchangedGuardTest {
             mainSource("ui", "components", "GlassControls.kt"),
             "Color.White.copy(alpha = 0.08f)",
             "Color.White.copy(alpha = 0.70f)",
+            // 浅色 air 分支
+            "Color(0x0D111114)",
+            "Color(0x24111114)",
+            "Color.White.copy(alpha = 0.92f)",
+            "Color(0x33000000)",
         )
     }
 
@@ -74,6 +86,7 @@ class GlassUnchangedGuardTest {
             mainSource("ui", "nav", "AppNav.kt"),
             "alpha = 0.75f",
             "alpha = 0.85f",
+            "alpha = 0.82f",
             "alpha = 0.48f",
             "alpha = 0.52f",
         )
@@ -84,7 +97,7 @@ class GlassUnchangedGuardTest {
         assertLiteral(
             mainSource("ui", "screens", "settings", "SettingsPages.kt"),
             "alpha = 0.48f",
-            "alpha = 0.52f",
+            "alpha = 0.82f",
         )
     }
 

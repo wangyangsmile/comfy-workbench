@@ -97,7 +97,6 @@ import com.mie.kreaworkbench.ui.screens.library.LibraryEditorScreen
 import com.mie.kreaworkbench.ui.screens.library.LibraryScreen
 import com.mie.kreaworkbench.ui.screens.library.Source
 import com.mie.kreaworkbench.ui.screens.library.WorkflowImportScreen
-import com.mie.kreaworkbench.ui.screens.models.ModelsScreen
 import com.mie.kreaworkbench.ui.screens.onboarding.OnboardingScreen
 import com.mie.kreaworkbench.ui.screens.settings.AboutScreen
 import com.mie.kreaworkbench.ui.screens.settings.AppearancePage
@@ -587,8 +586,7 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
                     ClassicPageVeil()
                 } else {
                     ReadabilityScrim(
-                        thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.MODELS ||
-                            nav.tab == AppTab.SETTINGS || nav.tab == AppTab.GALLERY,
+                        thin = nav.tab == AppTab.WORKFLOWS || nav.tab == AppTab.SETTINGS || nav.tab == AppTab.GALLERY,
                     )
                 }
             }
@@ -613,8 +611,11 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
 @Composable
 private fun ReadabilityScrim(thin: Boolean = false) {
     val dark = LocalIsDark.current
+    // 浅色毛玻璃：页内是 ink 字 + 白卡，遮罩用 air 白纱；深色/经典仍是深纱。
+    val glassLight = !isClassic() && !dark
     val veil = when {
         !thin -> if (dark) Color.Black.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.85f)
+        glassLight -> Color.White.copy(alpha = 0.82f)
         dark -> Color.Black.copy(alpha = 0.48f)
         else -> Color.Black.copy(alpha = 0.52f)
     }
@@ -676,13 +677,10 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                     // 「生成」tab 按当前工作流渲染：无工作流 → 空状态；非空 → 导入工作流的表单页
                     val wf by nav.workflow.collectAsState()
                     val serverReady by nav.serverReady.collectAsState()
-                    val builtins by nav.builtins.collectAsState()
                     if (wf.isBlank()) {
                         GenEmptyTab(
                             serverReady = serverReady,
-                            builtins = builtins,
                             onConfigureServer = { nav.openOnboarding() },
-                            onPickWorkflow = { id -> nav.pickWorkflow(id) },
                             onImport = { nav.tab = AppTab.WORKFLOWS },
                         )
                     } else {
@@ -695,17 +693,11 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                                 nav.pendingI2iWorkflowId = null
                             },
                             onGallery = { nav.tab = AppTab.GALLERY },
-                            onOpenGachaSettings = {
-                                // r40：抽卡空状态「去设置」→ 连接设置页并自动开抽卡扫描弹窗
-                                nav.pendingAutoScan = com.mie.kreaworkbench.data.discovery.LanHit.Kind.GACHA
-                                nav.push(Overlay.SettingsConnection)
-                            },
                             chromeVisible = genChromeVisible,
                         )
                     }
                 }
                 AppTab.WORKFLOWS -> LibraryScreen()
-                AppTab.MODELS -> ModelsScreen()
                 AppTab.SETTINGS -> SettingsHome(onAbout = { nav.push(Overlay.About) })
                 // 相册 tab：ComfyUI output 整目录（不只是 App 生成的），瀑布流 + 多选 + 大图
                 AppTab.GALLERY -> AssetGalleryScreen(
@@ -719,19 +711,14 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
 }
 
 /** 生成 tab 的空状态（无可用工作流时）：按配置进度引导。
- *  r27：空态也走沉浸风——铺一层深色，白字 + 玻璃按钮；浅色主题下 ReadabilityScrim 是浅色的，
- *  不铺这层就会白底白字。
- *  r38 E6：没配服务器 → 引导去配置；配好了 → 直接列内置模板点选。 */
+ *  r1.2：内置模板已下线，不再列模板；空态只引导配置服务器 / 去「库」导入自己的工作流。 */
 @Composable
 private fun GenEmptyTab(
     serverReady: Boolean,
-    builtins: List<ImportedWorkflowMeta>,
     onConfigureServer: () -> Unit,
-    onPickWorkflow: (String) -> Unit,
     onImport: () -> Unit,
 ) {
-    // r46：经典主题换实心页底，空态文案/按钮走主题分支（immersive=false 那套素皮原样）。
-    Box(Modifier.fillMaxSize().background(if (isClassic()) pageBackground() else Color.Black.copy(alpha = 0.72f))) {
+    Box(Modifier.fillMaxSize().background(if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader(stringResource(R.string.tab_generate), ink = ImmersiveInk)
             Column(
@@ -741,11 +728,9 @@ private fun GenEmptyTab(
                 Spacer(Modifier.weight(1f))
                 WorkflowEmptyState(
                     serverReady = serverReady,
-                    builtins = builtins,
                     onConfigureServer = onConfigureServer,
-                    onPickWorkflow = onPickWorkflow,
                     onGoImport = onImport,
-                    immersive = !isClassic(),
+                    immersive = false,
                 )
                 Spacer(Modifier.weight(1.2f))
             }
