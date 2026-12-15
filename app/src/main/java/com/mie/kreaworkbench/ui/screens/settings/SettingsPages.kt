@@ -706,8 +706,7 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
     val s by vm.settings.collectAsState()
     val context = LocalContext.current
     var pendingLang by remember { mutableStateOf<String?>(null) }
-    val kind = resolveThemeKind(s.uiStyle)
-    val rows = appearanceRows(kind, Build.VERSION.SDK_INT)
+    val rows = appearanceRows(resolveThemeKind(s.uiStyle), Build.VERSION.SDK_INT)
     SettingsPageScaffold(title = stringResource(R.string.group_look), onBack = onBack) { padding ->
         Column(
             Modifier
@@ -726,41 +725,14 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                             headline = { Text(stringResource(R.string.settings_style)) },
                             supporting = {
                                 Row {
-                                    listOf(
-                                        ThemeKind.GLASS to stringResource(R.string.style_glass),
-                                        ThemeKind.CLASSIC to stringResource(R.string.style_classic),
-                                    ).forEach { (id, label) ->
-                                        FilterChip(
-                                            selected = kind == id,
-                                            onClick = { vm.uiStyle(id) },
-                                            label = { Text(label) },
-                                            modifier = Modifier.padding(end = 8.dp, top = 4.dp),
-                                            colors = glassChipColors(),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                        AppearanceRow.THEME -> GroupedItem(
-                            index = index,
-                            count = rows.size,
-                            onClick = null,
-                            headline = { Text(stringResource(R.string.settings_theme)) },
-                            supporting = {
-                                Row {
-                                    listOf(
-                                        "light" to stringResource(R.string.theme_light),
-                                        "dark" to stringResource(R.string.theme_dark),
-                                        "system" to stringResource(R.string.follow_system),
-                                    ).forEach { (id, label) ->
-                                        FilterChip(
-                                            selected = s.themeMode == id,
-                                            onClick = { vm.theme(id) },
-                                            label = { Text(label) },
-                                            modifier = Modifier.padding(end = 8.dp, top = 4.dp),
-                                            colors = glassChipColors(),
-                                        )
-                                    }
+                                    // r1.3.0：只剩 Apple 一种风格；经典主题已下线，点一下把旧存储值迁回 Apple
+                                    FilterChip(
+                                        selected = true,
+                                        onClick = { vm.uiStyle(ThemeKind.GLASS) },
+                                        label = { Text(stringResource(R.string.style_glass)) },
+                                        modifier = Modifier.padding(end = 8.dp, top = 4.dp),
+                                        colors = glassChipColors(),
+                                    )
                                 }
                             },
                         )
@@ -792,48 +764,6 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                                         )
                                     }
                                 }
-                            },
-                        )
-                        AppearanceRow.DYNAMIC -> GroupedItem(
-                            index = index,
-                            count = rows.size,
-                            onClick = { vm.dynamicColor(!s.dynamicColor) },
-                            headline = { Text(stringResource(R.string.settings_dynamic)) },
-                            supporting = { Text(stringResource(R.string.settings_dynamic_desc)) },
-                            trailing = {
-                                Switch(
-                                    checked = s.dynamicColor,
-                                    onCheckedChange = { vm.dynamicColor(it) },
-                                    colors = glassSwitchColors(),
-                                )
-                            },
-                        )
-                        AppearanceRow.AMOLED -> GroupedItem(
-                            index = index,
-                            count = rows.size,
-                            onClick = { vm.amoled(!s.amoled) },
-                            headline = { Text(stringResource(R.string.settings_amoled)) },
-                            supporting = { Text(stringResource(R.string.settings_amoled_desc)) },
-                            trailing = {
-                                Switch(
-                                    checked = s.amoled,
-                                    onCheckedChange = { vm.amoled(it) },
-                                    colors = glassSwitchColors(),
-                                )
-                            },
-                        )
-                        AppearanceRow.BLUR -> GroupedItem(
-                            index = index,
-                            count = rows.size,
-                            onClick = { vm.blur(!s.blurEnabled) },
-                            headline = { Text(stringResource(R.string.settings_blur)) },
-                            supporting = { Text(stringResource(R.string.settings_blur_desc)) },
-                            trailing = {
-                                Switch(
-                                    checked = s.blurEnabled,
-                                    onCheckedChange = { vm.blur(it) },
-                                    colors = glassSwitchColors(),
-                                )
                             },
                         )
                     }

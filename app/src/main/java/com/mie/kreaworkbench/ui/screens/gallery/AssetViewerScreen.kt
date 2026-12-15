@@ -63,6 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.imageLoader
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Cpu
@@ -124,9 +127,23 @@ fun AssetViewerScreen(
     LaunchedEffect(current?.id) {
         current?.let { vm.ensureMeta(it.id) }
     }
-    // 邻页预取元数据：翻过去时参数已经在，不会空一下再蹦出来
+    // 邻页预取元数据 + 相邻 ±1 页图片预取：翻过去时参数和图都已在（r1.3.0 补上 -1 页与图片预取）
     LaunchedEffect(pager.currentPage, list.size) {
         list.getOrNull(pager.currentPage + 1)?.let { vm.ensureMeta(it.id) }
+        list.getOrNull(pager.currentPage - 1)?.let { vm.ensureMeta(it.id) }
+        // 只把原图写进 Coil 的磁盘缓存，不占内存缓存（大图 × 2 张容易把内存顶爆）
+        listOf(pager.currentPage - 1, pager.currentPage + 1).forEach { i ->
+            val asset = list.getOrNull(i) ?: return@forEach
+            val url = vm.viewUrl(asset, thumb = false)
+            if (url.isNotBlank()) {
+                ctx.imageLoader.enqueue(
+                    ImageRequest.Builder(ctx)
+                        .data(url)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .build(),
+                )
+            }
+        }
     }
 
     BackHandler { onBack() }

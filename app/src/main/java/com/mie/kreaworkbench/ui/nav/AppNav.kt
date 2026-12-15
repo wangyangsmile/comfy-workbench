@@ -714,9 +714,10 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                                 nav.pendingI2iWorkflowId = null
                             },
                             // r1.2.1：生成页预览卡点击 → 进大图查看器（最近成品起，最多 20 张）
-                            onPreviewClick = {
+                            // r1.3.0：预览卡支持左右翻页，点第几页就从第几张打开
+                            onPreviewClick = { page ->
                                 val ids = customVm.mediaResults().take(20).map { it.id }
-                                if (ids.isNotEmpty()) nav.openViewer(ids, 0)
+                                if (ids.isNotEmpty()) nav.openViewer(ids, page.coerceIn(0, ids.lastIndex))
                             },
                             chromeVisible = genChromeVisible,
                         )

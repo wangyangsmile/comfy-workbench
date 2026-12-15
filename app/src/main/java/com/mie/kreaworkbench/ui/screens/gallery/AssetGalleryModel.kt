@@ -1,6 +1,7 @@
 package com.mie.kreaworkbench.ui.screens.gallery
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,9 +15,11 @@ import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.GenerationMeta
 import com.mie.kreaworkbench.data.api.baseUrl
 import com.mie.kreaworkbench.data.assets.RemoteAsset
+import com.mie.kreaworkbench.data.assets.TRASH_FOLDER
 import com.mie.kreaworkbench.data.assets.assetViewUrl
 import com.mie.kreaworkbench.ui.locale.str
 import com.mie.kreaworkbench.data.api.fileClient
+import com.mie.kreaworkbench.util.GalleryThumbCache
 import com.mie.kreaworkbench.util.saveRemoteImageToAlbum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -215,6 +218,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     fun moveSelectedToTrash(onDone: (String) -> Unit) {
         val ids = selection.toList()
         if (ids.isEmpty() || busy) return
+        rememberOrigin(items.filter { it.id in ids })
         viewModelScope.launch {
             busy = true
             try {
@@ -242,6 +246,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     /** 大图页删掉当前这张（单张，与多选共用同一条链路）。 */
     fun moveOneToTrash(id: String, onDone: (Boolean) -> Unit) {
         if (busy) return
+        items.firstOrNull { it.id == id }?.let { rememberOrigin(listOf(it)) }
         viewModelScope.launch {
             busy = true
             try {
@@ -319,6 +324,127 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             throw e
         } catch (_: Throwable) {
             false
+        }
+    }
+
+    // ---- r1.3.0：相册缩略图本地小图缓存（App 端，不改 Waxa 插件）----
+
+    private val thumbCache by lazy { GalleryThumbCache(getApplication()) }
+    private var thumbEpoch by mutableStateOf(0)
+
+    /**
+     * 缩略图数据源：本地小图优先（[Int] 状态订阅让落盘后的格子自动从网络 URL 切到本地文件），
+     * 首次没有本地图时回退到网络原图地址；加载成功后由界面回调 [cacheThumb] 压一份小图。
+     */
+    fun thumbModel(asset: RemoteAsset): Any {
+        thumbEpoch // 订阅：新缩略图落盘后触发重组
+        return thumbCache.cached(asset) ?: viewUrl(asset, thumb = true)
+    }
+
+    /** 是否已有本地缩略图（界面据此决定加载成功后要不要再压小图）。 */
+    fun hasThumb(asset: RemoteAsset): Boolean = thumbCache.cached(asset) != null
+
+    fun cacheThumb(asset: RemoteAsset, bitmap: Bitmap) {
+        viewModelScope.launch {
+            if (thumbCache.save(asset, bitmap)) thumbEpoch++
+        }
+    }
+
+    // ---- r1.3.0：待删除抽屉（output/_trash）----
+
+    var trashMode by mutableStateOf(false)
+        private set
+    var trashItems by mutableStateOf(emptyList<RemoteAsset>())
+        private set
+    var trashLoading by mutableStateOf(false)
+        private set
+    var trashError by mutableStateOf<String?>(null)
+        private set
+
+    /** 移入前的原目录（id → subfolder）：App 里移走的图可以移回原文件夹；外面移走的回 output 根目录。 */
+    private val originPrefs by lazy {
+        getApplication<Application>().getSharedPreferences("gallery_trash_origin", Application.MODE_PRIVATE)
+    }
+
+    private fun rememberOrigin(assets: List<RemoteAsset>) {
+        val e = originPrefs.edit()
+        assets.forEach { a ->
+            val sub = a.subfolder.split('/')
+                .filter { it.isNotBlank() && !it.equals(TRASH_FOLDER, ignoreCase = true) }
+                .joinToString("/")
+            e.putString(a.id, sub)
+        }
+        e.apply()
+    }
+
+    private fun originOf(asset: RemoteAsset): String {
+        val saved = originPrefs.getString(asset.id, null)
+        if (!saved.isNullOrBlank()) return saved
+        return asset.subfolder.split('/')
+            .filter { it.isNotBlank() && !it.equals(TRASH_FOLDER, ignoreCase = true) }
+            .joinToString("/")
+    }
+
+    fun openTrash() {
+        trashMode = true
+        refreshTrash()
+    }
+
+    fun closeTrash() {
+        trashMode = false
+        trashItems = emptyList()
+        trashError = null
+    }
+
+    fun refreshTrash() {
+        if (trashLoading) return
+        viewModelScope.launch {
+            trashLoading = true
+            trashError = null
+            try {
+                if (imageBase.isBlank()) {
+                    imageBase = try {
+                        c.settings.baseUrl()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        ""
+                    }
+                }
+                val page = api.page(0, 200, folder = TRASH_FOLDER)
+                trashItems = page.items.filter { it.inTrash }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                trashError = t.message ?: getApplication<Application>().str(R.string.gallery_remote_load_failed)
+            } finally {
+                trashLoading = false
+            }
+        }
+    }
+
+    /** 从待删除移回：优先回移入前的原目录，其次回 output 根目录。 */
+    fun restoreFromTrash(asset: RemoteAsset, onDone: (Boolean) -> Unit) {
+        if (busy) return
+        viewModelScope.launch {
+            busy = true
+            val ok = try {
+                val outcome = api.moveToTrash(listOf(asset.id), folder = originOf(asset))
+                if (outcome.ok) {
+                    originPrefs.edit().remove(asset.id).apply()
+                    trashItems = trashItems.filterNot { it.id == asset.id }
+                    true
+                } else {
+                    false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                false
+            } finally {
+                busy = false
+            }
+            onDone(ok)
         }
     }
 

@@ -1,30 +1,19 @@
 package com.mie.kreaworkbench.ui.theme
 
+/** 主题风格。r1.3.0 起 UI 只保留 Apple（GLASS）；CLASSIC 仅作旧版本存储值兼容解析，不再有入口。 */
 enum class ThemeKind(val id: String) { GLASS("glass"), CLASSIC("classic") }
 
-/** 读取存储值：只认 "classic"，其它一切（含 null、空串、未知值）回落毛玻璃。 */
+/** 读取存储值：只认 "classic"，其它一切（含 null、空串、未知值）回落 Apple（GLASS）。 */
 fun resolveThemeKind(raw: String?): ThemeKind =
     if (raw == ThemeKind.CLASSIC.id) ThemeKind.CLASSIC else ThemeKind.GLASS
 
-/** 外观页的行，顺序即显示顺序。 */
-enum class AppearanceRow { STYLE, THEME, LANGUAGE, DYNAMIC, AMOLED, BLUR }
+/** 外观页的行，顺序即显示顺序。r1.3.0：只留风格（Apple）与语言；经典主题行、模糊效果开关已下线。 */
+enum class AppearanceRow { STYLE, LANGUAGE }
 
 /**
- * 外观页要显示哪些行：
- *  - 风格、语言永远显示；
- *  - 经典：主题（浅/深/跟随）、动态取色（API 31+ 才有）、纯黑深色 —— 这三项只在经典下生效；
- *  - 毛玻璃：模糊效果 —— 只在毛玻璃下生效。
- * 隐藏的行不删存储值，切回来仍是原来的选择。
- * r51：「即时预览」不再属于外观页，开关挪到生成页「更多设置」抽屉（存储键不变）。
+ * 外观页要显示哪些行：r1.3.0 起固定为「风格、语言」。
+ * 参数保留（不再影响结果）是为了少动调用方与历史单测签名。
  */
-fun appearanceRows(kind: ThemeKind, sdkInt: Int): List<AppearanceRow> = buildList {
-    add(AppearanceRow.STYLE)
-    if (kind == ThemeKind.CLASSIC) add(AppearanceRow.THEME)
-    add(AppearanceRow.LANGUAGE)
-    if (kind == ThemeKind.CLASSIC) {
-        if (sdkInt >= 31) add(AppearanceRow.DYNAMIC)
-        add(AppearanceRow.AMOLED)
-    } else {
-        add(AppearanceRow.BLUR)
-    }
-}
+@Suppress("UNUSED_PARAMETER")
+fun appearanceRows(kind: ThemeKind, sdkInt: Int): List<AppearanceRow> =
+    listOf(AppearanceRow.STYLE, AppearanceRow.LANGUAGE)

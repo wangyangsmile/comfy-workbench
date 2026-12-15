@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +37,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -45,6 +48,7 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -169,7 +173,7 @@ fun CustomScreen(
     pendingPath: String?,
     pendingWorkflowId: String?,
     onConsumePending: () -> Unit,
-    onPreviewClick: () -> Unit = {},
+    onPreviewClick: (Int) -> Unit = {},
     vm: CustomModel = viewModel(),
     // r55：生成页 chrome（底栏生成/齿轮/胶囊/摘要 + 顶部表单区）显隐。即时预览大图态
     // 单击根背景时由 AppNav 切换；false = 全藏（对标图库看大图，但不进 Viewer）。默认 true。
@@ -194,6 +198,8 @@ fun CustomScreen(
     // firstOrNull{非终态} 会先命中 queued，把仍在跑的 running 进度盖成「排队中」。
     // r51：选取规则抽到 service.pickProgressJob，与 AppNav 根背景预览盖层共用同一条。
     val progressJob = pickProgressJob(mine)
+    val progressBar = progressJob?.jobProgress()
+    val progressIndeterminate = progressBar?.indeterminate == true || progressJob?.phase == "queued"
     // 进度跟的之外还有几个在排队（跑一张时再点生成的场景），供底栏给短提示
     // （排队不是终态，对 mine 直接计数与旧的 active 过滤等价）
     val queuedExtra = if (progressJob != null) mine.count { it.clientJobId != progressJob.clientJobId && it.phase == "queued" } else 0
@@ -226,7 +232,6 @@ fun CustomScreen(
     }
     var paramsOpen by remember { mutableStateOf(false) }
     var promptOpen by remember { mutableStateOf(false) }
-    var modelSheet by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var promptExpanded by remember { mutableStateOf(false) }
     var cancelAsk by remember { mutableStateOf(false) }
@@ -285,13 +290,10 @@ fun CustomScreen(
     val mainPromptSpec = prompts.firstOrNull { Specs.key(it) == mainKey } ?: prompts.firstOrNull()
     val mainSpecKey = mainPromptSpec?.let { Specs.key(it) }
     val otherPrompts = prompts.filter { Specs.key(it) != mainSpecKey }
-    // 基座模型 chip（生成页底部）+ 模型卡（齿轮弹层）：复用设置页同一套 model spec 规则。
+    // 模型卡（齿轮弹层 ②）：复用设置页同一套 model spec 规则。r1.3.0 起不再有底部快捷胶囊。
     val modelSpecs = vm.specs.filter { Specs.type(it) == "model" }.sortedBy { Specs.modelTier(it) }
     val modelHead = modelSpecs.filter { Specs.modelTier(it) < 4 }
     val modelTail = modelSpecs.filter { Specs.modelTier(it) >= 4 }
-    val baseModelSpec = modelSpecs.firstOrNull()
-    val baseModelKey = baseModelSpec?.let { Specs.key(it) }
-    val baseModelValue = baseModelKey?.let { vm.textValues[it] }.orEmpty()
     // LoRA 单加载器（无对应 model spec 的）+ 所有 LoRA 开关
     val loraExtra = vm.loraEntries.filter { entry -> vm.specs.none { vm.loraEntryForSpec(it) == entry } }
     val stackNodes = vm.stackNodes
@@ -322,6 +324,9 @@ fun CustomScreen(
             } else {
                 null
             },
+            progressing = progressJob != null,
+            progressFraction = progressBar?.bar ?: -1f,
+            progressIndeterminate = progressIndeterminate,
             onPreviewClick = onPreviewClick,
             onPickImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onPickGallery = { sheet = true },
@@ -340,13 +345,14 @@ fun CustomScreen(
             },
             modifier = Modifier.weight(1f),
         )
-        // —— 固定底栏区：提示词+粘贴 → 生成+齿轮 → 基座模型胶囊 ——
+        // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
+        // 删掉基座模型快捷胶囊；与导航条间距统一 10dp、左右外边距统一 13dp，省出的高度留给预览图。
         ChromeFade(visible = chromeVisible) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 13.dp)
-                .padding(bottom = LocalExtraBottom.current),
+                .padding(bottom = (LocalExtraBottom.current - 14.dp).coerceAtLeast(0.dp)),
         ) {
             if (failedJob != null) {
                 // 没有进行中任务时，最新一条若是失败，底栏显示醒目错误条（r43：带图标、最多两行、
@@ -406,42 +412,18 @@ fun CustomScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            // ① 提示词输入框 + 右侧独立的「清空并粘贴」玻璃圆钮（r1.2 生成页新布局）
+            // ① 提示词输入框：独占一行、全宽（右端放大编辑按钮在 Pill 内）
             if (mainSpecKey != null && mainPromptSpec != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PromptPill(
-                        value = vm.textValues[mainSpecKey].orEmpty(),
-                        onValueChange = {
-                            vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
-                            vm.persist()
-                        },
-                        placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
-                        onExpand = { promptExpanded = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    // r1.2.2：清空并粘贴改为 50dp 圆形图标钮（白底），与下方齿轮同尺寸
-                    val pasteShape = RoundedCornerShape(50)
-                    Box(
-                        Modifier
-                            .size(50.dp)
-                            .clip(pasteShape)
-                            .immersiveGlass(25.dp, pasteShape)
-                            .border(1.dp, ImmersiveHairline, pasteShape)
-                            .clickable(onClick = clearAndPaste),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Lucide.ClipboardPaste,
-                            contentDescription = stringResource(R.string.prompt_paste_clear),
-                            tint = ImmersiveInk,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
+                PromptPill(
+                    value = vm.textValues[mainSpecKey].orEmpty(),
+                    onValueChange = {
+                        vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
+                        vm.persist()
+                    },
+                    placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
+                    onExpand = { promptExpanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (otherPrompts.isNotEmpty()) {
                     Text(
                         stringResource(R.string.other_prompts, otherPrompts.size),
@@ -455,15 +437,35 @@ fun CustomScreen(
                     )
                 }
             }
+            // ② [左侧粘贴圆钮 50dp] [生成胶囊 weight] [右侧设置圆钮 50dp]：等高、间距 8dp、两端对齐
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val generating = progressJob != null
-                val bar = progressJob?.jobProgress()
+                val bar = progressBar
                 val canEnqueue = !vm.submitting && !overLimit && !vm.loading
+                val circleShape = RoundedCornerShape(50)
+                // 左：清空并粘贴（r1.2.2 起 50dp 圆形图标钮，白底）
+                Box(
+                    Modifier
+                        .size(50.dp)
+                        .clip(circleShape)
+                        .immersiveGlass(25.dp, circleShape)
+                        .border(1.dp, ImmersiveHairline, circleShape)
+                        .clickable(onClick = clearAndPaste),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Lucide.ClipboardPaste,
+                        contentDescription = stringResource(R.string.prompt_paste_clear),
+                        tint = ImmersiveInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
                 GenerateCapsule(
                     generating = generating,
                     label = if (vm.submitting) stringResource(R.string.state_submitting) else stringResource(R.string.action_generate),
@@ -512,57 +514,17 @@ fun CustomScreen(
                     },
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(7.dp))
-                val gearShape = RoundedCornerShape(50)
+                // 右：更多设置齿轮圆钮（弹层里含模型 / LoRA 栈 / 尺寸张数 / 其他）
                 Box(
                     Modifier
                         .size(50.dp)
-                        .clip(gearShape)
-                        .immersiveGlass(25.dp, gearShape)
-                        .border(1.dp, ImmersiveHairline, gearShape)
+                        .clip(circleShape)
+                        .immersiveGlass(25.dp, circleShape)
+                        .border(1.dp, ImmersiveHairline, circleShape)
                         .clickable { paramsOpen = true },
                     contentAlignment = Alignment.Center,
                 ) {
                     ImmersiveIcon(Lucide.Settings, stringResource(R.string.more_settings), size = 20.dp)
-                }
-            }
-            // ③ 当前基座模型胶囊：点开半屏列表快捷切换
-            if (baseModelSpec != null && baseModelKey != null) {
-                Spacer(Modifier.height(8.dp))
-                val chipShape = RoundedCornerShape(16.dp)
-                val modelShown = shortModelName(baseModelValue).ifBlank { stringResource(R.string.please_select) }
-                Row(
-                    Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .height(32.dp)
-                        .clip(chipShape)
-                        .immersiveGlass(16.dp, chipShape)
-                        .border(1.dp, ImmersiveHairline, chipShape)
-                        .clickable { modelSheet = true }
-                        .padding(start = 12.dp, end = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Lucide.Cpu, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        stringResource(R.string.base_model_label),
-                        color = ImmersiveInkMuted,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        modelShown,
-                        color = ImmersiveInk,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 170.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Icon(Lucide.ChevronDown, contentDescription = stringResource(R.string.model_switch_title), tint = ImmersiveInkMuted, modifier = Modifier.size(11.dp))
                 }
             }
         }
@@ -831,146 +793,7 @@ fun CustomScreen(
         LaunchedEffect(Unit) { runCatching { pFocus.requestFocus() } }
     }
 
-    // 基座模型快捷切换（mockup ③）：半屏弹层，点一行即写入并落盘
-    if (modelSheet && baseModelSpec != null && baseModelKey != null) {
-        val choices = vm.modelChoices[baseModelKey].orEmpty()
-        val dark = LocalIsDark.current
-        val tile = if (dark) Color(0xFF232429) else Color(0xFFF1F2F5)
-        val checkedBg = if (dark) Color.White else Color(0xFF111114)
-        val checkedInk = if (dark) Color(0xFF111114) else Color.White
-        GlassBottomSheet(onDismissRequest = { modelSheet = false }) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 13.dp)
-                    .padding(bottom = 14.dp),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.model_switch_title),
-                        color = ImmersiveInk,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.2).sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SheetCloseButton { modelSheet = false }
-                }
-                Text(
-                    stringResource(R.string.model_switch_caption, choices.size),
-                    color = ImmersiveInkMuted,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(start = 3.dp, end = 3.dp, bottom = 8.dp),
-                )
-                if (choices.isEmpty()) {
-                    GlassCard(padding = 12.dp) {
-                        Text(
-                            if (baseModelValue.isBlank()) stringResource(R.string.please_select) else baseModelValue,
-                            color = ImmersiveInkMuted,
-                            fontSize = 13.sp,
-                        )
-                    }
-                } else {
-                    GlassCard(padding = 0.dp) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 360.dp)
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 12.dp)
-                                .padding(vertical = 2.dp),
-                        ) {
-                            choices.forEachIndexed { index, name ->
-                                val selected = name == baseModelValue
-                                if (index > 0) {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 41.dp)
-                                            .height(0.5.dp)
-                                            .background(ImmersiveHairline),
-                                    )
-                                }
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(52.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            vm.setText(baseModelKey, name)
-                                            vm.persist()
-                                            modelSheet = false
-                                        }
-                                        .semantics(mergeDescendants = true) {},
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(32.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(tile),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(Lucide.Cpu, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
-                                    }
-                                    Spacer(Modifier.width(9.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            shortModelName(name),
-                                            color = ImmersiveInk,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (selected) {
-                                            Spacer(Modifier.height(2.dp))
-                                            Text(
-                                                stringResource(R.string.model_switch_current),
-                                                color = ImmersiveInkMuted,
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                    val radio = RoundedCornerShape(50)
-                                    Box(
-                                        Modifier
-                                            .size(20.dp)
-                                            .clip(radio)
-                                            .then(
-                                                if (selected) Modifier.background(checkedBg)
-                                                else Modifier.border(1.3.dp, Color(0xFFC6C9D0), radio),
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        if (selected) {
-                                            Icon(Lucide.Check, contentDescription = null, tint = checkedInk, modifier = Modifier.size(11.dp))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.model_switch_hint),
-                    color = ImmersiveInkMuted,
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                )
-            }
-        }
-    }
-
-    // 更多设置（mockup ②）：实色面板 + 标题/关闭 X + 带序号五组标签，每组内嵌白卡
+    // 更多设置（mockup ②）：实色面板 + 标题/关闭 X + 五组小标签（r1.3.0 删掉黑底白字序号），每组内嵌白卡
     if (paramsOpen) {
         GlassBottomSheet(onDismissRequest = { paramsOpen = false }) {
             CompositionLocalProvider(LocalGlassFields provides !isClassic()) {
@@ -995,8 +818,8 @@ fun CustomScreen(
                         )
                         SheetCloseButton { paramsOpen = false }
                     }
-                    // ① 即时预览
-                    SheetGroupLabel(1, stringResource(R.string.settings_live_preview))
+                    // 即时预览
+                    SheetGroupLabel(stringResource(R.string.settings_live_preview))
                     GlassCard(padding = 12.dp) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -1016,9 +839,9 @@ fun CustomScreen(
                             )
                         }
                     }
-                    // ② 模型：扩散模型 → 文本编码器 → VAE → LoRA 开关 → 其它模型
+                    // 模型：扩散模型 → 文本编码器 → VAE → LoRA 开关 → 其它模型
                     Spacer(Modifier.height(8.dp))
-                    SheetGroupLabel(2, stringResource(R.string.label_model))
+                    SheetGroupLabel(stringResource(R.string.label_model))
                     GlassCard(padding = 12.dp) {
                         if (vm.choicesFromCache) {
                             Text(stringResource(R.string.choice_cache_stale), fontSize = 11.sp, color = ImmersiveInkMuted)
@@ -1034,17 +857,17 @@ fun CustomScreen(
                         loraExtra.forEach { entry -> LoraToggleRow(vm, entry) }
                         modelTail.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                     }
-                    // ③ LoRA 栈
+                    // LoRA 栈
                     if (stackNodes.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
-                        SheetGroupLabel(3, stringResource(R.string.lora_stack_title))
+                        SheetGroupLabel(stringResource(R.string.lora_stack_title))
                         GlassCard(padding = 12.dp) {
                             stackNodes.forEach { node -> LoraStackSection(vm, node) }
                         }
                     }
-                    // ④ 尺寸和张数
+                    // 尺寸和张数
                     Spacer(Modifier.height(8.dp))
-                    SheetGroupLabel(4, stringResource(R.string.card_size_batch))
+                    SheetGroupLabel(stringResource(R.string.card_size_batch))
                     GlassCard(padding = 12.dp) {
                         sizes.forEach { spec ->
                             SpecRow(
@@ -1076,9 +899,9 @@ fun CustomScreen(
                             }
                         }
                     }
-                    // ⑤ 其他内容：采样参数 → 种子 → 高级（折叠）→ 恢复默认
+                    // 其他内容：采样参数 → 种子 → 高级（折叠）→ 恢复默认
                     Spacer(Modifier.height(8.dp))
-                    SheetGroupLabel(5, stringResource(R.string.card_more_options))
+                    SheetGroupLabel(stringResource(R.string.card_more_options))
                     GlassCard(padding = 12.dp) {
                         paramSpecs.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                         if (seeds.isNotEmpty()) {
@@ -1257,7 +1080,9 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
     )
 }
 
-/** 生成页主区（r1.2.1，mockup ①）：页头 + 白卡圆角预览 + 卡下 meta 行；其下是加载提示 / 文本结果 / 负向词。 */
+/** 生成页主区（r1.3.0）：页头（大标题 + 刷新钮；删掉「ComfyUI · 已连接」小字）+ 白卡预览
+ *  （吃满剩余高度，最近成品可左右翻页、右上角 1/N、生成中底部细进度条）+ 卡下 meta 行；
+ *  文本结果 / 负向词高度封顶内部滚动，不挤占预览。 */
 @Composable
 private fun GenStage(
     vm: CustomModel,
@@ -1267,7 +1092,10 @@ private fun GenStage(
     images: List<JSONObject>,
     videos: List<JSONObject>,
     liveFrame: Bitmap?,
-    onPreviewClick: () -> Unit,
+    progressing: Boolean,
+    progressFraction: Float,
+    progressIndeterminate: Boolean,
+    onPreviewClick: (Int) -> Unit,
     onPickImage: () -> Unit,
     onPickGallery: () -> Unit,
     onPickVideo: () -> Unit,
@@ -1277,38 +1105,35 @@ private fun GenStage(
 ) {
     val dark = LocalIsDark.current
     val slots = refSlots(vm, images, videos)
+    val pages = remember(media) { media.take(12) }
+    val pager = rememberPagerState(pageCount = { pages.size })
     val latest = media.firstOrNull()
+    // 新成品到达（最新的 id 变化）时回到第一页
+    LaunchedEffect(pages.firstOrNull()?.id) {
+        if (pages.isNotEmpty() && pager.currentPage != 0) pager.scrollToPage(0)
+    }
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .padding(horizontal = 13.dp),
     ) {
-        // 页头：「ComfyUI · 已连接」小字 + 「生成」大标题；右上角 40dp 刷新玻璃圆钮
+        // 页头：「生成」大标题；右上角 40dp 刷新玻璃圆钮
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 10.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.gen_subtitle),
-                    color = ImmersiveInkMuted,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    stringResource(R.string.tab_generate),
-                    color = ImmersiveInk,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp,
-                    lineHeight = 30.sp,
-                )
-            }
+            Text(
+                stringResource(R.string.tab_generate),
+                color = ImmersiveInk,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                lineHeight = 30.sp,
+                modifier = Modifier.weight(1f),
+            )
             val ring = RoundedCornerShape(50)
             Box(
                 Modifier
@@ -1332,16 +1157,15 @@ private fun GenStage(
                 }
             }
         }
-        // 白卡：圆角预览（292 × 372 比例）+ 卡下 meta 行
-        GlassCard(padding = 11.dp) {
+        // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
+        GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = 11.dp) {
             val artShape = RoundedCornerShape(12.dp)
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(292f / 372f)
+                    .weight(1f)
                     .clip(artShape)
-                    .background(artBrush(dark))
-                    .clickable(enabled = liveFrame == null && latest != null, onClick = onPreviewClick),
+                    .background(artBrush(dark)),
             ) {
                 when {
                     liveFrame != null -> Image(
@@ -1350,17 +1174,76 @@ private fun GenStage(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    latest != null && latest.kind == "video" -> VideoThumbCell(latest)
-                    latest != null -> AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(File(latest.localPath))
-                            .size(1080)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = stringResource(R.string.gacha_hero_open),
-                        contentScale = ContentScale.Crop,
+                    pages.isNotEmpty() -> HorizontalPager(
+                        state = pager,
                         modifier = Modifier.fillMaxSize(),
-                    )
+                    ) { page ->
+                        val asset = pages.getOrNull(page) ?: return@HorizontalPager
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clickable { onPreviewClick(page) },
+                        ) {
+                            if (asset.kind == "video") {
+                                VideoThumbCell(asset)
+                            } else {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(File(asset.localPath))
+                                        .size(1080)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = stringResource(R.string.gacha_hero_open),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                    }
+                }
+                // 多张成品：右上角 1/N 翻页角标
+                if (liveFrame == null && pages.size > 1) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF111114).copy(alpha = 0.55f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            "${pager.currentPage + 1} / ${pages.size}",
+                            color = Color.White,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                // 生成中：底部 3dp 细进度条（有分数走定长填充，否则不定长动画）
+                if (progressing && liveFrame == null) {
+                    val ink = Color(0xFF111114)
+                    if (progressIndeterminate || progressFraction < 0f) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
+                            color = ink,
+                            trackColor = ink.copy(alpha = 0.14f),
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(ink.copy(alpha = 0.14f)),
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
+                                    .background(ink),
+                            )
+                        }
+                    }
                 }
                 // 参考图 / 参考视频槽：仅在存在对应输入的工作流（图生图）里出现，放在图片区左下角
                 if (slots.isNotEmpty()) {
@@ -1410,24 +1293,37 @@ private fun GenStage(
                 }
             }
         }
-        if (vm.loading) {
-            Text(
-                stringResource(R.string.state_loading),
-                color = ImmersiveInkMuted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 2.dp, top = 8.dp),
-            )
-        }
-        TextResultCards(textRows)
-        if (negatives.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            CollapsibleCard(stringResource(R.string.label_negative)) {
-                negatives.forEach { spec ->
-                    SpecRow(vm, spec, onPickImage, onPickGallery, cardTitle = R.string.label_negative)
+        // 文本结果 / 负向词 / 加载提示：封顶 240dp 内部滚动，不挤占预览卡
+        val hasExtras = vm.loading || textRows.isNotEmpty() || negatives.isNotEmpty()
+        if (hasExtras) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (vm.loading) {
+                    Text(
+                        stringResource(R.string.state_loading),
+                        color = ImmersiveInkMuted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(start = 2.dp, top = 8.dp),
+                    )
                 }
+                TextResultCards(textRows)
+                if (negatives.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    CollapsibleCard(stringResource(R.string.label_negative)) {
+                        negatives.forEach { spec ->
+                            SpecRow(vm, spec, onPickImage, onPickGallery, cardTitle = R.string.label_negative)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
             }
+        } else {
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -1786,40 +1682,14 @@ private fun SheetCloseButton(onClick: () -> Unit) {
     }
 }
 
-/** 弹层分组标签（mockup ②）：墨色序号圆 + 小号 titanium 文字。 */
+/** 弹层分组标签（r1.3.0）：仅小号 titanium 文字，不再带黑底白字序号。 */
 @Composable
-private fun SheetGroupLabel(number: Int, text: String) {
-    Row(
-        Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(15.dp)
-                .clip(RoundedCornerShape(50))
-                .background(if (LocalIsDark.current) Color.White else Color(0xFF111114)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                number.toString(),
-                color = if (LocalIsDark.current) Color(0xFF111114) else Color.White,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text,
-            color = ImmersiveInkMuted,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-/** 取模型文件名去掉扩展名：胶囊与切换列表里只显示短名。 */
-private fun shortModelName(name: String): String {
-    val leaf = name.replace('\\', '/').substringAfterLast('/')
-    val dot = leaf.lastIndexOf('.')
-    return if (dot > 0) leaf.substring(0, dot) else leaf
+private fun SheetGroupLabel(text: String) {
+    Text(
+        text,
+        color = ImmersiveInkMuted,
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
+    )
 }

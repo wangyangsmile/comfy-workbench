@@ -53,10 +53,14 @@ class AssetApi(
         }
     }
 
-    suspend fun page(offset: Int, limit: Int = GALLERY_PAGE_SIZE): AssetPage {
+    /**
+     * 一页资产。r1.3.0 起可传 [folder]：列待删除抽屉传 `_trash`（服务端按路径前缀过滤，
+     * 默认递归子目录）；不传 = 整个 output（主列表自己过滤 `inTrash`）。
+     */
+    suspend fun page(offset: Int, limit: Int = GALLERY_PAGE_SIZE, folder: String? = null): AssetPage {
         val base = settings.baseUrl()
         val json = http.callJson({
-            Request.Builder().url(base + pagePath(offset, limit)).get().build()
+            Request.Builder().url(base + pagePath(offset, limit, folder)).get().build()
         }, idempotent = true)
         return parseAssetPage(json)
     }
@@ -92,7 +96,11 @@ class AssetApi(
         return parseMoveOutcome(json)
     }
 
-    private fun pagePath(offset: Int, limit: Int): String =
-        "/waxa/assets/query?source=output&media_type=image" +
-            "&sort=generated&order=desc&limit=${limit.coerceIn(1, 200)}&offset=${offset.coerceAtLeast(0)}"
+    private fun pagePath(offset: Int, limit: Int, folder: String? = null): String {
+        val folderPart = if (folder.isNullOrBlank()) ""
+        else "&folder=" + URLEncoder.encode(folder, "UTF-8")
+        return "/waxa/assets/query?source=output&media_type=image" +
+            "&sort=generated&order=desc&limit=${limit.coerceIn(1, 200)}&offset=${offset.coerceAtLeast(0)}" +
+            folderPart
+    }
 }

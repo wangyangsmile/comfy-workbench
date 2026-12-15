@@ -4,6 +4,7 @@ import android.content.Context
 import com.mie.kreaworkbench.data.db.GalleryDb
 import com.mie.kreaworkbench.data.db.ImageRow
 import com.mie.kreaworkbench.data.settings.SettingsStore
+import com.mie.kreaworkbench.util.GalleryThumbCache
 import com.mie.kreaworkbench.util.VideoThumb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,10 +63,12 @@ class CacheManager(
             // 同样必须留墓碑（round18）：清空缓存后不能让引擎把删掉的行当成「没拿全的产物」再下回来；
             // 收藏的行不删，账目不变
             rows.filter { !it.favorite }.forEach { db.tombstoneAndDelete(it) }
+            // r1.3.0：服务器相册的本地缩略图缓存也一起清掉（重进相册会按需重新生成小图）
+            GalleryThumbCache(context).clear()
         }
     }
 
-    fun usedBytes(): Long = db.totalBytes()
+    fun usedBytes(): Long = db.totalBytes() + GalleryThumbCache(context).sizeBytes()
 }
 
 /**

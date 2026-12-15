@@ -78,7 +78,7 @@
     <string name="settings_testing">Testing…</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_style">Style</string>
-    <string name="style_glass">Glass</string>
+    <string name="style_glass">Apple</string>
     <string name="style_classic">Classic</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -807,4 +807,15 @@
     <string name="base_model_label">Base model</string>
     <string name="model_switch_current">In use</string>
     <string name="model_switch_hint">Tap a row to switch this workflow\'s diffusion model; the list follows the server.</string>
+
+    <!-- r1.3.0：待删除抽屉 + 日期分组 -->
+    <string name="gallery_trash_shelf">Trash</string>
+    <string name="gallery_trash_subtitle">ComfyUI · output/_trash</string>
+    <string name="gallery_trash_browse">Open trash</string>
+    <string name="gallery_trash_restore">Restore</string>
+    <string name="gallery_trash_restored">Restored %1$d image(s)</string>
+    <string name="gallery_trash_restore_failed">Couldn\'t restore the image</string>
+    <string name="gallery_trash_empty">Trash is empty</string>
+    <string name="gallery_trash_empty_body">Images you move to trash show up here. They are still in output/_trash on your computer and can be restored any time.</string>
+    <string name="gallery_date_unknown">Earlier</string>
 </resources>

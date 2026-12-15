@@ -78,7 +78,7 @@
     <string name="settings_testing">测试中…</string>
     <string name="settings_theme">主题</string>
     <string name="settings_style">界面风格</string>
-    <string name="style_glass">毛玻璃</string>
+    <string name="style_glass">Apple</string>
     <string name="style_classic">经典</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
@@ -807,4 +807,15 @@
     <string name="base_model_label">基座模型</string>
     <string name="model_switch_current">当前使用</string>
     <string name="model_switch_hint">点一行立即切换当前工作流的扩散模型；列表随服务器模型刷新</string>
+
+    <!-- r1.3.0：待删除抽屉 + 日期分组 -->
+    <string name="gallery_trash_shelf">待删除</string>
+    <string name="gallery_trash_subtitle">ComfyUI · output/_trash</string>
+    <string name="gallery_trash_browse">查看待删除</string>
+    <string name="gallery_trash_restore">移回</string>
+    <string name="gallery_trash_restored">已移回：%1$d 张</string>
+    <string name="gallery_trash_restore_failed">移回失败</string>
+    <string name="gallery_trash_empty">待删除里没有图片</string>
+    <string name="gallery_trash_empty_body">在相册里移入待删除的图片会出现在这里，文件还在电脑上的 output/_trash 里，随时可以移回。</string>
+    <string name="gallery_date_unknown">更早</string>
 </resources>

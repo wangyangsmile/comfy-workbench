@@ -5,13 +5,14 @@
 
 package com.mie.kreaworkbench.ui.screens.gallery
 
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,24 +35,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -61,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -71,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -79,6 +73,7 @@ import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Images
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.SquareCheck
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
@@ -87,25 +82,31 @@ import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.RemoteAsset
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassDanger
-import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
-import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalToaster
-import com.mie.kreaworkbench.ui.components.ScreenHeader
 import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
-import com.mie.kreaworkbench.ui.motion.pressScale
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
+import com.mie.kreaworkbench.ui.motion.pressScale
 import com.mie.kreaworkbench.ui.theme.isClassic
 import com.mie.kreaworkbench.ui.theme.pageBackground
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /**
  * 相册 tab：ComfyUI output 目录的瀑布流。
  *
  * 与「已下载」的本地相册不同，这里的每张图都在电脑上，App 只负责浏览与「移入待删除」。
  * 数据来自 Waxa-Studio 的资产接口；插件不在时给一页说明，不假装目录为空。
+ *
+ * r1.3.0：按日期分组（今天 / 昨天 / 具体日期）；缩略图走本地小图缓存；页头加「待删除」抽屉入口
+ * （output/_trash 可浏览并逐张移回原目录）。
  */
 @Composable
 fun AssetGalleryScreen(
@@ -119,8 +120,11 @@ fun AssetGalleryScreen(
     val bottomInset = LocalExtraBottom.current
 
     LaunchedEffect(Unit) { vm.ensureLoaded() }
-    BackHandler(enabled = vm.selecting) { vm.clearSelection() }
+    BackHandler(enabled = vm.selecting || vm.trashMode) {
+        if (vm.selecting) vm.clearSelection() else vm.closeTrash()
+    }
     val heading = when {
+        vm.trashMode -> stringResource(R.string.gallery_trash_shelf)
         vm.selection.isNotEmpty() -> stringResource(R.string.gallery_remote_selected, vm.selection.size)
         // 进了多选但还没点：显示模式名，而不是「已选 0」
         vm.selecting -> stringResource(R.string.gallery_pick_mode)
@@ -134,8 +138,8 @@ fun AssetGalleryScreen(
             last >= vm.items.size - 6
         }
     }
-    LaunchedEffect(nearEnd, vm.items.size) {
-        if (nearEnd) vm.loadMore()
+    LaunchedEffect(nearEnd, vm.items.size, vm.trashMode) {
+        if (nearEnd && !vm.trashMode) vm.loadMore()
     }
 
     Box(
@@ -144,7 +148,7 @@ fun AssetGalleryScreen(
             .background(if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background),
     ) {
         Column(Modifier.fillMaxSize()) {
-            // 页头（mockup ⑥）：小字「ComfyUI · output」+ 大标题；右侧玻璃圆钮（多选 / 刷新）
+            // 页头：小字 + 大标题；右侧玻璃圆钮（待删除 / 多选 / 刷新）
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -154,7 +158,7 @@ fun AssetGalleryScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.gallery_subtitle),
+                        stringResource(if (vm.trashMode) R.string.gallery_trash_subtitle else R.string.gallery_subtitle),
                         color = ImmersiveInkMuted,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
@@ -186,7 +190,27 @@ fun AssetGalleryScreen(
                             desc = stringResource(R.string.action_cancel),
                             onClick = { vm.clearSelection() },
                         )
+                    } else if (vm.trashMode) {
+                        GalleryCircleButton(
+                            icon = Lucide.RefreshCw,
+                            desc = stringResource(R.string.action_refresh),
+                            loading = vm.trashLoading,
+                            enabled = !vm.trashLoading,
+                            onClick = { vm.refreshTrash() },
+                        )
+                        GalleryCircleButton(
+                            icon = Lucide.X,
+                            desc = stringResource(R.string.action_back),
+                            onClick = { vm.closeTrash() },
+                        )
                     } else {
+                        if (vm.availability == GalleryAvailability.READY) {
+                            GalleryCircleButton(
+                                icon = Lucide.Trash2,
+                                desc = stringResource(R.string.gallery_trash_browse),
+                                onClick = { vm.openTrash() },
+                            )
+                        }
                         if (vm.items.isNotEmpty()) {
                             GalleryCircleButton(
                                 icon = Lucide.SquareCheck,
@@ -205,59 +229,79 @@ fun AssetGalleryScreen(
                 }
             }
 
-            when {
-                vm.availability == GalleryAvailability.NO_PLUGIN -> PluginMissingCard()
-                vm.availability == GalleryAvailability.FAILED && vm.items.isEmpty() -> MessageCard(
-                    title = stringResource(R.string.gallery_remote_load_failed),
-                    body = vm.error.orEmpty(),
-                    action = stringResource(R.string.gallery_remote_retry),
-                    onAction = { vm.refresh() },
-                )
-                vm.loading && vm.items.isEmpty() -> Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) { ContainedLoadingIndicator(Modifier.size(36.dp)) }
-                vm.items.isEmpty() -> MessageCard(
-                    title = stringResource(R.string.gallery_remote_empty),
-                    body = stringResource(R.string.gallery_remote_empty_body),
-                    action = stringResource(R.string.action_refresh),
-                    onAction = { vm.refresh() },
-                )
-                else -> LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
-                    state = state,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 13.dp,
-                        end = 13.dp,
-                        top = 2.dp,
-                        bottom = bottomInset + 16.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalItemSpacing = 8.dp,
-                ) {
-                    itemsIndexed(vm.items, key = { _, item -> item.id }) { index, item ->
-                        AssetCell(
-                            asset = item,
-                            vmViewUrl = vm.viewUrl(item, thumb = true),
-                            ratio = vm.ratioOf(item.id),
-                            selecting = vm.selecting,
-                            checked = vm.isSelected(item.id),
-                            onLoaded = { w, h -> vm.setRatio(item.id, w, h) },
-                            onClick = {
-                                if (vm.selecting) {
-                                    vm.toggle(item.id)
-                                } else {
-                                    onOpen(vm.items, index)
+            if (vm.trashMode) {
+                TrashPane(vm = vm)
+            } else {
+                when {
+                    vm.availability == GalleryAvailability.NO_PLUGIN -> PluginMissingCard()
+                    vm.availability == GalleryAvailability.FAILED && vm.items.isEmpty() -> MessageCard(
+                        title = stringResource(R.string.gallery_remote_load_failed),
+                        body = vm.error.orEmpty(),
+                        action = stringResource(R.string.gallery_remote_retry),
+                        onAction = { vm.refresh() },
+                    )
+                    vm.loading && vm.items.isEmpty() -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) { ContainedLoadingIndicator(Modifier.size(36.dp)) }
+                    vm.items.isEmpty() -> MessageCard(
+                        title = stringResource(R.string.gallery_remote_empty),
+                        body = stringResource(R.string.gallery_remote_empty_body),
+                        action = stringResource(R.string.action_refresh),
+                        onAction = { vm.refresh() },
+                    )
+                    else -> LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Fixed(2),
+                        state = state,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 13.dp,
+                            end = 13.dp,
+                            top = 2.dp,
+                            bottom = bottomInset + 16.dp,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalItemSpacing = 8.dp,
+                    ) {
+                        // r1.3.0：按日期分组（服务端 sort=generated&order=desc，列表已按时间倒序）
+                        var lastDay: String? = null
+                        vm.items.forEachIndexed { index, item ->
+                            val day = dayKey(item.createdAt)
+                            if (day != lastDay) {
+                                item(
+                                    key = "day-$day",
+                                    span = StaggeredGridItemSpan.FullLine,
+                                ) {
+                                    DayHeader(item.createdAt)
                                 }
-                            },
-                            onLong = { vm.toggle(item.id) },
-                        )
-                    }
-                    if (vm.loadingMore) {
-                        item(span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
-                            Box(Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
-                                ContainedLoadingIndicator(Modifier.size(24.dp))
+                                lastDay = day
+                            }
+                            item(key = item.id) {
+                                val model = vm.thumbModel(item)
+                                AssetCell(
+                                    asset = item,
+                                    model = model,
+                                    ratio = vm.ratioOf(item.id),
+                                    selecting = vm.selecting,
+                                    checked = vm.isSelected(item.id),
+                                    onLoaded = { w, h -> vm.setRatio(item.id, w, h) },
+                                    onThumb = { bmp -> vm.cacheThumb(item, bmp) },
+                                    onClick = {
+                                        if (vm.selecting) {
+                                            vm.toggle(item.id)
+                                        } else {
+                                            onOpen(vm.items, index)
+                                        }
+                                    },
+                                    onLong = { vm.toggle(item.id) },
+                                )
+                            }
+                        }
+                        if (vm.loadingMore) {
+                            item(span = StaggeredGridItemSpan.FullLine) {
+                                Box(Modifier.fillMaxWidth().padding(10.dp), contentAlignment = Alignment.Center) {
+                                    ContainedLoadingIndicator(Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
@@ -267,7 +311,7 @@ fun AssetGalleryScreen(
 
         // 只有真选中了才浮出工具条：空选中时按钮点了也是空操作，不如不出现
         AnimatedVisibility(
-            visible = vm.selection.isNotEmpty(),
+            visible = vm.selection.isNotEmpty() && !vm.trashMode,
             enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { it / 2 },
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp),
@@ -357,20 +401,113 @@ fun AssetGalleryScreen(
     }
 }
 
+/** 待删除抽屉：列 output/_trash，逐张可移回（优先回原目录）。 */
+@Composable
+private fun TrashPane(vm: AssetGalleryModel) {
+    val ctx = LocalContext.current
+    val toaster = LocalToaster.current
+    val bottomInset = LocalExtraBottom.current
+    val state = rememberLazyStaggeredGridState()
+    when {
+        vm.trashLoading && vm.trashItems.isEmpty() -> Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) { ContainedLoadingIndicator(Modifier.size(36.dp)) }
+        vm.trashError != null && vm.trashItems.isEmpty() -> MessageCard(
+            title = stringResource(R.string.gallery_remote_load_failed),
+            body = vm.trashError.orEmpty(),
+            action = stringResource(R.string.gallery_remote_retry),
+            onAction = { vm.refreshTrash() },
+        )
+        vm.trashItems.isEmpty() -> MessageCard(
+            title = stringResource(R.string.gallery_trash_empty),
+            body = stringResource(R.string.gallery_trash_empty_body),
+            action = stringResource(R.string.action_refresh),
+            onAction = { vm.refreshTrash() },
+        )
+        else -> LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 13.dp,
+                end = 13.dp,
+                top = 2.dp,
+                bottom = bottomInset + 16.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalItemSpacing = 8.dp,
+        ) {
+            itemsIndexed(vm.trashItems, key = { _, item -> item.id }) { _, item ->
+                TrashCell(
+                    asset = item,
+                    model = vm.thumbModel(item),
+                    ratio = vm.ratioOf(item.id),
+                    busy = vm.busy,
+                    onLoaded = { w, h -> vm.setRatio(item.id, w, h) },
+                    onThumb = { bmp -> vm.cacheThumb(item, bmp) },
+                    onRestore = {
+                        vm.restoreFromTrash(item) { ok ->
+                            val msg = if (ok) {
+                                ctx.getString(R.string.gallery_trash_restored, 1)
+                            } else {
+                                ctx.getString(R.string.gallery_trash_restore_failed)
+                            }
+                            notify(toaster, ctx, msg)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(createdAt: Long?) {
+    Text(
+        dayLabel(createdAt),
+        color = ImmersiveInkMuted,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 3.dp, top = 4.dp, bottom = 1.dp),
+    )
+}
+
+/** 日期分组键（本地时区的 yyyy-MM-dd；时间缺失归入 unknown）。 */
+private fun dayKey(ms: Long?): String =
+    if (ms == null) "unknown" else Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+
+@Composable
+private fun dayLabel(ms: Long?): String {
+    if (ms == null) return stringResource(R.string.gallery_date_unknown)
+    val zone = ZoneId.systemDefault()
+    val date = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    return when (date) {
+        today -> stringResource(R.string.gallery_today)
+        today.minusDays(1) -> stringResource(R.string.gallery_yesterday)
+        else -> date.format(
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()),
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AssetCell(
     asset: RemoteAsset,
-    vmViewUrl: String,
+    model: Any,
     ratio: Float,
     selecting: Boolean,
     checked: Boolean,
     onLoaded: (Int, Int) -> Unit,
+    onThumb: (Bitmap) -> Unit,
     onClick: () -> Unit,
     onLong: () -> Unit,
 ) {
     val press = remember { MutableInteractionSource() }
     val ctx = LocalContext.current
+    val fromNetwork = model is String
     Box(
         Modifier
             .fillMaxWidth()
@@ -386,16 +523,25 @@ private fun AssetCell(
     ) {
         AsyncImage(
             model = ImageRequest.Builder(ctx)
-                .data(vmViewUrl)
+                .data(model)
                 // 缩略图按格子宽度解码，避免把 2K 原图整张塞进内存
                 .size(540)
                 .crossfade(120)
+                .allowHardware(false)
                 .build(),
             contentDescription = asset.displayName,
             contentScale = ContentScale.Crop,
             onSuccess = { s ->
                 val size = s.painter.intrinsicSize
-                onLoaded(size.width.toInt(), size.height.toInt())
+                val w = size.width.toInt()
+                val h = size.height.toInt()
+                onLoaded(w, h)
+                // r1.3.0：首次从网络拉到的图压一份本地小缩略图，下次直接读本地
+                if (fromNetwork && w > 0 && h > 0) {
+                    runCatching {
+                        s.result.drawable?.let { d -> onThumb(d.toBitmap(w, h)) }
+                    }
+                }
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -416,6 +562,73 @@ private fun AssetCell(
                     Icon(Lucide.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
                 }
             }
+        }
+    }
+}
+
+/** 待删除格：缩略图 + 底部「移回」玻璃胶囊。 */
+@Composable
+private fun TrashCell(
+    asset: RemoteAsset,
+    model: Any,
+    ratio: Float,
+    busy: Boolean,
+    onLoaded: (Int, Int) -> Unit,
+    onThumb: (Bitmap) -> Unit,
+    onRestore: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val fromNetwork = model is String
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio)
+            .clip(RoundedCornerShape(16.dp)),
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(ctx)
+                .data(model)
+                .size(540)
+                .crossfade(120)
+                .allowHardware(false)
+                .build(),
+            contentDescription = asset.displayName,
+            contentScale = ContentScale.Crop,
+            onSuccess = { s ->
+                val size = s.painter.intrinsicSize
+                val w = size.width.toInt()
+                val h = size.height.toInt()
+                onLoaded(w, h)
+                if (fromNetwork && w > 0 && h > 0) {
+                    runCatching {
+                        s.result.drawable?.let { d -> onThumb(d.toBitmap(w, h)) }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        val pill = RoundedCornerShape(15.dp)
+        Row(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(8.dp)
+                .height(30.dp)
+                .clip(pill)
+                .immersiveGlass(15.dp, pill)
+                .border(1.dp, ImmersiveHairline, pill)
+                .clickable(enabled = !busy, onClick = onRestore)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Lucide.RotateCcw, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(
+                stringResource(R.string.gallery_trash_restore),
+                color = ImmersiveInk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
     }
 }
