@@ -5,11 +5,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,13 +56,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.imageLoader
@@ -69,38 +75,61 @@ import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Cpu
+import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Layers
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.MessageSquareText
-import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Trash2
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GenerationMeta
 import com.mie.kreaworkbench.data.assets.RemoteAsset
-import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.GlassDanger
-import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
+import com.mie.kreaworkbench.ui.components.KitBlackPlate
+import com.mie.kreaworkbench.ui.components.KitButton
+import com.mie.kreaworkbench.ui.components.KitCard
+import com.mie.kreaworkbench.ui.components.KitChip
+import com.mie.kreaworkbench.ui.components.KitIconKey
+import com.mie.kreaworkbench.ui.components.KitKnurl
+import com.mie.kreaworkbench.ui.components.KitSectionLabel
 import com.mie.kreaworkbench.ui.components.LocalGlassChrome
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.immersiveGlass
+import com.mie.kreaworkbench.ui.components.kitAfFrame
 import com.mie.kreaworkbench.ui.components.notify
+import com.mie.kreaworkbench.ui.locale.str
+import com.mie.kreaworkbench.ui.theme.FujiEngraving
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.FujiRed
+import com.mie.kreaworkbench.ui.theme.FujiSilver
 import com.mie.kreaworkbench.ui.theme.Jade
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitBody
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitNumeric
+import com.mie.kreaworkbench.ui.theme.kitPaper
+import com.mie.kreaworkbench.ui.theme.kitSerif
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import com.mie.kreaworkbench.ui.theme.pageBackground
-import com.mie.kreaworkbench.ui.locale.str
 import kotlinx.coroutines.launch
 
 /**
- * 大图页：左右滑动翻页 + 缩放 + 生成参数 + 删除（移入待删除）。
+ * 大图页：左右滑动翻页 + 缩放 + 生成参数 + 移入待删除。
  *
- * 参数不占地方：底部只留一条「基座 / LoRA n / 提示词」的玻璃细条，点开才是完整面板，
- * 提示词在细条上就有独立复制按钮（一键复制，不用先进面板）。
+ * r1.3.2：Claude（纸面 + 宋体参数 + 墨黑下载）与 Fuji（相纸 + 绿色对焦框 + 哑黑 EVF 参数板）各自成一套；
+ * Apple 保留原玻璃版式。
+ * 另外：点「移入待删除」直接移入 output/_trash（回收站兜底，不再二次确认）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,7 +148,6 @@ fun AssetViewerScreen(
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var showMeta by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
 
     val current = list.getOrNull(pager.currentPage)
     val meta = current?.let { vm.metaOf(it.id) }
@@ -148,17 +176,61 @@ fun AssetViewerScreen(
 
     BackHandler { onBack() }
 
-    // r1.2.1（mockup ⑦）：整页 air 底（深色主题走暗底），不再用黑底 + OverPhoto 白字体系。
     val dark = LocalIsDark.current
-    val pageBg = if (isClassic()) pageBackground() else MaterialTheme.colorScheme.background
+    val brand = isBrandKit()
+    val claude = isClaude()
+    val fuji = isFuji()
+    val pageBg = if (brand || isClassic()) pageBackground() else MaterialTheme.colorScheme.background
     val stageBrush = if (dark) {
         Brush.linearGradient(listOf(Color(0xFF1B1D22), Color(0xFF14161A)))
     } else {
         Brush.linearGradient(listOf(Color(0xFFE9EEF4), Color(0xFFD3DEE8), Color(0xFFE0E8E3)))
     }
+
+    // 下载当前这张到手机相册
+    val downloadCurrent: () -> Unit = {
+        val target = current
+        if (target != null && !vm.busy) {
+            vm.downloadOne(target) { ok ->
+                notify(
+                    toaster,
+                    ctx,
+                    ctx.str(
+                        if (ok) R.string.gallery_download_done else R.string.gallery_download_failed,
+                        1,
+                    ),
+                )
+            }
+        }
+    }
+
+    // 移入待删除：不做二次确认——文件只是移到电脑 output/_trash，回收站就是兜底；误删可在相册「待删除」移回。
+    val trashCurrent: () -> Unit = {
+        val target = current
+        if (target != null && !vm.busy) {
+            val id = target.id
+            vm.moveOneToTrash(id) { ok ->
+                if (ok) {
+                    notify(toaster, ctx, ctx.str(R.string.gallery_trashed, 1))
+                    val rest = list.filterNot { it.id == id }
+                    list = rest
+                    if (rest.isEmpty()) {
+                        onBack()
+                    } else {
+                        scope.launch {
+                            pager.animateScrollToPage(pager.currentPage.coerceAtMost(rest.lastIndex))
+                        }
+                    }
+                } else {
+                    notify(toaster, ctx, ctx.str(R.string.gallery_remote_delete_failed))
+                }
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(pageBg)) {
         Column(Modifier.fillMaxSize()) {
-            // 顶栏：返回玻璃圆钮 + 居中页码；独立一行不压图
+            // 顶栏：返回 + 居中页码；独立一行不压图
             AnimatedVisibility(
                 visible = chrome && !zoomed,
                 enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { -it / 3 },
@@ -171,47 +243,109 @@ fun AssetViewerScreen(
                         .padding(start = 13.dp, end = 13.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val ring = RoundedCornerShape(50)
-                    Box(
-                        Modifier
-                            .size(40.dp)
-                            .clip(ring)
-                            .immersiveGlass(20.dp, ring)
-                            .border(1.dp, ImmersiveHairline, ring)
-                            .clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Lucide.ArrowLeft,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = ImmersiveInk,
-                            modifier = Modifier.size(17.dp),
+                    if (brand) {
+                        KitIconKey(
+                            icon = Lucide.ArrowLeft,
+                            desc = stringResource(R.string.action_back),
+                            onClick = onBack,
+                            size = 34.dp,
+                            iconSize = 16.dp,
                         )
+                    } else {
+                        val ring = RoundedCornerShape(50)
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(ring)
+                                .immersiveGlass(20.dp, ring)
+                                .border(1.dp, ImmersiveHairline, ring)
+                                .clickable(onClick = onBack),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Lucide.ArrowLeft,
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = ImmersiveInk,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
                     }
                     Row(
                         Modifier.weight(1f),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            "${pager.currentPage + 1}",
-                            color = ImmersiveInk,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            " / ${list.size}",
-                            color = ImmersiveInkMuted,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        when {
+                            claude -> {
+                                Text(
+                                    "${pager.currentPage + 1}",
+                                    color = kitInk(),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    fontFamily = kitSerif(),
+                                )
+                                Text(
+                                    " / ${list.size}",
+                                    color = kitInk3(),
+                                    fontSize = 12.sp,
+                                    fontFamily = kitSerif(),
+                                )
+                            }
+                            fuji -> {
+                                Canvas(Modifier.size(7.dp, 4.dp).padding(end = 0.dp)) {
+                                    val p = Path().apply {
+                                        moveTo(0f, size.height)
+                                        lineTo(size.width / 2f, 0f)
+                                        lineTo(size.width, size.height)
+                                        close()
+                                    }
+                                    drawPath(p, FujiRed)
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    String.format(java.util.Locale.US, "%02d", pager.currentPage + 1),
+                                    color = kitInk(),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = kitNumeric(),
+                                )
+                                Text(
+                                    " / ${String.format(java.util.Locale.US, "%02d", list.size)}",
+                                    color = kitInk3(),
+                                    fontSize = 12.sp,
+                                    fontFamily = kitNumeric(),
+                                )
+                            }
+                            else -> {
+                                Text(
+                                    "${pager.currentPage + 1}",
+                                    color = ImmersiveInk,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    " / ${list.size}",
+                                    color = ImmersiveInkMuted,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.size(40.dp))
+                    if (brand) {
+                        Spacer(Modifier.size(34.dp))
+                    } else {
+                        Spacer(Modifier.size(40.dp))
+                    }
                 }
             }
 
-            // 图片 stage 卡：圆角 22、四周留白；左右滑翻页 / 双指缩放
-            val stageShape = RoundedCornerShape(22.dp)
+            // 图片 stage
+            val stageShape = when {
+                claude -> RoundedCornerShape(16.dp)
+                fuji -> RoundedCornerShape(3.dp)
+                else -> RoundedCornerShape(22.dp)
+            }
             Box(
                 Modifier
                     .weight(1f)
@@ -219,25 +353,51 @@ fun AssetViewerScreen(
                     .padding(horizontal = 13.dp)
                     .padding(top = 6.dp, bottom = 10.dp)
                     .clip(stageShape)
-                    .background(stageBrush)
-                    .border(1.dp, ImmersiveHairline, stageShape),
+                    .then(
+                        when {
+                            claude -> Modifier.background(kitCard())
+                            fuji -> Modifier.background(kitPaper())
+                            else -> Modifier.background(stageBrush)
+                        },
+                    )
+                    .border(1.dp, if (brand) kitHairline() else ImmersiveHairline, stageShape)
+                    .padding(if (brand) 8.dp else 0.dp),
             ) {
-                HorizontalPager(
-                    state = pager,
-                    userScrollEnabled = !zoomed,
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    val asset = list.getOrNull(page) ?: return@HorizontalPager
-                    RemoteZoomImage(
-                        url = vm.viewUrl(asset, thumb = false),
-                        active = pager.currentPage == page,
-                        onToggleChrome = { chrome = !chrome },
-                        onZoomed = { if (pager.currentPage == page) zoomed = it },
+                val imageShape = when {
+                    claude -> RoundedCornerShape(10.dp)
+                    fuji -> RoundedCornerShape(2.dp)
+                    else -> RoundedCornerShape(0.dp)
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (brand) Modifier.clip(imageShape) else Modifier),
+                ) {
+                    HorizontalPager(
+                        state = pager,
+                        userScrollEnabled = !zoomed,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { page ->
+                        val asset = list.getOrNull(page) ?: return@HorizontalPager
+                        RemoteZoomImage(
+                            url = vm.viewUrl(asset, thumb = false),
+                            active = pager.currentPage == page,
+                            onToggleChrome = { chrome = !chrome },
+                            onZoomed = { if (pager.currentPage == page) zoomed = it },
+                        )
+                    }
+                }
+                // Fuji：绿色对焦框压在预览四角
+                if (fuji) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .kitAfFrame(color = FujiGreen, length = 16.dp, stroke = 1.5.dp, inset = 4.dp),
                     )
                 }
             }
 
-            // 参数条 + 底部操作（左「下载到手机」Jade 绿底白字 / 右「移入待删除」玻璃底 ember）
+            // 参数条 + 底部操作
             AnimatedVisibility(
                 visible = chrome && !zoomed,
                 enter = fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 3 },
@@ -258,71 +418,84 @@ fun AssetViewerScreen(
                         },
                     )
                     Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(start = 13.dp, end = 13.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val pill = RoundedCornerShape(22.dp)
-                        // 左：下载到手机 —— 标准绿底白字（Jade）
+                    if (brand) {
                         Row(
                             Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .clip(pill)
-                                .background(if (vm.busy) Jade.copy(alpha = 0.55f) else Jade)
-                                .clickable(enabled = !vm.busy) {
-                                    val target = current ?: return@clickable
-                                    if (!vm.busy) {
-                                        vm.downloadOne(target) { ok ->
-                                            notify(
-                                                toaster,
-                                                ctx,
-                                                ctx.str(
-                                                    if (ok) R.string.gallery_download_done else R.string.gallery_download_failed,
-                                                    1,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                },
-                            horizontalArrangement = Arrangement.Center,
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(start = 13.dp, end = 13.dp, bottom = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Lucide.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                stringResource(R.string.gallery_download_action),
-                                color = Color.White,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
+                            KitButton(
+                                text = stringResource(R.string.gallery_download_action),
+                                icon = Lucide.Download,
+                                primary = true,
+                                enabled = !vm.busy,
+                                modifier = Modifier.weight(1.35f),
+                                onClick = downloadCurrent,
+                            )
+                            KitButton(
+                                text = stringResource(R.string.gallery_trash_action),
+                                icon = Lucide.Trash2,
+                                primary = false,
+                                danger = true,
+                                enabled = !vm.busy,
+                                modifier = Modifier.weight(1f),
+                                onClick = trashCurrent,
                             )
                         }
-                        // 右：移入待删除 —— 玻璃胶囊 + ember 文字/图标
+                    } else {
                         Row(
                             Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .clip(pill)
-                                .immersiveGlass(22.dp, pill)
-                                .border(1.dp, ImmersiveHairline, pill)
-                                .clickable(enabled = !vm.busy) { confirmDelete = true },
-                            horizontalArrangement = Arrangement.Center,
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(start = 13.dp, end = 13.dp, bottom = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                stringResource(R.string.gallery_trash_action),
-                                color = GlassDanger,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                            )
+                            val pill = RoundedCornerShape(22.dp)
+                            Row(
+                                Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(pill)
+                                    .background(if (vm.busy) Jade.copy(alpha = 0.55f) else Jade)
+                                    .clickable(enabled = !vm.busy, onClick = downloadCurrent),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Lucide.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.gallery_download_action),
+                                    color = Color.White,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
+                            Row(
+                                Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(pill)
+                                    .immersiveGlass(22.dp, pill)
+                                    .border(1.dp, ImmersiveHairline, pill)
+                                    .clickable(enabled = !vm.busy, onClick = trashCurrent),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.gallery_trash_action),
+                                    color = GlassDanger,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -333,56 +506,127 @@ fun AssetViewerScreen(
     if (showMeta && current != null) {
         MetaSheet(meta = meta, asset = current, onDismiss = { showMeta = false })
     }
-
-    if (confirmDelete && current != null) {
-        val id = current.id
-        GlassAlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.viewer_delete_title)) },
-            text = { Text(stringResource(R.string.gallery_trash_body, 1)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    vm.moveOneToTrash(id) { ok ->
-                        if (ok) {
-                            notify(toaster, ctx, ctx.str(R.string.gallery_trashed, 1))
-                            val rest = list.filterNot { it.id == id }
-                            list = rest
-                            if (rest.isEmpty()) {
-                                onBack()
-                            } else {
-                                scope.launch {
-                                    pager.animateScrollToPage(pager.currentPage.coerceAtMost(rest.lastIndex))
-                                }
-                            }
-                        } else {
-                            notify(toaster, ctx, ctx.str(R.string.gallery_remote_delete_failed))
-                        }
-                    }
-                }) { Text(stringResource(R.string.gallery_trash_action), color = GlassDanger) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
-    }
 }
 
-/** 参数细条（mockup ⑦）：玻璃胶囊 42dp 高 —— 基座 / LoRA × n / 提示词摘要 + 独立复制圆钮；整条可点开完整参数面板。 */
+/** 参数细条：Apple 玻璃胶囊；Claude 白卡芯片条；Fuji 哑黑 EVF 条。 */
 @Composable
 private fun MetaStrip(
     meta: GenerationMeta?,
     onOpenSheet: () -> Unit,
     onCopyPrompt: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(21.dp)
     val modelLabel = meta?.checkpointName?.substringAfterLast('/')?.substringBeforeLast('.')
         ?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.viewer_meta_unknown)
     val promptSummary = meta?.prompt?.replace('\n', ' ')?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.viewer_meta_prompt)
+    val loraCount = meta?.loras?.size ?: 0
+
+    if (isClaude()) {
+        val shape = RoundedCornerShape(14.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 13.dp)
+                .clip(shape)
+                .background(kitCard())
+                .border(1.dp, kitHairline(), shape)
+                .clickable(onClick = onOpenSheet)
+                .padding(start = 10.dp, end = 5.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KitChip(modelLabel)
+            if (loraCount > 0) {
+                Spacer(Modifier.width(5.dp))
+                KitChip(stringResource(R.string.viewer_meta_lora_count, loraCount))
+            }
+            Text(
+                promptSummary,
+                color = kitInk2(),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(kitSunk())
+                    .clickable(onClick = onCopyPrompt),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Lucide.Copy, contentDescription = stringResource(R.string.viewer_meta_copy), tint = kitInk(), modifier = Modifier.size(13.dp))
+            }
+        }
+        return
+    }
+
+    if (isFuji()) {
+        val shape = RoundedCornerShape(10.dp)
+        KitBlackPlate(
+            radius = 10.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 13.dp)
+                .clip(shape)
+                .clickable(onClick = onOpenSheet),
+        ) {
+            Row(
+                Modifier.padding(start = 11.dp, end = 6.dp, top = 7.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "EVF · META / SPEC",
+                        color = FujiSilver,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.16.em,
+                        fontFamily = FontFamily.SansSerif,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            modelLabel,
+                            color = FujiEngraving,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = kitNumeric(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 120.dp),
+                        )
+                        Text(
+                            "LoRA × $loraCount",
+                            color = FujiSilver,
+                            fontSize = 10.sp,
+                            fontFamily = kitNumeric(),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                val keyShape = RoundedCornerShape(3.dp)
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(keyShape)
+                        .background(Color(0xFF232323))
+                        .border(1.dp, Color(0x47BDBDB6), keyShape)
+                        .clickable(onClick = onCopyPrompt),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Lucide.Copy, contentDescription = stringResource(R.string.viewer_meta_copy), tint = FujiEngraving, modifier = Modifier.size(13.dp))
+                }
+            }
+        }
+        return
+    }
+
+    val shape = RoundedCornerShape(21.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -397,7 +641,7 @@ private fun MetaStrip(
     ) {
         StripChip(icon = Lucide.Cpu, label = modelLabel)
         StripSep()
-        StripChip(icon = Lucide.Layers, label = stringResource(R.string.viewer_meta_lora_count, meta?.loras?.size ?: 0))
+        StripChip(icon = Lucide.Layers, label = stringResource(R.string.viewer_meta_lora_count, loraCount))
         StripSep()
         Text(
             promptSummary,
@@ -457,10 +701,14 @@ private fun StripChip(icon: ImageVector, label: String) {
     }
 }
 
-/** 完整参数面板：提示词 / 负向 / 基座 / LoRA / 采样参数。 */
+/** 完整参数面板：Apple 原版；Claude / Fuji 走 [BrandMetaSheet]。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MetaSheet(meta: GenerationMeta?, asset: RemoteAsset, onDismiss: () -> Unit) {
+    if (isBrandKit()) {
+        BrandMetaSheet(meta = meta, asset = asset, onDismiss = onDismiss)
+        return
+    }
     val ctx = LocalContext.current
     val toaster = LocalToaster.current
     val glass = LocalGlassChrome.current
@@ -583,6 +831,347 @@ private fun MetaSheet(meta: GenerationMeta?, asset: RemoteAsset, onDismiss: () -
     } else {
         ModalBottomSheet(onDismissRequest = onDismiss) { content() }
     }
+}
+
+/**
+ * Claude / Fuji 的参数弹层：
+ * - Claude：宋体提示词正文 + 衬线强度 + 账本式采样参数（细线分隔的键值行）。
+ * - Fuji：哑黑顶盖「SPEC SHEET」+ 等宽读数行（左刻字标签 / 右等宽值）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrandMetaSheet(meta: GenerationMeta?, asset: RemoteAsset, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val toaster = LocalToaster.current
+    val claude = isClaude()
+    val copy: (String) -> Unit = { text ->
+        copyToClipboard(ctx, text)
+        notify(toaster, ctx, ctx.str(R.string.viewer_meta_copied))
+    }
+    GlassBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 22.dp),
+        ) {
+            if (!claude) {
+                // Fuji：哑黑顶盖 + 滚花 + 刻字标题
+                Column(Modifier.fillMaxWidth().background(kitBody())) {
+                    KitKnurl()
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "SPEC SHEET",
+                            color = FujiEngraving,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.16.em,
+                            fontFamily = FontFamily.SansSerif,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            asset.displayName,
+                            color = FujiSilver,
+                            fontSize = 9.sp,
+                            fontFamily = kitNumeric(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Column(Modifier.padding(horizontal = if (claude) 20.dp else 18.dp)) {
+                if (claude) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.viewer_meta_params),
+                        color = kitInk(),
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = kitSerif(),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        asset.displayName,
+                        color = kitInk3(),
+                        fontSize = 10.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                when {
+                    meta == null -> {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.viewer_meta_loading),
+                            color = kitInk3(),
+                            fontSize = 12.sp,
+                        )
+                    }
+                    meta.isEmpty -> {
+                        Spacer(Modifier.height(16.dp))
+                        Text(
+                            stringResource(R.string.viewer_meta_empty),
+                            color = kitInk3(),
+                            fontSize = 12.sp,
+                        )
+                    }
+                    else -> {
+                        val p = meta.params
+                        val seedText = p?.seed?.toString()
+                        val sizeText = if (p?.width != null && p.height != null) "${p.width} × ${p.height}" else null
+                        val cfgText = p?.cfg?.let { String.format(java.util.Locale.US, "%.1f", it) }
+
+                        if (claude) {
+                            // —— Claude：宋体提示词 + 账本参数 ——
+                            meta.prompt?.takeIf { it.isNotBlank() }?.let { text ->
+                                KitSectionLabel(stringResource(R.string.viewer_meta_prompt))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                    Text(
+                                        text,
+                                        color = kitInk(),
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 24.sp,
+                                        fontFamily = kitSerif(),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(kitSunk())
+                                            .clickable { copy(text) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Lucide.Copy,
+                                            contentDescription = stringResource(R.string.viewer_meta_copy),
+                                            tint = kitInk(),
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            meta.negative?.takeIf { it.isNotBlank() }?.let { text ->
+                                KitSectionLabel(stringResource(R.string.viewer_meta_negative))
+                                Text(
+                                    text,
+                                    color = kitInk2(),
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 21.sp,
+                                    fontFamily = kitSerif(),
+                                )
+                            }
+                            if (meta.checkpoints.isNotEmpty()) {
+                                KitSectionLabel(stringResource(R.string.viewer_meta_checkpoint))
+                                meta.checkpoints.forEach { c ->
+                                    Text(
+                                        c.name,
+                                        color = kitInk(),
+                                        fontSize = 13.sp,
+                                        fontFamily = kitSerif(),
+                                    )
+                                }
+                            }
+                            if (meta.loras.isNotEmpty()) {
+                                KitSectionLabel(stringResource(R.string.viewer_meta_loras))
+                                meta.loras.forEach { l ->
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            l.displayName,
+                                            color = kitInk(),
+                                            fontSize = 12.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        l.weight?.let {
+                                            Text(
+                                                String.format(java.util.Locale.US, "%.2f", it),
+                                                color = kitInk2(),
+                                                fontSize = 14.sp,
+                                                fontFamily = kitSerif(),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            val ledger = buildList {
+                                p?.steps?.let { add(stringResource(R.string.viewer_meta_steps) to "$it") }
+                                cfgText?.let { add("CFG" to it) }
+                                p?.sampler?.let { add("采样器" to it) }
+                                p?.scheduler?.let { add("调度器" to it) }
+                                sizeText?.let { add("尺寸" to it) }
+                                seedText?.let { add(stringResource(R.string.viewer_meta_seed) to it) }
+                            }
+                            if (ledger.isNotEmpty()) {
+                                KitSectionLabel(stringResource(R.string.viewer_meta_params))
+                                KitCard(padding = 0.dp) {
+                                    ledger.forEachIndexed { i, (k, v) ->
+                                        if (i > 0) {
+                                            HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp), thickness = 1.dp, color = kitHairline())
+                                        }
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(k, color = kitInk3(), fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                                            Text(
+                                                v,
+                                                color = kitInk(),
+                                                fontSize = 14.sp,
+                                                fontFamily = kitSerif(),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // —— Fuji：刻字标签 + 等宽读数 ——
+                            meta.prompt?.takeIf { it.isNotBlank() }?.let { text ->
+                                Spacer(Modifier.height(14.dp))
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "PROMPT",
+                                        color = kitInk3(),
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = 0.14.em,
+                                        fontFamily = FontFamily.SansSerif,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .border(1.dp, kitHairline(), RoundedCornerShape(3.dp))
+                                            .clickable { copy(text) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Lucide.Copy,
+                                            contentDescription = stringResource(R.string.viewer_meta_copy),
+                                            tint = kitInk(),
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(text, color = kitInk(), fontSize = 12.5.sp, lineHeight = 20.sp)
+                                Spacer(Modifier.height(4.dp))
+                                HorizontalDivider(thickness = 1.dp, color = kitHairline())
+                            }
+                            meta.negative?.takeIf { it.isNotBlank() }?.let { text ->
+                                Spacer(Modifier.height(12.dp))
+                                SpecLabel("NEGATIVE")
+                                Spacer(Modifier.height(5.dp))
+                                Text(text, color = kitInk2(), fontSize = 12.sp, lineHeight = 19.sp)
+                                Spacer(Modifier.height(4.dp))
+                                HorizontalDivider(thickness = 1.dp, color = kitHairline())
+                            }
+                            if (meta.checkpoints.isNotEmpty()) {
+                                meta.checkpoints.forEachIndexed { i, c ->
+                                    if (i == 0) Spacer(Modifier.height(12.dp))
+                                    SpecLine("BASE MODEL", c.name)
+                                }
+                            }
+                            if (meta.loras.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SpecLabel("LORA STACK")
+                                meta.loras.forEach { l ->
+                                    val w = l.weight?.let { String.format(java.util.Locale.US, "%.2f", it) }
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            l.displayName,
+                                            color = kitInk(),
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (w != null) {
+                                            Text(w, color = kitInk2(), fontSize = 11.5.sp, fontFamily = kitNumeric())
+                                        }
+                                    }
+                                    HorizontalDivider(thickness = 1.dp, color = kitHairline())
+                                }
+                            }
+                            val specs = buildList {
+                                p?.steps?.let { add("STEPS" to "$it") }
+                                cfgText?.let { add("CFG" to it) }
+                                p?.sampler?.let { add("SAMPLER" to it) }
+                                p?.scheduler?.let { add("SCHEDULER" to it) }
+                                sizeText?.let { add("SIZE" to it.replace(" ", "")) }
+                                seedText?.let { add("SEED" to it) }
+                            }
+                            if (specs.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SpecLabel("PARAMETERS")
+                                Spacer(Modifier.height(4.dp))
+                                specs.forEach { (k, v) -> SpecLine(k, v) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpecLabel(text: String) {
+    Text(
+        text,
+        color = kitInk3(),
+        fontSize = 9.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.14.em,
+        fontFamily = FontFamily.SansSerif,
+    )
+}
+
+@Composable
+private fun SpecLine(label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = kitInk3(),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.14.em,
+            fontFamily = FontFamily.SansSerif,
+            modifier = Modifier.width(92.dp),
+        )
+        Text(
+            value,
+            color = kitInk(),
+            fontSize = 11.5.sp,
+            fontFamily = kitNumeric(),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    HorizontalDivider(thickness = 1.dp, color = kitHairline())
 }
 
 @Composable

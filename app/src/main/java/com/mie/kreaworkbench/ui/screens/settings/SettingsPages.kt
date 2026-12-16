@@ -5,8 +5,10 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,8 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -43,7 +48,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,6 +63,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -86,7 +97,11 @@ import com.mie.kreaworkbench.ui.components.LocalGlassChrome
 import com.mie.kreaworkbench.ui.components.LocalNetworkGuard
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.PrimaryButton
+import com.mie.kreaworkbench.ui.components.KitCard
+import com.mie.kreaworkbench.ui.components.KitKicker
+import com.mie.kreaworkbench.ui.components.KitSectionLabel
 import com.mie.kreaworkbench.ui.components.LargeBarScaffold
+import com.mie.kreaworkbench.ui.components.kitBoxRule
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.service.ForceClearOutcome
 import com.mie.kreaworkbench.ui.components.glassCheckboxColors
@@ -96,10 +111,31 @@ import com.mie.kreaworkbench.ui.components.glassTextFieldColors
 import com.mie.kreaworkbench.ui.components.rememberLocalNetworkGuard
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.theme.AppearanceRow
+import com.mie.kreaworkbench.ui.theme.ClaudeClay
+import com.mie.kreaworkbench.ui.theme.ClaudeHairline
+import com.mie.kreaworkbench.ui.theme.ClaudeInk
+import com.mie.kreaworkbench.ui.theme.FujiEngraving
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.FujiHairline
+import com.mie.kreaworkbench.ui.theme.FujiRed
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.ThemeKind
+import com.mie.kreaworkbench.ui.theme.StyleChoices
 import com.mie.kreaworkbench.ui.theme.appearanceRows
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitBody
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitNumeric
+import com.mie.kreaworkbench.ui.theme.kitSerif
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.theme.resolveThemeKind
 import com.mie.kreaworkbench.util.BatteryKeep
@@ -707,7 +743,24 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
     val context = LocalContext.current
     var pendingLang by remember { mutableStateOf<String?>(null) }
     val rows = appearanceRows(resolveThemeKind(s.uiStyle), Build.VERSION.SDK_INT)
+    val current = resolveThemeKind(s.uiStyle)
     SettingsPageScaffold(title = stringResource(R.string.group_look), onBack = onBack) { padding ->
+        if (isBrandKit()) {
+            val langTag = AppLocale.languageTagOrNull(context)
+                ?: AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            val selectedLang = when {
+                langTag.startsWith("zh") -> "zh"
+                langTag.startsWith("en") -> "en"
+                else -> "system"
+            }
+            BrandAppearance(
+                padding = padding,
+                current = current,
+                selectedLang = selectedLang,
+                onPickStyle = { vm.uiStyle(it) },
+                onPickLang = { pendingLang = it },
+            )
+        } else {
         Column(
             Modifier
                 .fillMaxSize()
@@ -725,14 +778,28 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                             headline = { Text(stringResource(R.string.settings_style)) },
                             supporting = {
                                 Row {
-                                    // r1.3.0：只剩 Apple 一种风格；经典主题已下线，点一下把旧存储值迁回 Apple
-                                    FilterChip(
-                                        selected = true,
-                                        onClick = { vm.uiStyle(ThemeKind.GLASS) },
-                                        label = { Text(stringResource(R.string.style_glass)) },
-                                        modifier = Modifier.padding(end = 8.dp, top = 4.dp),
-                                        colors = glassChipColors(),
-                                    )
+                                    // r1.3.x：三种正式风格（Apple / Claude / Fujifilm）并列可选
+                                    StyleChoices.forEachIndexed { i, kind ->
+                                        FilterChip(
+                                            selected = current == kind,
+                                            onClick = { vm.uiStyle(kind) },
+                                            label = {
+                                                Text(
+                                                    stringResource(
+                                                        when (kind) {
+                                                            ThemeKind.CLAUDE -> R.string.style_claude
+                                                            ThemeKind.FUJIFILM -> R.string.style_fujifilm
+                                                            else -> R.string.style_glass
+                                                        },
+                                                    ),
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .padding(end = 8.dp, top = 4.dp)
+                                                .then(if (i == 0) Modifier else Modifier),
+                                            colors = glassChipColors(),
+                                        )
+                                    }
                                 }
                             },
                         )
@@ -770,6 +837,7 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                 }
             }
             Spacer(Modifier.height(24.dp + LocalExtraBottom.current))
+        }
         }
     }
     val chosen = pendingLang
@@ -1069,5 +1137,320 @@ private fun HistoryMenuButton(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun styleLabel(kind: ThemeKind): String = stringResource(
+    when (kind) {
+        ThemeKind.CLAUDE -> R.string.style_claude
+        ThemeKind.FUJIFILM -> R.string.style_fujifilm
+        else -> R.string.style_glass
+    },
+)
+
+@Composable
+private fun styleDesc(kind: ThemeKind): String = stringResource(
+    when (kind) {
+        ThemeKind.CLAUDE -> R.string.style_desc_claude
+        ThemeKind.FUJIFILM -> R.string.style_desc_fujifilm
+        else -> R.string.style_desc_glass
+    },
+)
+
+/**
+ * 外观与语言（r1.3.2 品牌主题版）：
+ * - Claude：纯文字分段（Apple / Claude / Fujifilm）+ 样张卡（宋体当前风格名 + clay 圆点 + 说明）+ 语言分段。
+ * - Fuji：胶片模拟刻度转盘（三档 + 红 ▼ 指当前）+ 绿色盒面当前风格 + 色值规格表 + 语言机械键。
+ */
+@Composable
+private fun BrandAppearance(
+    padding: PaddingValues,
+    current: ThemeKind,
+    selectedLang: String,
+    onPickStyle: (ThemeKind) -> Unit,
+    onPickLang: (String) -> Unit,
+) {
+    val claude = isClaude()
+    val desc = styleDesc(current)
+    val langs = listOf(
+        "system" to stringResource(R.string.follow_system),
+        "zh" to "中文",
+        "en" to "English",
+    )
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(padding)
+            .padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(6.dp))
+        KitKicker(stringResource(if (claude) R.string.appearance_kick_claude else R.string.appearance_kick_fuji))
+        Spacer(Modifier.height(12.dp))
+        if (claude) {
+            // —— Claude：纯文字分段 ——
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(kitSunk())
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                StyleChoices.forEach { kind ->
+                    val on = kind == current
+                    val seg = RoundedCornerShape(11.dp)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(seg)
+                            .background(if (on) kitCard() else Color.Transparent)
+                            .then(if (on) Modifier.border(1.dp, kitHairline(), seg) else Modifier)
+                            .clickable { onPickStyle(kind) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            styleLabel(kind),
+                            color = if (on) kitInk() else kitInk2(),
+                            fontSize = 13.sp,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            KitCard(padding = 16.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.appearance_current_style),
+                            color = kitInk3(),
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.1.em,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            styleLabel(current),
+                            color = kitInk(),
+                            fontSize = 26.sp,
+                            fontFamily = kitSerif(),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(ClaudeClay))
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(ClaudeInk))
+                        Box(Modifier.size(24.dp).clip(CircleShape).border(1.dp, ClaudeHairline, CircleShape))
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    desc,
+                    color = kitInk2(),
+                    fontSize = 13.5.sp,
+                    lineHeight = 24.sp,
+                    fontFamily = kitSerif(),
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            KitSectionLabel(stringResource(R.string.settings_language))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(kitSunk())
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                langs.forEach { (id, label) ->
+                    val on = id == selectedLang
+                    val seg = RoundedCornerShape(11.dp)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clip(seg)
+                            .background(if (on) kitCard() else Color.Transparent)
+                            .then(if (on) Modifier.border(1.dp, kitHairline(), seg) else Modifier)
+                            .clickable { if (!on) onPickLang(id) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (on) kitInk() else kitInk2(),
+                            fontSize = 13.sp,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        } else {
+            // —— Fuji：胶片模拟刻度转盘 ——
+            val selectedIdx = StyleChoices.indexOf(current).coerceAtLeast(0)
+            Row(Modifier.fillMaxWidth()) {
+                StyleChoices.forEachIndexed { i, kind ->
+                    val on = i == selectedIdx
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Text(
+                            styleLabel(kind).uppercase(),
+                            color = if (on) kitInk() else kitInk3(),
+                            fontSize = if (on) 10.5.sp else 9.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                            letterSpacing = 0.12.em,
+                            fontFamily = FontFamily.SansSerif,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .drawBehind {
+                        val y = size.height * 0.30f
+                        // 刻尺：整条细刻度
+                        val step = 6.dp.toPx()
+                        var x = 0f
+                        while (x <= size.width) {
+                            drawLine(FujiHairline, Offset(x, y), Offset(x, y + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
+                            x += step
+                        }
+                        // 三档长刻度
+                        for (i in 0 until 3) {
+                            val lx = size.width * (0.1667f + i * 0.3333f)
+                            drawLine(ClaudeInk, Offset(lx, y), Offset(lx, size.height - 4.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+                        }
+                        // 红色 ▼（红只此一处）
+                        val tx = size.width * (0.1667f + selectedIdx * 0.3333f)
+                        val tri = Path().apply {
+                            moveTo(tx - 4.dp.toPx(), size.height - 6.dp.toPx())
+                            lineTo(tx + 4.dp.toPx(), size.height - 6.dp.toPx())
+                            lineTo(tx, size.height)
+                            close()
+                        }
+                        drawPath(tri, FujiRed)
+                    },
+            )
+            Spacer(Modifier.height(12.dp))
+            // 绿色盒面当前风格
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(kitAccent())
+                    .kitBoxRule(inset = 10.dp, bottom = 6.dp)
+                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "CURRENT STYLE",
+                            color = Color.White.copy(alpha = 0.88f),
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.16.em,
+                            fontFamily = FontFamily.SansSerif,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            styleLabel(current),
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            desc,
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontSize = 11.sp,
+                            lineHeight = 17.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            String.format("%02d", selectedIdx + 1),
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.SansSerif,
+                        )
+                        Text(
+                            "/ 03",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 9.sp,
+                            fontFamily = FontFamily.SansSerif,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            // 色值规格表
+            val tokens = when (current) {
+                ThemeKind.FUJIFILM -> listOf("PAPER" to "#F4F2EC", "BODY" to "#161616", "GREEN" to "#00995A")
+                ThemeKind.CLAUDE -> listOf("PAPER" to "#FAF9F5", "BODY" to "#141413", "CLAY" to "#D97757")
+                else -> listOf("PAPER" to "#F3F4F6", "BODY" to "#111114", "JADE" to "#1A9E6F")
+            }
+            tokens.forEach { (k, v) ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        k,
+                        color = kitInk3(),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.14.em,
+                        fontFamily = FontFamily.SansSerif,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        v,
+                        color = kitInk(),
+                        fontSize = 11.5.sp,
+                        fontFamily = kitNumeric(),
+                    )
+                }
+                androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = FujiHairline)
+            }
+            Spacer(Modifier.height(18.dp))
+            KitSectionLabel(stringResource(R.string.settings_language))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                langs.forEach { (id, label) ->
+                    val on = id == selectedLang
+                    val key = RoundedCornerShape(3.dp)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .clip(key)
+                            .background(if (on) kitBody() else Color.Transparent)
+                            .border(1.dp, if (on) kitBody() else kitHairline(), key)
+                            .clickable { if (!on) onPickLang(id) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (on) FujiEngraving else kitInk(),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(28.dp))
     }
 }

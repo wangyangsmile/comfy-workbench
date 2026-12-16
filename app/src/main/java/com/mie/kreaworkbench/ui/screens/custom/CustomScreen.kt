@@ -62,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -92,6 +94,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -110,6 +113,7 @@ import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.isTextToImageWorkflow
@@ -117,8 +121,14 @@ import com.mie.kreaworkbench.service.line
 import com.mie.kreaworkbench.service.ForceClearOutcome
 import com.mie.kreaworkbench.service.queuedLooksStuck
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.mie.kreaworkbench.data.db.ImageRow
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
+import com.mie.kreaworkbench.ui.components.KitIconKey
+import com.mie.kreaworkbench.ui.components.KitKnurl
+import com.mie.kreaworkbench.ui.components.KitStamp
+import com.mie.kreaworkbench.ui.components.kitAfFrame
+import com.mie.kreaworkbench.ui.components.kitBoxRule
 import com.mie.kreaworkbench.ui.components.ImmersiveIcon
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
@@ -149,9 +159,29 @@ import com.mie.kreaworkbench.ui.screens.gen.BatchPicker
 import com.mie.kreaworkbench.ui.screens.gen.GenerateCapsule
 import com.mie.kreaworkbench.ui.screens.gen.capsuleHint
 import com.mie.kreaworkbench.ui.screens.gen.capsuleStatus
+import com.mie.kreaworkbench.ui.theme.FujiEngraving
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.FujiRed
+import com.mie.kreaworkbench.ui.theme.FujiSilver
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.PhotoBackdrop
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitBody
+import com.mie.kreaworkbench.ui.theme.kitBodyOn
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitCardShape
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitNumeric
+import com.mie.kreaworkbench.ui.theme.kitPaper
+import com.mie.kreaworkbench.ui.theme.kitSerif
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import com.mie.kreaworkbench.ui.theme.PhotoOnBackdrop
 import com.mie.kreaworkbench.ui.theme.SystemBarAppearance
 import org.json.JSONObject
@@ -348,6 +378,76 @@ fun CustomScreen(
         // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
         // 删掉基座模型快捷胶囊；与导航条间距统一 10dp、左右外边距统一 13dp，省出的高度留给预览图。
         ChromeFade(visible = chromeVisible) {
+        // r1.3.2：Claude / Fuji 的生成底栏是「输入卡 + 主操作」一体式，不走 Apple 的三件套。
+        val brandKit = isBrandKit()
+        if (brandKit) {
+            val generatingNow = progressJob != null
+            val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
+            val genStatusText = progressJob?.let { capsuleStatus(it, queuedExtra, uiCtx) }.orEmpty()
+            val genHintText = progressJob?.let { job ->
+                if (queuedLooksStuck(job.phase, job.phaseSince, nowMs) || job.stalledSince > 0L) {
+                    uiCtx.getString(R.string.queue_stuck_hint)
+                } else {
+                    capsuleHint(job, uiCtx)
+                }
+            }.orEmpty()
+            val genTap: () -> Unit = {
+                val job = progressJob
+                when {
+                    job?.phase == "paused" -> vm.resume(job.clientJobId)
+                    job?.phase == "downloading" && job.downloadFailed -> vm.retryDownload(job.clientJobId)
+                    job?.phase == "queued" -> cancelAsk = true
+                    generatingNow -> cancelAsk = true
+                    canEnqueueNow -> {
+                        val app = vm.getApplication<android.app.Application>()
+                        val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
+                            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
+                    }
+                }
+            }
+            var brandError by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 13.dp)
+                    .padding(bottom = (LocalExtraBottom.current - 14.dp).coerceAtLeast(0.dp)),
+            ) {
+                BrandBottomBar(
+                    claude = isClaude(),
+                    promptValue = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else "",
+                    onPromptChange = { v ->
+                        if (mainSpecKey != null && mainPromptSpec != null) {
+                            vm.setText(mainSpecKey, v, Specs.maxChars(mainPromptSpec))
+                            vm.persist()
+                        }
+                    },
+                    placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
+                        .ifBlank { uiCtx.getString(R.string.prompt_placeholder) },
+                    onExpand = { if (mainSpecKey != null) promptExpanded = true },
+                    onPaste = clearAndPaste,
+                    onGear = { paramsOpen = true },
+                    otherPrompts = otherPrompts.size,
+                    onOtherPrompts = { promptOpen = true },
+                    errorLine = failedJob?.line(uiCtx),
+                    errorMessage = vm.message,
+                    onErrorClick = {
+                        failedJob?.let { j -> brandError = Triple(j.error, j.errorDetail, j.rawError) }
+                    },
+                    generating = generatingNow,
+                    submitting = vm.submitting,
+                    status = genStatusText,
+                    hint = genHintText,
+                    fraction = progressBar?.bar ?: -1f,
+                    enabled = !vm.loading && (generatingNow || canEnqueueNow),
+                    onGenerate = genTap,
+                )
+            }
+            brandError?.let { (err, det, raw) ->
+                ErrorDetailDialog(error = err, detail = det, raw = raw, onDismiss = { brandError = null })
+            }
+        } else {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -527,6 +627,7 @@ fun CustomScreen(
                     ImmersiveIcon(Lucide.Settings, stringResource(R.string.more_settings), size = 20.dp)
                 }
             }
+        }
         }
         }
     }
@@ -748,9 +849,10 @@ fun CustomScreen(
                     Text(
                         stringResource(R.string.prompt_edit_title),
                         color = ImmersiveInk,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.2).sp,
+                        fontSize = if (isClaude()) 21.sp else 19.sp,
+                        fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
+                        fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
+                        letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
                         modifier = Modifier.weight(1f),
                     )
                     SheetCloseButton { closeEditor() }
@@ -811,9 +913,10 @@ fun CustomScreen(
                         Text(
                             stringResource(R.string.more_settings),
                             color = ImmersiveInk,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.2).sp,
+                            fontSize = if (isClaude()) 21.sp else 19.sp,
+                            fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
+                            fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
+                            letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
                             modifier = Modifier.weight(1f),
                         )
                         SheetCloseButton { paramsOpen = false }
@@ -1107,6 +1210,7 @@ private fun GenStage(
     val slots = refSlots(vm, images, videos)
     val pages = remember(media) { media.take(12) }
     val pager = rememberPagerState(pageCount = { pages.size })
+    val scope = rememberCoroutineScope()
     val latest = media.firstOrNull()
     // 新成品到达（最新的 id 变化）时回到第一页
     LaunchedEffect(pages.firstOrNull()?.id) {
@@ -1118,7 +1222,30 @@ private fun GenStage(
             .statusBarsPadding()
             .padding(horizontal = 13.dp),
     ) {
-        // 页头：「生成」大标题；右上角 40dp 刷新玻璃圆钮
+        // 页头：Apple 大标题 + 玻璃刷新钮；Claude 宋体标题 + 小圆钮；Fuji 刻字标题 + 绿色盒面张数戳
+        if (isBrandKit()) {
+            val headCount = if (media.isEmpty()) vm.totalCount() else media.size.coerceAtMost(99)
+            com.mie.kreaworkbench.ui.components.KitPageHeader(
+                title = stringResource(R.string.tab_generate),
+                kicker = if (isClaude()) "GENERATE · COMFYUI" else "GEN · COMFYUI",
+                modifier = Modifier,
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (isFuji()) {
+                            KitStamp(count = headCount.toString().padStart(2, '0'), unit = "EXP")
+                        }
+                        KitIconKey(
+                            icon = Lucide.RefreshCw,
+                            desc = stringResource(R.string.action_refresh),
+                            onClick = { if (!vm.refreshing) onRefresh() },
+                            enabled = !vm.refreshing,
+                            size = 34.dp,
+                            iconSize = 15.dp,
+                        )
+                    }
+                },
+            )
+        } else {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1157,9 +1284,10 @@ private fun GenStage(
                 }
             }
         }
+        }
         // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
-        GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = 11.dp) {
-            val artShape = RoundedCornerShape(12.dp)
+        GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = if (isClaude()) 9.dp else 11.dp) {
+            val artShape = RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 10.dp else 12.dp)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -1255,6 +1383,64 @@ private fun GenStage(
                         modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
                     )
                 }
+                // Fuji：预览四角绿色对焦框（压在最上层）
+                if (isFuji()) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .kitAfFrame(color = FujiGreen, length = 16.dp, stroke = 1.5.dp, inset = 6.dp),
+                    )
+                }
+            }
+            // Fuji：接触印样条——最近帧缩略图，当前页墨框
+            if (isFuji() && pages.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    pages.take(8).forEachIndexed { i, asset ->
+                        val selected = pager.currentPage == i
+                        val frameShape = RoundedCornerShape(2.dp)
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(frameShape)
+                                .border(
+                                    if (selected) 1.5.dp else 1.dp,
+                                    if (selected) kitInk() else kitHairline(),
+                                    frameShape,
+                                )
+                                .clickable {
+                                    if (!selected) {
+                                        scope.launch { pager.animateScrollToPage(i) }
+                                    }
+                                },
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(File(asset.localPath))
+                                    .size(120)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "${pages.size} FRAMES",
+                        color = kitInk3(),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.12.em,
+                        fontFamily = FontFamily.SansSerif,
+                        maxLines = 1,
+                    )
+                }
             }
             if (latest != null) {
                 val time = remember(latest.id, latest.createdAt) {
@@ -1275,18 +1461,20 @@ private fun GenStage(
                 ) {
                     Text(
                         left,
-                        color = ImmersiveInkMuted,
-                        fontSize = 10.sp,
+                        color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted,
+                        fontSize = if (isClaude()) 12.sp else 10.sp,
                         fontWeight = FontWeight.Medium,
+                        fontFamily = if (isClaude()) kitSerif() else if (isFuji()) kitNumeric() else FontFamily.Default,
                         maxLines = 1,
                         modifier = Modifier.weight(1f),
                     )
                     if (latest.seed > 0L) {
                         Text(
                             "seed ${latest.seed}",
-                            color = ImmersiveInkMuted,
-                            fontSize = 10.sp,
+                            color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted,
+                            fontSize = if (isClaude()) 12.sp else 10.sp,
                             fontWeight = FontWeight.Medium,
+                            fontFamily = if (isClaude()) kitSerif() else if (isFuji()) kitNumeric() else FontFamily.Default,
                             maxLines = 1,
                         )
                     }
@@ -1685,6 +1873,10 @@ private fun SheetCloseButton(onClick: () -> Unit) {
 /** 弹层分组标签（r1.3.0）：仅小号 titanium 文字，不再带黑底白字序号。 */
 @Composable
 private fun SheetGroupLabel(text: String) {
+    if (isBrandKit()) {
+        com.mie.kreaworkbench.ui.components.KitSectionLabel(text)
+        return
+    }
     Text(
         text,
         color = ImmersiveInkMuted,
@@ -1692,4 +1884,351 @@ private fun SheetGroupLabel(text: String) {
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
     )
+}
+
+
+/** 生成页底栏（r1.3.2）：Claude 白卡 composer（宋体状态行 + 墨黑发送胶囊）；Fuji 哑黑机身条（滚花 + 绿盒面生成键）。 */
+@Composable
+private fun BrandBottomBar(
+    claude: Boolean,
+    promptValue: String,
+    onPromptChange: (String) -> Unit,
+    placeholder: String,
+    onExpand: () -> Unit,
+    onPaste: () -> Unit,
+    onGear: () -> Unit,
+    otherPrompts: Int,
+    onOtherPrompts: () -> Unit,
+    errorLine: String?,
+    errorMessage: String,
+    onErrorClick: () -> Unit,
+    generating: Boolean,
+    submitting: Boolean,
+    status: String,
+    hint: String,
+    fraction: Float,
+    enabled: Boolean,
+    onGenerate: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (errorLine != null) {
+            val errShape = RoundedCornerShape(if (claude) 14.dp else 3.dp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(errShape)
+                    .background(if (claude) kitCard() else Color(0xFF2A1517))
+                    .border(1.dp, if (claude) kitHairline() else Color(0x55E5002D), errShape)
+                    .clickable(onClick = onErrorClick)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Lucide.CircleAlert,
+                    contentDescription = null,
+                    tint = if (claude) kitInk() else FujiRed,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    errorLine,
+                    color = if (claude) kitInk() else Color(0xFFFFB3BC),
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.err_detail_open),
+                    color = if (claude) kitInk2() else FujiRed,
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (errorMessage.isNotBlank()) {
+            Text(
+                errorMessage,
+                color = if (claude) kitInk2() else FujiRed,
+                fontSize = 11.5.sp,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            )
+        }
+        if (claude) {
+            if (generating && (status.isNotBlank() || hint.isNotBlank())) {
+                Column(Modifier.padding(start = 8.dp, bottom = 6.dp)) {
+                    if (status.isNotBlank()) {
+                        Text(
+                            status,
+                            color = kitInk2(),
+                            fontSize = 12.5.sp,
+                            fontFamily = kitSerif(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (hint.isNotBlank()) {
+                        Text(
+                            hint,
+                            color = kitInk3(),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (otherPrompts > 0) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                    Text(
+                        stringResource(R.string.other_prompts, otherPrompts),
+                        color = kitInk3(),
+                        fontSize = 11.sp,
+                        modifier = Modifier.clickable(onClick = onOtherPrompts),
+                    )
+                }
+            }
+            val shape = RoundedCornerShape(24.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(kitCard())
+                    .border(1.dp, kitHairline(), shape)
+                    .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+            ) {
+                BasicTextField(
+                    value = promptValue,
+                    onValueChange = onPromptChange,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 20.dp, max = 84.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = kitInk(),
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.sp,
+                    ),
+                    cursorBrush = SolidColor(kitInk()),
+                    decorationBox = { inner ->
+                        Box {
+                            if (promptValue.isEmpty()) {
+                                Text(
+                                    placeholder,
+                                    color = kitInk3(),
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 20.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                )
+                if (generating && fraction >= 0f) {
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(kitSunk()),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                .background(kitInk()),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    ClaudeMiniKey(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
+                    ClaudeMiniKey(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
+                    ClaudeMiniKey(Lucide.Settings, stringResource(R.string.more_settings), onGear)
+                    Spacer(Modifier.weight(1f))
+                    val sendShape = RoundedCornerShape(19.dp)
+                    Row(
+                        Modifier
+                            .height(36.dp)
+                            .clip(sendShape)
+                            .background(kitBody().copy(alpha = if (enabled) 1f else 0.32f))
+                            .clickable(enabled = enabled, onClick = onGenerate)
+                            .padding(horizontal = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (generating) {
+                            Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(kitBodyOn()))
+                        } else {
+                            Icon(Lucide.Sparkles, contentDescription = null, tint = kitBodyOn(), modifier = Modifier.size(13.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            when {
+                                generating -> stringResource(R.string.action_cancel)
+                                submitting -> stringResource(R.string.state_submitting)
+                                else -> stringResource(R.string.action_generate)
+                            },
+                            color = kitBodyOn(),
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        } else {
+            // —— Fuji ——
+            if (generating && (status.isNotBlank() || hint.isNotBlank())) {
+                Row(
+                    Modifier.padding(start = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "● LIVE",
+                        color = kitAccent(),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.14.em,
+                        fontFamily = FontFamily.SansSerif,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        status.ifBlank { hint },
+                        color = kitInk3(),
+                        fontSize = 10.sp,
+                        fontFamily = kitNumeric(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (otherPrompts > 0) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                    Text(
+                        stringResource(R.string.other_prompts, otherPrompts),
+                        color = kitInk3(),
+                        fontSize = 10.5.sp,
+                        modifier = Modifier.clickable(onClick = onOtherPrompts),
+                    )
+                }
+            }
+            val shape = RoundedCornerShape(14.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(kitBody()),
+            ) {
+                KitKnurl()
+                Column(Modifier.padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 9.dp)) {
+                    BasicTextField(
+                        value = promptValue,
+                        onValueChange = onPromptChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = FujiEngraving,
+                            fontSize = 12.5.sp,
+                            lineHeight = 18.sp,
+                        ),
+                        cursorBrush = SolidColor(FujiEngraving),
+                        singleLine = true,
+                        decorationBox = { inner ->
+                            Box {
+                                if (promptValue.isEmpty()) {
+                                    Text(
+                                        placeholder,
+                                        color = FujiSilver,
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                    if (generating && fraction >= 0f) {
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.fillMaxWidth().height(2.dp).background(Color(0xFF2E2E2C))) {
+                            Box(
+                                Modifier
+                                    .fillMaxHeight()
+                                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                    .background(FujiGreen),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FujiSquareKey(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
+                        FujiSquareKey(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
+                        FujiSquareKey(Lucide.Settings, stringResource(R.string.more_settings), onGear)
+                        Spacer(Modifier.weight(1f))
+                        val boxShape = RoundedCornerShape(3.dp)
+                        Box(
+                            Modifier
+                                .height(34.dp)
+                                .clip(boxShape)
+                                .background(if (enabled) FujiGreen else Color(0xFF2D5B46))
+                                .kitBoxRule(inset = 8.dp, bottom = 4.dp)
+                                .clickable(enabled = enabled, onClick = onGenerate)
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                when {
+                                    generating -> stringResource(R.string.action_cancel)
+                                    submitting -> stringResource(R.string.state_submitting)
+                                    else -> stringResource(R.string.action_generate)
+                                },
+                                color = Color.White,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.03.em,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClaudeMiniKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(50))
+            .background(kitSunk())
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = desc, tint = kitInk2(), modifier = Modifier.size(14.dp))
+    }
+}
+
+@Composable
+private fun FujiSquareKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(3.dp)
+    Box(
+        Modifier
+            .size(32.dp)
+            .clip(shape)
+            .background(Color(0xFF232323))
+            .border(1.dp, Color(0x47BDBDB6), shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = desc, tint = FujiEngraving, modifier = Modifier.size(14.dp))
+    }
 }

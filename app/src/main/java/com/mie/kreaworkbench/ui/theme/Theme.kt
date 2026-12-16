@@ -62,9 +62,13 @@ val LocalIsDark = staticCompositionLocalOf { false }
 /** r46 界面风格。默认 GLASS：没有 provider 的地方（预览、测试、漏包的子树）自动是毛玻璃。 */
 val LocalThemeKind = staticCompositionLocalOf { ThemeKind.GLASS }
 
+/**
+ * 「非玻璃素皮」判定：任何非 Apple（CLAUDE / FUJIFILM / 旧 CLASSIC 兼容）风格都走实底分支。
+ * 命名保留 isClassic 以免 58 处调用点改动；语义已升级为「本风格不吃玻璃管线」。
+ */
 @Composable
 @ReadOnlyComposable
-fun isClassic(): Boolean = LocalThemeKind.current == ThemeKind.CLASSIC
+fun isClassic(): Boolean = LocalThemeKind.current != ThemeKind.GLASS
 
 val KreaShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -155,8 +159,171 @@ private val DarkColors = darkColorScheme(
     surfaceTint = Color(0xFFECEDEF),
 )
 
+// ---- CLAUDE（Claude 设计语言启发）：暖象牙纸面 + ink 字 + 陶土强调 ----
+// 只借鉴色彩/排版语言；陶土仅强调（选中/强调），主 CTA 仍是墨黑实心，蓝一律不用。
+private val ClaudeLightColors = lightColorScheme(
+    primary = ClaudeInk,
+    onPrimary = ClaudeCanvas,
+    primaryContainer = Color(0xFFF5E9DF),
+    onPrimaryContainer = ClaudeInk,
+    secondary = ClaudeSecondary,
+    onSecondary = ClaudeCanvas,
+    secondaryContainer = ClaudeSunk,
+    onSecondaryContainer = ClaudeInk,
+    tertiary = ClaudeClay,
+    onTertiary = ClaudeCanvas,
+    tertiaryContainer = Color(0xFFEDD4C7),
+    onTertiaryContainer = ClaudeInk,
+    background = ClaudeCanvas,
+    onBackground = ClaudeInk,
+    surface = ClaudeSurface,
+    onSurface = ClaudeInk,
+    surfaceVariant = ClaudeSunk,
+    onSurfaceVariant = ClaudeSecondary,
+    surfaceDim = ClaudeSunk,
+    surfaceBright = ClaudeSurface,
+    surfaceContainerLowest = ClaudeSurface,
+    surfaceContainerLow = ClaudeSurface,
+    surfaceContainer = ClaudeCanvas,
+    surfaceContainerHigh = ClaudeSunk,
+    surfaceContainerHighest = Color(0xFFE8E5DA),
+    outline = ClaudeHairline,
+    outlineVariant = ClaudeHairline,
+    inverseSurface = ClaudeInk,
+    inverseOnSurface = ClaudeCanvas,
+    inversePrimary = ClaudeClay,
+    scrim = Color(0x99141413),
+    error = ClaudeClay,
+    onError = ClaudeCanvas,
+    errorContainer = Color(0xFFEDD4C7),
+    onErrorContainer = Color(0xFF5A2A18),
+    surfaceTint = ClaudeInk,
+)
+
+// Claude 深色：暖黑纸面（非纯黑），ink 反白，陶土提亮保持对比。
+private val ClaudeDarkColors = darkColorScheme(
+    primary = Color(0xFFF5F0E8),
+    onPrimary = ClaudeInk,
+    primaryContainer = Color(0xFF2E2C28),
+    onPrimaryContainer = Color(0xFFF5F0E8),
+    secondary = Color(0xFFC9C5BD),
+    onSecondary = ClaudeInk,
+    secondaryContainer = Color(0xFF33312C),
+    onSecondaryContainer = Color(0xFFF5F0E8),
+    tertiary = ClaudeClayLight,
+    onTertiary = ClaudeInk,
+    tertiaryContainer = Color(0xFF4A2E22),
+    onTertiaryContainer = Color(0xFFF5F0E8),
+    background = ClaudeCanvasDark,
+    onBackground = Color(0xFFF5F0E8),
+    surface = Color(0xFF22201C),
+    onSurface = Color(0xFFF5F0E8),
+    surfaceVariant = Color(0xFF2C2A26),
+    onSurfaceVariant = Color(0xFFB4B0A8),
+    surfaceDim = Color(0xFF191816),
+    surfaceBright = Color(0xFF2E2C28),
+    surfaceContainerLowest = Color(0xFF191816),
+    surfaceContainerLow = Color(0xFF1E1D1A),
+    surfaceContainer = Color(0xFF22201C),
+    surfaceContainerHigh = Color(0xFF2A2823),
+    surfaceContainerHighest = Color(0xFF32302B),
+    outline = Color(0xFF3E3C36),
+    outlineVariant = Color(0xFF33312C),
+    inverseSurface = Color(0xFFF5F0E8),
+    inverseOnSurface = Color(0xFF22201C),
+    inversePrimary = ClaudeClayLight,
+    scrim = Color(0xCC141413),
+    error = ClaudeClayLight,
+    onError = ClaudeInk,
+    errorContainer = Color(0xFF4A2E22),
+    onErrorContainer = Color(0xFFF0C0AC),
+    surfaceTint = Color(0xFFF5F0E8),
+)
+
+// ---- FUJIFILM（Fujifilm 设计语言启发）：相纸米灰 + 哑黑顶盖 + 胶片绿 ----
+// 绿仅正向强调，红仅警示；哑黑 body 用于主按钮/选中态，每屏克制。
+private val FujiLightColors = lightColorScheme(
+    primary = FujiBody,
+    onPrimary = FujiEngraving,
+    primaryContainer = FujiPaper2,
+    onPrimaryContainer = FujiInk,
+    secondary = FujiInk2,
+    onSecondary = FujiEngraving,
+    secondaryContainer = FujiPaper2,
+    onSecondaryContainer = FujiInk,
+    tertiary = FujiGreen,
+    onTertiary = FujiEngraving,
+    tertiaryContainer = Color(0xFFD6E8DC),
+    onTertiaryContainer = FujiInk,
+    background = FujiPaper,
+    onBackground = FujiInk,
+    surface = FujiPaper2,
+    onSurface = FujiInk,
+    surfaceVariant = Color(0xFFE0DDD4),
+    onSurfaceVariant = FujiInk2,
+    surfaceDim = Color(0xFFDDD9D0),
+    surfaceBright = FujiPaper,
+    surfaceContainerLowest = FujiPaper2,
+    surfaceContainerLow = Color(0xFFE6E3DA),
+    surfaceContainer = FujiPaper,
+    surfaceContainerHigh = Color(0xFFE0DDD4),
+    surfaceContainerHighest = Color(0xFFD9D5CB),
+    outline = FujiHairline,
+    outlineVariant = FujiHairline,
+    inverseSurface = FujiBody,
+    inverseOnSurface = FujiEngraving,
+    inversePrimary = FujiGreen,
+    scrim = Color(0x99121212),
+    error = FujiRed,
+    onError = FujiEngraving,
+    errorContainer = Color(0xFFEDD5D5),
+    onErrorContainer = Color(0xFF5A1216),
+    surfaceTint = FujiBody,
+)
+
+// Fujifilm 深色：黑机身（非暖黑），engraving 白字，绿提亮。
+private val FujiDarkColors = darkColorScheme(
+    primary = FujiEngraving,
+    onPrimary = FujiBody,
+    primaryContainer = Color(0xFF2A2A28),
+    onPrimaryContainer = FujiEngraving,
+    secondary = Color(0xFFB8B7B0),
+    onSecondary = FujiBody,
+    secondaryContainer = Color(0xFF30302D),
+    onSecondaryContainer = FujiEngraving,
+    tertiary = FujiGreenLight,
+    onTertiary = FujiBody,
+    tertiaryContainer = Color(0xFF0E3D28),
+    onTertiaryContainer = FujiEngraving,
+    background = FujiBody,
+    onBackground = FujiEngraving,
+    surface = Color(0xFF1F1F1D),
+    onSurface = FujiEngraving,
+    surfaceVariant = Color(0xFF282825),
+    onSurfaceVariant = Color(0xFFA8A7A0),
+    surfaceDim = Color(0xFF101010),
+    surfaceBright = Color(0xFF2A2A28),
+    surfaceContainerLowest = Color(0xFF101010),
+    surfaceContainerLow = Color(0xFF171716),
+    surfaceContainer = Color(0xFF1F1F1D),
+    surfaceContainerHigh = Color(0xFF262623),
+    surfaceContainerHighest = Color(0xFF2E2E2B),
+    outline = Color(0xFF3A3A36),
+    outlineVariant = Color(0xFF2C2C29),
+    inverseSurface = FujiEngraving,
+    inverseOnSurface = FujiBody,
+    inversePrimary = FujiGreenLight,
+    scrim = Color(0xCC121212),
+    error = Color(0xFFFF5C6E),
+    onError = FujiBody,
+    errorContainer = Color(0xFF4A121A),
+    onErrorContainer = Color(0xFFF5B5BC),
+    surfaceTint = FujiEngraving,
+)
+
 @Composable
 fun pageBackground(): Color {
+    if (isBrandKit()) return kitPaper()
     val scheme = MaterialTheme.colorScheme
     return if (LocalIsDark.current) scheme.background else scheme.surfaceContainer
 }
@@ -174,11 +341,14 @@ fun KreaTheme(
 ) {
     val dark = themeIsDark(mode, isSystemInDarkTheme())
     val ctx = LocalContext.current
+    // r1.3.x：按风格选色板；动态取色只保留给旧经典兼容（CLAUDE/FUJIFILM/GLASS 都是固定品牌色）。
+    val kind = LocalThemeKind.current
     val base = when {
-        // GLASS（air/ink 固定品牌色）不吃动态取色；只有经典主题保留原行为
-        dynamicColor && isClassic() && Build.VERSION.SDK_INT >= 31 -> {
+        dynamicColor && kind == ThemeKind.CLASSIC && Build.VERSION.SDK_INT >= 31 -> {
             if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         }
+        kind == ThemeKind.CLAUDE -> if (dark) ClaudeDarkColors else ClaudeLightColors
+        kind == ThemeKind.FUJIFILM -> if (dark) FujiDarkColors else FujiLightColors
         dark -> DarkColors
         else -> LightColors
     }

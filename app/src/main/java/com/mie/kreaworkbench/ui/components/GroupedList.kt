@@ -26,6 +26,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mie.kreaworkbench.ui.motion.pressScale
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
 
 @Composable
 fun CardGroup(
@@ -34,13 +39,17 @@ fun CardGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glass = LocalGlassChrome.current
+    val brand = isBrandKit()
     Column(modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
             GroupTitle(title)
         }
         // 玻璃语境里一组列表共用一张玻璃卡，行间只留细分割线；
         // 不再给每一行单独套一张厚卡（r29 真机反馈：五张独立卡太碎）。
-        if (glass) {
+        // r1.3.2：Claude / Fuji 同样一组一张主题卡（白卡 r16 / 哑光纸卡 r3），行间 1dp 发丝线。
+        if (brand) {
+            KitCard(padding = 0.dp) { content() }
+        } else if (glass) {
             GlassCard(padding = 0.dp) { content() }
         } else {
             content()
@@ -80,17 +89,19 @@ fun GroupedItem(
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val glass = LocalGlassChrome.current
+    val brand = isBrandKit()
+    val rowLikeGlass = glass || brand
     val outer = 20.dp
     val inner = 4.dp
     val spec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
     val top by animateDpAsState(if (pressed || index == 0) outer else inner, spec, label = "grouped-top")
     val bottom by animateDpAsState(if (pressed || index == count - 1) outer else inner, spec, label = "grouped-bottom")
     val shape = RoundedCornerShape(top, top, bottom, bottom)
-    if (glass) {
+    if (rowLikeGlass) {
         if (index > 0) {
             HorizontalDivider(
                 thickness = 1.dp,
-                color = ImmersiveHairline,
+                color = if (brand) kitHairline() else ImmersiveHairline,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
@@ -102,13 +113,13 @@ fun GroupedItem(
         supportingContent = supporting,
         leadingContent = leading,
         trailingContent = trailing,
-        colors = if (glass) {
+        colors = if (rowLikeGlass) {
             ListItemDefaults.colors(
                 containerColor = Color.Transparent,
-                headlineColor = ImmersiveInk,
-                supportingColor = ImmersiveInkMuted,
-                leadingIconColor = ImmersiveInk,
-                trailingIconColor = ImmersiveInkMuted,
+                headlineColor = if (brand) kitInk() else ImmersiveInk,
+                supportingColor = if (brand) kitInk2() else ImmersiveInkMuted,
+                leadingIconColor = if (brand) kitInk() else ImmersiveInk,
+                trailingIconColor = if (brand) kitInk3() else ImmersiveInkMuted,
             )
         } else {
             ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
@@ -116,7 +127,7 @@ fun GroupedItem(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.pressScale(src) else Modifier)
-            .then(if (glass) Modifier else Modifier.clip(shape))
+            .then(if (rowLikeGlass) Modifier else Modifier.clip(shape))
             .then(
                 if (onClick != null) {
                     Modifier.clickable(

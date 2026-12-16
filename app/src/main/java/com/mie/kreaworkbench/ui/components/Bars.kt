@@ -17,9 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
 import com.mie.kreaworkbench.ui.theme.pageBackground
 
@@ -55,7 +58,9 @@ fun LargeBarScaffold(
                 title = {
                     Text(
                         title,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                        style = if (isBrandKit()) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMediumEmphasized,
+                        fontFamily = if (isClaude()) com.mie.kreaworkbench.ui.theme.kitSerif() else null,
+                        fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
                         color = ink,
                     )
                 },

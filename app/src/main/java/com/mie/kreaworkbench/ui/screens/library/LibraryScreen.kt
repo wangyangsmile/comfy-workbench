@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +63,8 @@ import com.mie.kreaworkbench.ui.components.GlassCard
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
+import com.mie.kreaworkbench.ui.components.KitSpark
+import com.mie.kreaworkbench.ui.components.KitSectionLabel
 import com.mie.kreaworkbench.ui.components.ScreenHeader
 import com.mie.kreaworkbench.ui.components.glassTextFieldColors
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
@@ -68,7 +72,16 @@ import com.mie.kreaworkbench.ui.locale.knownText
 import com.mie.kreaworkbench.ui.locale.workflowLabel
 import com.mie.kreaworkbench.ui.nav.NavModel
 import com.mie.kreaworkbench.ui.nav.Overlay
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitNumeric
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -92,7 +105,7 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
     val userWfs = imported.filter { it.source != BuiltinTemplates.SOURCE }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.tab_library), ink = ImmersiveInk)
+        ScreenHeader(stringResource(R.string.tab_library), ink = if (isBrandKit()) kitInk() else ImmersiveInk)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             GlassCard(padding = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,9 +122,10 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
                     ) { Text(stringResource(R.string.import_workflow), fontSize = 12.sp) }
                 }
                 Spacer(Modifier.height(2.dp))
-                userWfs.forEach { wf ->
+                userWfs.forEachIndexed { index, wf ->
                     WorkflowRow(
                         wf,
+                        index = index,
                         isCur = s.currentWorkflow == wf.id,
                         onSetCurrent = { vm.setWorkflow(wf.id) },
                         onMenu = { wfMenu = wf },
@@ -262,10 +276,90 @@ private class RowAction(
 @Composable
 private fun WorkflowRow(
     wf: ImportedWorkflowMeta,
+    index: Int,
     isCur: Boolean,
     onSetCurrent: () -> Unit,
     onMenu: () -> Unit,
 ) {
+    if (isBrandKit()) {
+        val label = workflowLabel(wf)
+        if (isFuji()) {
+            // Fuji：帧号 01A… + 当前行绿对焦框 + ON
+            val shape = RoundedCornerShape(2.dp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
+                    .clip(shape)
+                    .then(
+                        if (isCur) Modifier
+                            .background(Color(0xFFEAF2EC))
+                            .border(1.dp, FujiGreen, shape)
+                        else Modifier,
+                    )
+                    .combinedClickable(onClick = onSetCurrent, onLongClick = onMenu)
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    String.format(java.util.Locale.US, "%02dA", index + 1),
+                    color = if (isCur) FujiGreen else kitInk3(),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = kitNumeric(),
+                    modifier = Modifier.width(36.dp),
+                )
+                Text(
+                    label,
+                    color = kitInk(),
+                    fontWeight = if (isCur) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    if (isCur) "ON" else "·",
+                    color = if (isCur) FujiGreen else kitInk3(),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = kitNumeric(),
+                )
+            }
+        } else {
+            // Claude：当前行 clay 星芒 + 宋体说明感的名字，其余行安静缩进
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .combinedClickable(onClick = onSetCurrent, onLongClick = onMenu)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isCur) {
+                    KitSpark(size = 13.dp)
+                    Spacer(Modifier.size(5.dp))
+                    Text(
+                        stringResource(R.string.badge_current),
+                        color = kitAccent(),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.size(7.dp))
+                }
+                Text(
+                    label,
+                    color = kitInk(),
+                    fontWeight = if (isCur) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

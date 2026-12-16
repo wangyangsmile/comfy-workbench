@@ -87,12 +87,23 @@ val LocalOverPhoto = staticCompositionLocalOf { false }
 
 @Composable
 fun Modifier.immersiveGlass(radius: Dp = 18.dp, shape: RoundedCornerShape = RoundedCornerShape(0.dp)): Modifier =
-    if (!isClassic() && !LocalIsDark.current) {
-        // r1.2.2：浅色 GLASS 的控件一律白底实面。毛玻璃会采样邻近的预览图 / 照片（发粉、发灰、透底），
-        // 文字对比度跟着背景漂；参考「air 网底 + 白控件」直接给不透明白。深色 / 经典仍走原玻璃。
-        background(Color.White, shape)
-    } else {
-        glass(ImmersiveGlassFallback, radius, ImmersiveGlassTint, shape = shape)
+    when {
+        // r1.3.2：Claude / Fuji 是纸面设计语言，不吃毛玻璃管线——控件直接给实面（白卡 / 相纸深档），
+        // 保留细发丝边由调用方 / 组件自己画。
+        com.mie.kreaworkbench.ui.theme.isBrandKit() -> background(
+            if (com.mie.kreaworkbench.ui.theme.isFuji()) {
+                if (LocalIsDark.current) Color(0xFF232321) else Color(0xFFEAE7DF)
+            } else {
+                if (LocalIsDark.current) Color(0xFF22201C) else Color.White
+            },
+            shape,
+        )
+        !isClassic() && !LocalIsDark.current -> {
+            // r1.2.2：浅色 GLASS 的控件一律白底实面。毛玻璃会采样邻近的预览图 / 照片（发粉、发灰、透底），
+            // 文字对比度跟着背景漂；参考「air 网底 + 白控件」直接给不透明白。深色 / 经典仍走原玻璃。
+            background(Color.White, shape)
+        }
+        else -> glass(ImmersiveGlassFallback, radius, ImmersiveGlassTint, shape = shape)
     }
 
 /** 图标永远跟 [ImmersiveInk]（浅色 ink / 压图白 / 深色白）；显式 tint 可换选中态颜色。 */

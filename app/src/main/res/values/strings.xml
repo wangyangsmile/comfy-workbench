@@ -79,9 +79,17 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_style">Style</string>
     <string name="style_glass">Apple</string>
+    <string name="style_claude">Claude</string>
+    <string name="style_fujifilm">Fujifilm</string>
     <string name="style_classic">Classic</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="style_desc_glass">Airy light ground, white cards, ink capsule for the primary action, rounded glass controls.</string>
+    <string name="style_desc_claude">Warm ivory paper, serif headings and prompts, hairline dividers; clay only marks the current item.</string>
+    <string name="style_desc_fujifilm">Photo paper, matte black top plates and film-green box faces; focus frames and dials carry status.</string>
+    <string name="appearance_current_style">Current style</string>
+    <string name="appearance_kick_claude">APPEARANCE · Style</string>
+    <string name="appearance_kick_fuji">FILM SIMULATION · Style</string>
     <string name="settings_language">Language</string>
     <string name="language_restart_title">Change language</string>
     <string name="language_restart_body">The app needs to restart to apply this.</string>

@@ -46,6 +46,33 @@ class ThemeStyleTest {
 
     @Test
     fun `stored ids stay stable`() {
-        assertEquals(listOf("glass", "classic"), ThemeKind.entries.map { it.id })
+        assertEquals(listOf("glass", "claude", "fujifilm", "classic"), ThemeKind.entries.map { it.id })
+    }
+
+    /** r1.3.x：新增 Claude / Fujifilm 正式风格，识别与回落。 */
+    @Test
+    fun `claude and fujifilm recognized and fall back`() {
+        assertEquals(ThemeKind.CLAUDE, resolveThemeKind("claude"))
+        assertEquals(ThemeKind.FUJIFILM, resolveThemeKind("fujifilm"))
+        assertEquals(ThemeKind.GLASS, resolveThemeKind("claudeX"))
+        assertEquals(ThemeKind.GLASS, resolveThemeKind("CLAUDE"))
+    }
+
+    /** r1.3.2：品牌主题 kit 映射；旧 classic 兼容与 Apple 都走 APPLE。 */
+    @Test
+    fun `brand kits map to theme kinds`() {
+        assertEquals(KitKind.CLAUDE, kitKindOf(ThemeKind.CLAUDE))
+        assertEquals(KitKind.FUJI, kitKindOf(ThemeKind.FUJIFILM))
+        assertEquals(KitKind.APPLE, kitKindOf(ThemeKind.GLASS))
+        assertEquals(KitKind.APPLE, kitKindOf(ThemeKind.CLASSIC))
+    }
+
+    /** r1.3.x：外观页可选顺序 Apple → Claude → Fujifilm。 */
+    @Test
+    fun `style choices order`() {
+        assertEquals(
+            listOf(ThemeKind.GLASS, ThemeKind.CLAUDE, ThemeKind.FUJIFILM),
+            StyleChoices,
+        )
     }
 }

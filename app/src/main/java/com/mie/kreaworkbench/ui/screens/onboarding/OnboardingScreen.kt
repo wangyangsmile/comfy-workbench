@@ -34,8 +34,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
@@ -44,7 +46,27 @@ import com.composables.icons.lucide.Lucide
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.discovery.LanScanner
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
+import com.mie.kreaworkbench.ui.components.KitBlackPlate
+import com.mie.kreaworkbench.ui.components.KitButton
+import com.mie.kreaworkbench.ui.components.KitCard
+import com.mie.kreaworkbench.ui.components.KitKicker
+import com.mie.kreaworkbench.ui.components.KitSectionLabel
+import com.mie.kreaworkbench.ui.theme.FujiEngraving
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.FujiSilver
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitBody
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitPaper
+import com.mie.kreaworkbench.ui.theme.kitSerif
 import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
@@ -76,6 +98,20 @@ fun OnboardingScreen(
     // r39：非 Wi-Fi/以太网时第①步「自动查找」置灰（打开页面时查一次）
     val context = LocalContext.current
     val lanOk = remember { LanScanner.available(context) }
+    if (isBrandKit()) {
+        BrandOnboarding(
+            s1Done = s1Done,
+            s2Done = s2Done,
+            s1Locked = false,
+            lanOk = lanOk,
+            onConnect = onConnect,
+            onAutoScan = onAutoScan,
+            onWorkflows = onWorkflows,
+            onHelp = onHelp,
+            onStart = onStart,
+        )
+        return
+    }
     // r46：经典主题换实心页底，白字体系随之跟主题。
     Box(Modifier.fillMaxSize().background(if (isClassic()) pageBackground() else Color.Black.copy(alpha = 0.72f))) {
         Column(
@@ -305,5 +341,291 @@ private fun HelpRow(onHelp: () -> Unit) {
             color = ImmersiveInkMuted,
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+
+/**
+ * 首次引导（r1.3.2 品牌主题版）：
+ * - Claude：大号宋体问句 + 两条白卡步骤（01 / 02）+ 墨黑「开始使用」。
+ * - Fuji：刻字眉题 + 第 1 步哑黑顶盖机身卡 + 第 2 步相纸卡 + 绿色盒面「开始使用」。
+ */
+@Composable
+private fun BrandOnboarding(
+    s1Done: Boolean,
+    s2Done: Boolean,
+    s1Locked: Boolean,
+    lanOk: Boolean,
+    onConnect: () -> Unit,
+    onAutoScan: () -> Unit,
+    onWorkflows: () -> Unit,
+    onHelp: () -> Unit,
+    onStart: () -> Unit,
+) {
+    val claude = isClaude()
+    val fuji = isFuji()
+    Box(Modifier.fillMaxSize().background(kitPaper())) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp),
+        ) {
+            Spacer(Modifier.height(18.dp))
+            KitKicker(if (claude) "WELCOME · QUICK START" else "START · QUICK SETUP")
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(R.string.onboarding_hi),
+                color = kitInk(),
+                fontSize = if (claude) 30.sp else 28.sp,
+                lineHeight = if (claude) 40.sp else 36.sp,
+                fontWeight = if (claude) FontWeight.Normal else FontWeight.Bold,
+                fontFamily = if (claude) kitSerif() else FontFamily.Default,
+                letterSpacing = if (claude) 0.005.em else 0.sp,
+            )
+            Spacer(Modifier.height(12.dp))
+            if (claude) {
+                Text(
+                    stringResource(R.string.onboarding_point1),
+                    color = kitInk2(),
+                    fontSize = 13.sp,
+                    lineHeight = 22.sp,
+                    fontFamily = kitSerif(),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.onboarding_point2),
+                    color = kitInk2(),
+                    fontSize = 13.sp,
+                    lineHeight = 22.sp,
+                    fontFamily = kitSerif(),
+                )
+            } else {
+                Text(
+                    stringResource(R.string.onboarding_point1) + " · " + stringResource(R.string.onboarding_point2),
+                    color = kitInk2(),
+                    fontSize = 11.5.sp,
+                    lineHeight = 18.sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            KitSectionLabel(stringResource(R.string.onboarding_how_title))
+            Spacer(Modifier.height(6.dp))
+            if (claude) {
+                // 第 1 步
+                KitCard(padding = 14.dp, modifier = Modifier.clickable(onClick = onConnect)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "01",
+                            color = if (s1Done) kitAccent() else kitInk3(),
+                            fontSize = 13.sp,
+                            fontFamily = kitSerif(),
+                            modifier = Modifier.width(30.dp),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.onboarding_s1_chip),
+                                color = kitInk(),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                stringResource(R.string.onboarding_s1_hint),
+                                color = kitInk2(),
+                                fontSize = 11.5.sp,
+                                lineHeight = 17.sp,
+                            )
+                        }
+                        if (s1Done) {
+                            Icon(Lucide.Check, contentDescription = null, tint = kitAccent(), modifier = Modifier.size(16.dp))
+                        } else {
+                            Icon(Lucide.ChevronRight, contentDescription = null, tint = kitInk3(), modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Text(
+                            stringResource(R.string.scan_action),
+                            color = if (lanOk) kitInk() else kitInk3(),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(com.mie.kreaworkbench.ui.theme.kitSunk())
+                                .clickable(enabled = lanOk, onClick = onAutoScan)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val s2Locked = !s1Done && !s2Done
+                KitCard(padding = 14.dp, modifier = Modifier.alpha(if (s2Locked) 0.45f else 1f).clickable(enabled = !s2Locked, onClick = onWorkflows)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "02",
+                            color = if (s2Done) kitAccent() else kitInk3(),
+                            fontSize = 13.sp,
+                            fontFamily = kitSerif(),
+                            modifier = Modifier.width(30.dp),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.onboarding_s2_chip),
+                                color = kitInk(),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                stringResource(R.string.onboarding_s2_hint),
+                                color = kitInk2(),
+                                fontSize = 11.5.sp,
+                                lineHeight = 17.sp,
+                            )
+                        }
+                        Icon(
+                            if (s2Done) Lucide.Check else if (s2Locked) Lucide.Lock else Lucide.ChevronRight,
+                            contentDescription = null,
+                            tint = if (s2Done) kitAccent() else kitInk3(),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            } else {
+                // Fuji：第 1 步哑黑顶盖机身卡
+                KitBlackPlate(radius = 14.dp, modifier = Modifier.clickable(onClick = onConnect)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "01",
+                            color = FujiGreen,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.SansSerif,
+                            modifier = Modifier.width(28.dp),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.onboarding_s1_chip),
+                                color = FujiEngraving,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                stringResource(R.string.onboarding_s1_hint),
+                                color = FujiSilver,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                            )
+                        }
+                        Icon(
+                            if (s1Done) Lucide.Check else Lucide.ChevronRight,
+                            contentDescription = null,
+                            tint = if (s1Done) FujiGreen else FujiSilver,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 14.dp, end = 10.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        Text(
+                            stringResource(R.string.scan_action),
+                            color = if (lanOk) FujiEngraving else FujiSilver,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(Color(0xFF232323))
+                                .border(1.dp, Color(0x47BDBDB6), RoundedCornerShape(3.dp))
+                                .clickable(enabled = lanOk, onClick = onAutoScan)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val s2Locked = !s1Done && !s2Done
+                val cardShape = RoundedCornerShape(3.dp)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .alpha(if (s2Locked) 0.45f else 1f)
+                        .clip(cardShape)
+                        .background(kitCard())
+                        .border(1.dp, kitHairline(), cardShape)
+                        .clickable(enabled = !s2Locked, onClick = onWorkflows)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "02",
+                        color = kitInk3(),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.SansSerif,
+                        modifier = Modifier.width(28.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.onboarding_s2_chip),
+                            color = kitInk(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(R.string.onboarding_s2_hint),
+                            color = kitInk2(),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                        )
+                    }
+                    Icon(
+                        if (s2Done) Lucide.Check else if (s2Locked) Lucide.Lock else Lucide.ChevronRight,
+                        contentDescription = null,
+                        tint = if (s2Done) FujiGreen else kitInk3(),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.onboarding_help_pre),
+                    color = kitInk3(),
+                    fontSize = 11.5.sp,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.onboarding_help_chip),
+                    color = kitInk(),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable(onClick = onHelp),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.onboarding_point3),
+                    color = kitInk3(),
+                    fontSize = 10.5.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            KitButton(
+                text = stringResource(R.string.onboarding_start),
+                primary = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onStart,
+            )
+            Spacer(Modifier.height(18.dp))
+        }
     }
 }

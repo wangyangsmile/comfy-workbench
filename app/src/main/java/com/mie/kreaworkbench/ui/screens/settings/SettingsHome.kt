@@ -2,6 +2,7 @@ package com.mie.kreaworkbench.ui.screens.settings
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,10 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,7 +50,12 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.mie.kreaworkbench.BuildConfig
 import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isFuji
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitNumeric
 import com.mie.kreaworkbench.ui.components.formatBytes
 import com.mie.kreaworkbench.ui.locale.AppLocale
 import com.mie.kreaworkbench.ui.components.CacheManagementSheet
@@ -53,6 +65,7 @@ import com.mie.kreaworkbench.ui.components.GroupedItem
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalGlassChrome
+import com.mie.kreaworkbench.ui.components.kitBoxRule
 import com.mie.kreaworkbench.ui.components.ScreenHeader
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.nav.NavModel
@@ -109,16 +122,92 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
 
     // r29：整页进玻璃语境——分组入口画成半透明玻璃条、标题/副文/箭头走白字系。
     CompositionLocalProvider(LocalGlassChrome provides !isClassic()) {
+        val fuji = isFuji()
+        val offset = if (fuji) 1 else 0
+        val total = 6 - offset
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(stringResource(R.string.title_settings), ink = ImmersiveInk)
+            ScreenHeader(stringResource(R.string.title_settings), ink = if (isBrandKit()) kitInk() else ImmersiveInk)
             Column(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp),
             ) {
+                if (fuji) {
+                    // Fuji：连接状态是一张绿色盒面（COMFYUI SERVER / 地址 / ON），其余入口在下方的纸卡里
+                    val connected = vm.connOk.value == true
+                    val heroShape = RoundedCornerShape(4.dp)
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp)
+                            .clip(heroShape)
+                            .background(kitAccent())
+                            .kitBoxRule(inset = 12.dp, bottom = 8.dp)
+                            .clickable { nav.push(Overlay.SettingsConnection) }
+                            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 15.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "COMFYUI SERVER",
+                                    color = Color.White.copy(alpha = 0.86f),
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.16.em,
+                                    fontFamily = FontFamily.SansSerif,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    serverStatus,
+                                    color = Color.White,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = kitNumeric(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = if (connected) 1f else 0.45f)),
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        if (serverStatus == notSet) notSet else stringResource(
+                                            if (connected) R.string.status_connected else R.string.status_unknown,
+                                        ),
+                                        color = Color.White.copy(alpha = 0.9f),
+                                        fontSize = 10.5.sp,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    if (connected) "ON" else "--",
+                                    color = Color.White,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif,
+                                )
+                                Text(
+                                    if (connected) "LIVE" else "IDLE",
+                                    color = Color.White.copy(alpha = 0.82f),
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.14.em,
+                                    fontFamily = FontFamily.SansSerif,
+                                )
+                            }
+                        }
+                    }
+                }
                 CardGroup {
-                    GroupedItem(
+                    if (!fuji) GroupedItem(
                         index = 0,
                         count = 6,
                         onClick = { nav.push(Overlay.SettingsConnection) },
@@ -146,8 +235,8 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         )
                     }
                     GroupedItem(
-                        index = 1,
-                        count = 6,
+                        index = 1 - offset,
+                        count = total,
                         onClick = { nav.push(Overlay.SettingsBackground) },
                         headline = { Text(stringResource(R.string.settings_battery)) },
                         supporting = {
@@ -159,16 +248,16 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         trailing = { Chevron() },
                     )
                     GroupedItem(
-                        index = 2,
-                        count = 6,
+                        index = 2 - offset,
+                        count = total,
                         onClick = { nav.push(Overlay.SettingsAppearance) },
                         headline = { Text(stringResource(R.string.group_look)) },
                         supporting = { StatusText("$themeLabel · $langLabel") },
                         trailing = { Chevron() },
                     )
                     GroupedItem(
-                        index = 3,
-                        count = 6,
+                        index = 3 - offset,
+                        count = total,
                         onClick = { showCache = true },
                         headline = { Text(stringResource(R.string.group_storage)) },
                         supporting = if (cacheStatus.isNotEmpty()) {
@@ -179,16 +268,16 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         trailing = { Chevron() },
                     )
                     GroupedItem(
-                        index = 4,
-                        count = 6,
+                        index = 4 - offset,
+                        count = total,
                         onClick = { nav.push(Overlay.SettingsFeedback) },
                         headline = { Text(stringResource(R.string.settings_feedback)) },
                         supporting = { StatusText(stringResource(R.string.settings_feedback_sub)) },
                         trailing = { Chevron() },
                     )
                     GroupedItem(
-                        index = 5,
-                        count = 6,
+                        index = 5 - offset,
+                        count = total,
                         onClick = onAbout,
                         headline = { Text(stringResource(R.string.title_about)) },
                         supporting = { StatusText("v${BuildConfig.VERSION_NAME}") },

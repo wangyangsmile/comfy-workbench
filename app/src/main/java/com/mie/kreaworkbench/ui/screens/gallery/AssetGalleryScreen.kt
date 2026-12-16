@@ -60,9 +60,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,6 +83,9 @@ import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.RemoteAsset
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
+import com.mie.kreaworkbench.ui.components.KitButton
+import com.mie.kreaworkbench.ui.components.KitChip
+import com.mie.kreaworkbench.ui.components.KitStamp
 import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.ImmersiveHairline
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
@@ -90,7 +95,21 @@ import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.motion.pressScale
+import com.mie.kreaworkbench.ui.theme.ClaudeInk
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitBody
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitPaper
+import com.mie.kreaworkbench.ui.theme.kitSerif
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import com.mie.kreaworkbench.ui.theme.pageBackground
 import java.time.Instant
 import java.time.LocalDate
@@ -159,18 +178,21 @@ fun AssetGalleryScreen(
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(if (vm.trashMode) R.string.gallery_trash_subtitle else R.string.gallery_subtitle),
-                        color = ImmersiveInkMuted,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Medium,
+                        color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted,
+                        fontSize = if (isFuji()) 9.5.sp else 10.5.sp,
+                        fontWeight = if (isBrandKit()) FontWeight.SemiBold else FontWeight.Medium,
+                        letterSpacing = if (isFuji()) 0.14.em else 0.sp,
+                        fontFamily = if (isFuji()) FontFamily.SansSerif else FontFamily.Default,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         heading,
-                        color = ImmersiveInk,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp,
-                        lineHeight = 30.sp,
+                        color = if (isBrandKit()) kitInk() else ImmersiveInk,
+                        fontSize = if (isClaude()) 29.sp else 26.sp,
+                        fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
+                        fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
+                        letterSpacing = if (isClaude()) 0.005.em else (-0.5).sp,
+                        lineHeight = if (isClaude()) 36.sp else 30.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -179,6 +201,11 @@ fun AssetGalleryScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
+                    if (isFuji() && !vm.trashMode && !vm.selecting) {
+                        Box(Modifier.align(Alignment.CenterVertically).padding(end = 2.dp)) {
+                            KitStamp(count = vm.items.size.toString(), unit = "EXP", compact = true)
+                        }
+                    }
                     if (vm.selecting) {
                         GalleryCircleButton(
                             icon = Lucide.SquareCheck,
@@ -316,6 +343,74 @@ fun AssetGalleryScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp),
         ) {
+            if (isBrandKit()) {
+                val doDownload: () -> Unit = {
+                    notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
+                    vm.downloadSelected { ok, fail ->
+                        val msg = if (fail == 0) {
+                            ctx.getString(R.string.gallery_download_done, ok)
+                        } else {
+                            ctx.getString(R.string.gallery_download_partial, ok, fail)
+                        }
+                        notify(toaster, ctx, msg)
+                    }
+                }
+                if (isClaude()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 13.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        KitButton(
+                            text = stringResource(R.string.gallery_download_action),
+                            icon = Lucide.Download,
+                            primary = true,
+                            enabled = !vm.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = doDownload,
+                        )
+                        KitButton(
+                            text = stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
+                            icon = Lucide.Trash2,
+                            primary = false,
+                            danger = true,
+                            enabled = !vm.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = { confirmTrash = true },
+                        )
+                    }
+                } else {
+                    // Fuji：哑黑片条工具条 + 绿色张数戳 + 绿色盒面下载键
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 13.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(kitBody())
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        KitStamp(count = vm.selection.size.toString(), unit = "SEL", compact = true)
+                        KitButton(
+                            text = stringResource(R.string.gallery_download_action),
+                            icon = Lucide.Download,
+                            primary = true,
+                            enabled = !vm.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = doDownload,
+                        )
+                        KitButton(
+                            text = stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
+                            primary = false,
+                            danger = true,
+                            enabled = !vm.busy,
+                            modifier = Modifier.weight(1f),
+                            onClick = { confirmTrash = true },
+                        )
+                    }
+                }
+            } else {
             // 多选工具条（mockup ⑥）：左「下载到手机」玻璃胶囊，右「移入待删除 · N」玻璃胶囊 + ember
             Row(
                 Modifier
@@ -377,6 +472,7 @@ fun AssetGalleryScreen(
                         maxLines = 1,
                     )
                 }
+            }
             }
         }
     }
@@ -464,6 +560,35 @@ private fun TrashPane(vm: AssetGalleryModel) {
 
 @Composable
 private fun DayHeader(createdAt: Long?) {
+    if (isBrandKit()) {
+        val label = dayLabel(createdAt)
+        if (isFuji()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    color = kitInk2(),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.08.em,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f).height(1.dp).background(kitHairline()))
+            }
+        } else {
+            Text(
+                label,
+                color = kitInk2(),
+                fontSize = 15.sp,
+                fontFamily = kitSerif(),
+                modifier = Modifier.padding(start = 3.dp, top = 6.dp, bottom = 2.dp),
+            )
+        }
+        return
+    }
     Text(
         dayLabel(createdAt),
         color = ImmersiveInkMuted,
@@ -513,7 +638,18 @@ private fun AssetCell(
             .fillMaxWidth()
             .pressScale(press)
             .aspectRatio(ratio)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(
+                RoundedCornerShape(
+                    when {
+                        isFuji() -> 3.dp
+                        isClaude() -> 12.dp
+                        else -> 16.dp
+                    },
+                ),
+            )
+            .then(
+                if (isFuji()) Modifier.border(1.dp, Color(0x1F121212), RoundedCornerShape(3.dp)) else Modifier,
+            )
             .combinedClickable(
                 interactionSource = press,
                 indication = null,
@@ -545,21 +681,55 @@ private fun AssetCell(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        // 多选角标（mockup ⑥）：右上 18dp 圆，未选白圈 + 墨半透底，选中墨底白勾
+        // 多选角标：Apple/Fuji 方形（Fuji 绿方章），Claude 墨色圆
         if (selecting) {
-            val ring = RoundedCornerShape(50)
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(7.dp)
-                    .size(18.dp)
-                    .clip(ring)
-                    .background(if (checked) Color(0xFF111114) else Color(0xFF111114).copy(alpha = 0.16f))
-                    .border(1.3.dp, if (checked) Color(0xFF111114) else Color.White.copy(alpha = 0.95f), ring),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (checked) {
-                    Icon(Lucide.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+            if (isFuji()) {
+                val sq = RoundedCornerShape(2.dp)
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(18.dp)
+                        .clip(sq)
+                        .background(if (checked) FujiGreen else kitPaper())
+                        .border(1.dp, if (checked) FujiGreen else Color(0x59121212), sq),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (checked) {
+                        Icon(Lucide.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                    }
+                }
+            } else if (isClaude()) {
+                val ring = RoundedCornerShape(50)
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(20.dp)
+                        .clip(ring)
+                        .background(if (checked) ClaudeInk else Color.White)
+                        .border(1.5.dp, if (checked) ClaudeInk else Color(0xFFC9C5BA), ring),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (checked) {
+                        Icon(Lucide.Check, contentDescription = null, tint = Color(0xFAF9F5), modifier = Modifier.size(11.dp))
+                    }
+                }
+            } else {
+                val ring = RoundedCornerShape(50)
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(7.dp)
+                        .size(18.dp)
+                        .clip(ring)
+                        .background(if (checked) Color(0xFF111114) else Color(0xFF111114).copy(alpha = 0.16f))
+                        .border(1.3.dp, if (checked) Color(0xFF111114) else Color.White.copy(alpha = 0.95f), ring),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (checked) {
+                        Icon(Lucide.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+                    }
                 }
             }
         }
@@ -583,7 +753,8 @@ private fun TrashCell(
         Modifier
             .fillMaxWidth()
             .aspectRatio(ratio)
-            .clip(RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 12.dp else 16.dp))
+            .then(if (isFuji()) Modifier.border(1.dp, Color(0x1F121212), RoundedCornerShape(3.dp)) else Modifier),
     ) {
         AsyncImage(
             model = ImageRequest.Builder(ctx)
@@ -607,24 +778,30 @@ private fun TrashCell(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        val pill = RoundedCornerShape(15.dp)
+        val pill = if (isBrandKit()) RoundedCornerShape(if (isFuji()) 2.dp else 10.dp) else RoundedCornerShape(15.dp)
         Row(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(8.dp)
                 .height(30.dp)
                 .clip(pill)
-                .immersiveGlass(15.dp, pill)
-                .border(1.dp, ImmersiveHairline, pill)
+                .background(if (isFuji()) kitPaper() else if (isClaude()) Color.White else Color.Transparent)
+                .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveHairline, pill)
+                .then(if (isBrandKit()) Modifier else Modifier.immersiveGlass(15.dp, pill))
                 .clickable(enabled = !busy, onClick = onRestore)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Lucide.RotateCcw, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(13.dp))
+            Icon(
+                Lucide.RotateCcw,
+                contentDescription = null,
+                tint = if (isBrandKit()) kitInk() else ImmersiveInk,
+                modifier = Modifier.size(13.dp),
+            )
             Spacer(Modifier.width(5.dp))
             Text(
                 stringResource(R.string.gallery_trash_restore),
-                color = ImmersiveInk,
+                color = if (isBrandKit()) kitInk() else ImmersiveInk,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -642,6 +819,26 @@ private fun GalleryCircleButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
+    if (isBrandKit()) {
+        val shape = if (isFuji()) RoundedCornerShape(3.dp) else RoundedCornerShape(50)
+        Box(
+            Modifier
+                .padding(bottom = 1.dp)
+                .size(36.dp)
+                .clip(shape)
+                .background(if (isFuji()) Color.Transparent else kitSunk())
+                .then(if (isFuji()) Modifier.border(1.dp, kitHairline(), shape) else Modifier)
+                .clickable(enabled = enabled, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                ContainedLoadingIndicator(Modifier.size(15.dp))
+            } else {
+                Icon(icon, contentDescription = desc, tint = kitInk().copy(alpha = if (enabled) 1f else 0.4f), modifier = Modifier.size(16.dp))
+            }
+        }
+        return
+    }
     val ring = RoundedCornerShape(50)
     Box(
         Modifier
@@ -668,9 +865,9 @@ private fun PluginMissingCard() {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, ImmersiveHairline, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 16.dp else 18.dp))
+            .background(if (isBrandKit()) kitCard() else MaterialTheme.colorScheme.surface)
+            .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveHairline, RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 16.dp else 18.dp))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -699,8 +896,8 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .clip(RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 16.dp else 18.dp))
+            .background(if (isBrandKit()) kitCard() else MaterialTheme.colorScheme.surface)
             .padding(16.dp),
     ) {
         Text(title, color = ImmersiveInk, fontWeight = FontWeight.SemiBold)

@@ -92,7 +92,10 @@ import com.mie.kreaworkbench.ui.screens.custom.WorkflowEmptyState
 import com.mie.kreaworkbench.ui.screens.gen.AirBackdrop
 import com.mie.kreaworkbench.ui.screens.gen.ImmersiveBackdrop
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
 import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.screens.library.LibraryEditorScreen
 import com.mie.kreaworkbench.ui.screens.library.LibraryScreen
@@ -341,10 +344,13 @@ fun AppNav(nav: NavModel) {
         // 进出图库、进出看图页、切 tab 都不会拆它，所以背景图不会「先消失再冲出来」。
         // r1.2.1：GLASS（air）主题不再把生图当全 App 壁纸——页面底统一不透明 air mesh；
         // 经典主题保留原照片壁纸行为。
-        if (!isClassic()) {
+        if (isBrandKit()) {
+            // r1.3.2：Claude（象牙纸）/ Fuji（相纸）都是平铺纸面，不挂照片壁纸，也不做玻璃底图。
+            Box(Modifier.fillMaxSize().background(pageBackground()))
+        } else if (!isClassic()) {
             AirBackdrop(Modifier.fillMaxSize())
         }
-        if (showRootBackdrop && isClassic()) {
+        if (showRootBackdrop && isClassic() && !isBrandKit()) {
             ImmersiveBackdrop(
                 image = rootMedia.firstOrNull(),
                 onOpen = {
@@ -370,7 +376,7 @@ fun AppNav(nav: NavModel) {
         // 会把生成页壁纸透出来。两端都是「整页实心」的场景（设置/库/模型等一级页与各二级页，
         // 非生成页、非看图页）时，在壁纸上、场景内容下垫一层不透明页底。
         // 毛玻璃透壁纸是正常效果，不动；任一端是生成页（T2I tab）或看图页时也不垫。
-        if (isClassic() &&
+        if (!isBrandKit() && isClassic() &&
             solidSceneFor(transition.targetState, nav.tab) &&
             solidSceneFor(transition.currentState, nav.tab)
         ) {
@@ -581,7 +587,14 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val wf by nav.workflow.collectAsState()
     val immersive = nav.tab == AppTab.T2I && wf.isNotBlank()
-    CompositionLocalProvider(LocalExtraBottom provides 88.dp + navBottom) {
+    // r1.3.2：品牌底栏高度不同（Claude 52dp 仅图标条；Fuji 24dp 黑片边 + 56dp 相纸条），
+    // 内容底部预留随之调整；底栏内部用 (LocalExtraBottom - 14dp) 定位。
+    val dockBase = when {
+        isFuji() -> 104.dp
+        isClaude() -> 76.dp
+        else -> 88.dp
+    }
+    CompositionLocalProvider(LocalExtraBottom provides dockBase + navBottom) {
         Box(Modifier.fillMaxSize()) {
             // r27.2：共享背景已提到 AppNav 根，这里只留非沉浸页的遮罩和内容。
             // r28：工作流/库、模型两页改成玻璃卡，遮罩要薄一点，否则背景被糊死、玻璃看不出来。

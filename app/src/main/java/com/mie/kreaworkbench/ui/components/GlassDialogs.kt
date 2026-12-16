@@ -90,9 +90,32 @@ import androidx.compose.foundation.BorderStroke
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.mie.kreaworkbench.ui.motion.HeroEasing
+import com.mie.kreaworkbench.ui.theme.ClaudeCanvas
+import com.mie.kreaworkbench.ui.theme.ClaudeInk
+import com.mie.kreaworkbench.ui.theme.ClaudeSecondary
+import com.mie.kreaworkbench.ui.theme.ClaudeSurface
 import com.mie.kreaworkbench.ui.theme.Ember
+import com.mie.kreaworkbench.ui.theme.FujiGreen
+import com.mie.kreaworkbench.ui.theme.FujiHairline
+import com.mie.kreaworkbench.ui.theme.FujiInk
+import com.mie.kreaworkbench.ui.theme.FujiInk2
+import com.mie.kreaworkbench.ui.theme.FujiInk3
+import com.mie.kreaworkbench.ui.theme.FujiPaper
+import com.mie.kreaworkbench.ui.theme.FujiRed
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitSheetShape
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,6 +126,8 @@ import kotlin.math.roundToInt
 val GlassPanelFallback: Color
     @Composable @ReadOnlyComposable
     get() = when {
+        isClaude() -> if (LocalIsDark.current) Color(0xFF22201C) else ClaudeSurface
+        isFuji() -> if (LocalIsDark.current) Color(0xFF1C1C1A) else FujiPaper
         isClassic() -> MaterialTheme.colorScheme.surfaceContainerHigh
         LocalIsDark.current -> Color(0xFF191A1F)
         else -> Color(0xFFF7F8FA)
@@ -119,6 +144,10 @@ val GlassPanelTint: Color
 val GlassDanger: Color
     @Composable @ReadOnlyComposable
     get() = when {
+        // Claude：危险动作也用墨色加粗（一屏只一个墨块原则下不做第二处彩色）；
+        // Fuji：胶片红，每屏只此一处。
+        isClaude() -> if (LocalIsDark.current) Color(0xFFF5F0E8) else ClaudeInk
+        isFuji() -> FujiRed
         isClassic() -> MaterialTheme.colorScheme.error
         LocalIsDark.current -> Color(0xFFFF8A80)
         else -> Ember
@@ -451,8 +480,34 @@ fun GlassAlertDialog(
             dismissOnClickOutside = properties.dismissOnClickOutside,
         ) {
             val eat = remember { MutableInteractionSource() }
-            val shape = RoundedCornerShape(24.dp)
+            val brand = isBrandKit()
+            val shape = when {
+                isClaude() -> RoundedCornerShape(20.dp)
+                isFuji() -> RoundedCornerShape(4.dp)
+                else -> RoundedCornerShape(24.dp)
+            }
             val panel = LocalGlassPanelProgress.current
+            val titleStyle = when {
+                isClaude() -> TextStyle(
+                    color = kitInk(),
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
+                )
+                isFuji() -> TextStyle(
+                    color = kitInk(),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    lineHeight = 25.sp,
+                )
+                else -> MaterialTheme.typography.headlineSmall
+            }
+            val bodyStyle = when {
+                isClaude() -> TextStyle(color = kitInk2(), fontSize = 13.sp, lineHeight = 23.sp)
+                isFuji() -> TextStyle(color = kitInk2(), fontSize = 12.sp, lineHeight = 22.sp)
+                else -> MaterialTheme.typography.bodyMedium
+            }
             Box(
                 Modifier.fillMaxSize().systemBarsPadding(),
                 contentAlignment = Alignment.Center,
@@ -473,7 +528,17 @@ fun GlassAlertDialog(
                             }
                             .clickable(interactionSource = eat, indication = null, onClick = {})
                             .glassPanel(shape)
-                            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+                            .then(
+                                if (isFuji()) {
+                                    Modifier.border(1.dp, Color(0x33121212), shape)
+                                } else Modifier
+                            )
+                            .padding(
+                                start = if (brand) 20.dp else 24.dp,
+                                end = if (brand) 20.dp else 24.dp,
+                                top = if (brand) 20.dp else 24.dp,
+                                bottom = if (brand) 12.dp else 12.dp,
+                            ),
                     ) {
                         if (icon != null) {
                             Box(
@@ -482,11 +547,17 @@ fun GlassAlertDialog(
                             ) { icon() }
                         }
                         if (title != null) {
-                            Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { title() }
+                            CompositionLocalProvider(LocalContentColor provides kitInk()) {
+                                ProvideTextStyle(titleStyle) {
+                                    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { title() }
+                                }
+                            }
                         }
                         if (text != null) {
-                            CompositionLocalProvider(LocalContentColor provides ImmersiveInkMuted) {
-                                Box(Modifier.fillMaxWidth()) { text() }
+                            CompositionLocalProvider(LocalContentColor provides kitInk2()) {
+                                ProvideTextStyle(bodyStyle) {
+                                    Box(Modifier.fillMaxWidth()) { text() }
+                                }
                             }
                         }
                         Row(
@@ -530,7 +601,7 @@ fun GlassDialog(
             Box(if (properties.usePlatformDefaultWidth) padded else padded.graphicsLayer { alpha = panel.value }) {
                 if (properties.usePlatformDefaultWidth) {
                     val eat = remember { MutableInteractionSource() }
-                    val shape = RoundedCornerShape(24.dp)
+                    val shape = if (isBrandKit()) kitSheetShape().let { RoundedCornerShape(if (isFuji()) 4.dp else 20.dp) } else RoundedCornerShape(24.dp)
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         GlassChrome {
                             Box(
@@ -566,6 +637,8 @@ fun GlassDragHandle() {
             .size(width = 36.dp, height = 4.dp)
             .background(
                 when {
+                    isClaude() -> if (LocalIsDark.current) Color(0x66F5F0E8) else Color(0xFFD9D5CB)
+                    isFuji() -> FujiInk3
                     isClassic() -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
                     LocalIsDark.current -> Color.White.copy(alpha = 0.45f)
                     else -> Color(0x2E111114)
@@ -620,9 +693,14 @@ private fun GlassSheetPanel(
     // 首帧还量不到面板高度，先用整屏高度把它挪到屏外，避免在终点闪一帧。
     var sheetHeight by remember { mutableIntStateOf(0) }
     val eat = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val shape = if (isBrandKit()) kitSheetShape() else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     // 底部弹层的面：毛玻璃与对话框同色；经典下用 Material 底部弹层默认面（surfaceContainerLow）。
-    val face = if (isClassic()) MaterialTheme.colorScheme.surfaceContainerLow else GlassPanelFallback
+    val face = when {
+        isClaude() -> if (LocalIsDark.current) Color(0xFF22201C) else ClaudeCanvas
+        isFuji() -> if (LocalIsDark.current) Color(0xFF1C1C1A) else FujiPaper
+        isClassic() -> MaterialTheme.colorScheme.surfaceContainerLow
+        else -> GlassPanelFallback
+    }
     GlassChrome {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()

@@ -33,7 +33,18 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mie.kreaworkbench.ui.theme.LocalIsDark
 import com.mie.kreaworkbench.ui.theme.cardBorder
+import com.mie.kreaworkbench.ui.theme.isBrandKit
+import com.mie.kreaworkbench.ui.theme.isClaude
 import com.mie.kreaworkbench.ui.theme.isClassic
+import com.mie.kreaworkbench.ui.theme.isFuji
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitCardShape
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitSunk
 
 /** 玻璃弹层里为 true。模型和采样页不包这层，控件保持原来的配色。 */
 val LocalGlassChrome = staticCompositionLocalOf { false }
@@ -84,7 +95,34 @@ fun glassColorScheme(): ColorScheme {
 
 @Composable
 fun glassTextFieldColors() =
-    if (isClassic()) {
+    if (isBrandKit()) {
+        OutlinedTextFieldDefaults.colors(
+            focusedTextColor = kitInk(),
+            unfocusedTextColor = kitInk(),
+            disabledTextColor = kitInk3(),
+            focusedContainerColor = kitCard(),
+            unfocusedContainerColor = kitCard(),
+            disabledContainerColor = kitCard().copy(alpha = 0.5f),
+            cursorColor = kitInk(),
+            errorCursorColor = MaterialTheme.colorScheme.error,
+            focusedBorderColor = kitInk().copy(alpha = 0.55f),
+            unfocusedBorderColor = kitHairline(),
+            disabledBorderColor = kitHairline(),
+            errorBorderColor = MaterialTheme.colorScheme.error,
+            focusedPlaceholderColor = kitInk3(),
+            unfocusedPlaceholderColor = kitInk3(),
+            disabledPlaceholderColor = kitInk3(),
+            focusedLabelColor = kitInk2(),
+            unfocusedLabelColor = kitInk3(),
+            disabledLabelColor = kitInk3(),
+            focusedLeadingIconColor = kitInk2(),
+            unfocusedLeadingIconColor = kitInk3(),
+            focusedTrailingIconColor = kitInk2(),
+            unfocusedTrailingIconColor = kitInk3(),
+            focusedSupportingTextColor = kitInk3(),
+            unfocusedSupportingTextColor = kitInk3(),
+        )
+    } else if (isClassic()) {
         OutlinedTextFieldDefaults.colors()
     } else {
         val dark = LocalIsDark.current
@@ -151,7 +189,8 @@ fun GlassCard(
     glassFields: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.large
+    val brand = isBrandKit()
+    val shape = if (brand) kitCardShape() else MaterialTheme.shapes.large
     val fields = glassFields || LocalGlassFields.current
     val classic = isClassic()
     CompositionLocalProvider(
@@ -166,13 +205,13 @@ fun GlassCard(
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>())
                 .clip(shape)
                 .then(
-                    if (classic) {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceBright)
-                    } else {
-                        Modifier.background(if (LocalIsDark.current) Color(0x33000000) else Color.White.copy(alpha = 0.92f))
+                    when {
+                        brand -> Modifier.background(kitCard())
+                        classic -> Modifier.background(MaterialTheme.colorScheme.surfaceBright)
+                        else -> Modifier.background(if (LocalIsDark.current) Color(0x33000000) else Color.White.copy(alpha = 0.92f))
                     },
                 )
-                .border(1.dp, if (classic) cardBorder() else ImmersiveHairline, shape)
+                .border(1.dp, if (brand) kitHairline() else if (classic) cardBorder() else ImmersiveHairline, shape)
                 .padding(padding),
             content = content,
         )
@@ -180,7 +219,7 @@ fun GlassCard(
 }
 
 @Composable
-fun glassSwitchColors() = if (isClassic()) SwitchDefaults.colors() else if (LocalIsDark.current) {
+fun glassSwitchColors() = if (isBrandKit()) kitSwitchColors() else if (isClassic()) SwitchDefaults.colors() else if (LocalIsDark.current) {
         SwitchDefaults.colors(
             checkedThumbColor = Color.White,
             checkedTrackColor = Color.White.copy(alpha = 0.45f),
@@ -211,7 +250,16 @@ fun glassSwitchColors() = if (isClassic()) SwitchDefaults.colors() else if (Loca
     }
 
 @Composable
-fun glassSliderColors() = if (isClassic()) SliderDefaults.colors() else if (LocalIsDark.current) {
+fun glassSliderColors() = if (isBrandKit()) {
+    SliderDefaults.colors(
+        thumbColor = if (isFuji()) kitAccent() else kitInk(),
+        activeTrackColor = if (isFuji()) kitAccent() else kitInk(),
+        inactiveTrackColor = kitHairline(),
+        disabledThumbColor = kitInk3(),
+        disabledActiveTrackColor = kitHairline(),
+        disabledInactiveTrackColor = kitHairline(),
+    )
+} else if (isClassic()) SliderDefaults.colors() else if (LocalIsDark.current) {
         SliderDefaults.colors(
             thumbColor = Color.White,
             activeTrackColor = Color.White.copy(alpha = 0.85f),
@@ -233,7 +281,15 @@ fun glassSliderColors() = if (isClassic()) SliderDefaults.colors() else if (Loca
 
 /** 玻璃底上的勾选框：选中实心 ink/白、勾反色，未选是描边。 */
 @Composable
-fun glassCheckboxColors() = if (isClassic()) CheckboxDefaults.colors() else if (LocalIsDark.current) {
+fun glassCheckboxColors() = if (isBrandKit()) {
+    CheckboxDefaults.colors(
+        checkedColor = if (isFuji()) kitAccent() else kitInk(),
+        checkmarkColor = Color.White,
+        uncheckedColor = kitInk3(),
+        disabledCheckedColor = kitHairline(),
+        disabledUncheckedColor = kitHairline(),
+    )
+} else if (isClassic()) CheckboxDefaults.colors() else if (LocalIsDark.current) {
         CheckboxDefaults.colors(
             checkedColor = Color.White,
             checkmarkColor = Color.Black,
@@ -252,7 +308,14 @@ fun glassCheckboxColors() = if (isClassic()) CheckboxDefaults.colors() else if (
     }
 
 @Composable
-fun glassToggleButtonColors() = if (isClassic()) ToggleButtonDefaults.toggleButtonColors() else if (LocalIsDark.current) {
+fun glassToggleButtonColors() = if (isBrandKit()) {
+    ToggleButtonDefaults.toggleButtonColors(
+        containerColor = kitSunk(),
+        contentColor = kitInk(),
+        checkedContainerColor = kitInk(),
+        checkedContentColor = Color.White,
+    )
+} else if (isClassic()) ToggleButtonDefaults.toggleButtonColors() else if (LocalIsDark.current) {
         ToggleButtonDefaults.toggleButtonColors(
             containerColor = Color.White.copy(alpha = 0.12f),
             contentColor = ImmersiveInk,
@@ -269,7 +332,18 @@ fun glassToggleButtonColors() = if (isClassic()) ToggleButtonDefaults.toggleButt
     }
 
 @Composable
-fun glassChipColors() = if (isClassic()) FilterChipDefaults.filterChipColors() else if (LocalIsDark.current) {
+fun glassChipColors() = if (isBrandKit()) {
+    FilterChipDefaults.filterChipColors(
+        containerColor = kitSunk(),
+        labelColor = kitInk2(),
+        iconColor = kitInk2(),
+        selectedContainerColor = if (isFuji()) kitAccent() else kitInk(),
+        selectedLabelColor = Color.White,
+        selectedLeadingIconColor = Color.White,
+        disabledContainerColor = kitSunk().copy(alpha = 0.5f),
+        disabledLabelColor = kitInk3(),
+    )
+} else if (isClassic()) FilterChipDefaults.filterChipColors() else if (LocalIsDark.current) {
         FilterChipDefaults.filterChipColors(
             containerColor = Color.White.copy(alpha = 0.08f),
             labelColor = ImmersiveInk,
