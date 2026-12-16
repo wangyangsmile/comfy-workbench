@@ -87,15 +87,30 @@ import com.mie.kreaworkbench.ui.theme.kitHairline
 import com.mie.kreaworkbench.ui.theme.kitInk
 import com.mie.kreaworkbench.ui.theme.kitPaper
 
-/** 底栏四格：生成 / 库 / 设置 / 相册。「模型和采样」已并入生成页齿轮弹层，不再是独立 tab。 */
+/**
+ * 全部页面 tab。注意枚举顺序只用于内部兼容与转场兜底，**底栏显示顺序由 [DockTabOrder] 决定**。
+ * WORKFLOWS（「流」）从底栏移出，作为生成页顶部的入口，转场时按 T2I 的位置算方向。
+ */
 enum class AppTab(@StringRes val labelRes: Int) {
     T2I(R.string.tab_generate),
     WORKFLOWS(R.string.tab_library),
     SETTINGS(R.string.title_settings),
 
-    /** 服务器图库（ComfyUI output 整目录）。按需求放在底栏最右。 */
+    /** 服务器图库（ComfyUI output 整目录）。底栏最左。 */
     GALLERY(R.string.tab_gallery),
 }
+
+/** 底栏三项，顺序即视觉顺序：图库 / 生成 / 设置。三套主题共用。 */
+val DockTabOrder: List<AppTab> = listOf(AppTab.GALLERY, AppTab.T2I, AppTab.SETTINGS)
+
+/** 「流」是生成页的子页，停在流页时底栏的「生成」保持选中。 */
+fun dockTabSelected(tab: AppTab, item: AppTab): Boolean =
+    tab == item || (tab == AppTab.WORKFLOWS && item == AppTab.T2I)
+
+/** 转场方向按底栏视觉顺序算，不用枚举 ordinal（GALLERY 的 ordinal 是 3，按它算方向会反）。 */
+fun dockTabPosition(tab: AppTab): Int = DockTabOrder.indexOf(
+    if (tab == AppTab.WORKFLOWS) AppTab.T2I else tab,
+).coerceAtLeast(0)
 
 @Composable
 fun KreaCard(
@@ -229,8 +244,8 @@ fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Mod
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            AppTab.entries.forEach { item ->
-                val selected = tab == item
+            DockTabOrder.forEach { item ->
+                val selected = dockTabSelected(tab, item)
                 val ink = when {
                     selected && classic -> scheme.primary
                     selected -> ImmersiveInk
@@ -325,8 +340,8 @@ private fun ClaudeDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceAround,
         ) {
-            AppTab.entries.forEach { item ->
-                val selected = tab == item
+            DockTabOrder.forEach { item ->
+                val selected = dockTabSelected(tab, item)
                 val press = remember { MutableInteractionSource() }
                 Box(
                     Modifier
@@ -402,8 +417,8 @@ private fun FujiDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier
                     drawLine(FujiHairline, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
                 },
         ) {
-            AppTab.entries.forEach { item ->
-                val selected = tab == item
+            DockTabOrder.forEach { item ->
+                val selected = dockTabSelected(tab, item)
                 val press = remember { MutableInteractionSource() }
                 Box(
                     Modifier

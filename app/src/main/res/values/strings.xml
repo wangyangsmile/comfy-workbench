@@ -43,7 +43,7 @@
     <string name="already_saved">Already saved</string>
     <string name="err_save_to_library">Could not save</string>
     <string name="tab_generate">Generate</string>
-    <string name="tab_library">Library</string>
+    <string name="tab_library">Flow</string>
     <string name="tab_models">Models</string>
     <string name="title_models">Models &amp; Sampling</string>
     <string name="title_settings">Settings</string>
@@ -267,7 +267,7 @@
     <string name="empty_state_no_server_body">Enter your PC\'s LAN address (same Wi-Fi) and test the connection.</string>
     <string name="empty_state_configure_server">Set up server</string>
     <string name="empty_state_pick_template">Pick a template to start</string>
-    <string name="empty_state_no_builtins">All built-in templates were deleted. Restore them from the Workflows tab.</string>
+    <string name="empty_state_no_builtins">All built-in templates were deleted. Restore them from Flow.</string>
     <string name="empty_state_import_own">Import your own workflow</string>
     <string name="range_hint">Range: %1$s ~ %2$s</string>
     <string name="category_count">%1$s (%2$d)</string>
@@ -349,7 +349,7 @@
     <string name="current_workflow">Current workflow: %1$s</string>
     <string name="restore_defaults">Restore defaults</string>
     <string name="restore_body">Restore settings on this page to the imported defaults? Prompt, size, seed, and batch count stay as they are.</string>
-    <string name="err_need_library">Import a prompt library on the Library tab first</string>
+    <string name="err_need_library">Import a prompt library in Flow first</string>
     <string name="err_need_reference">Select a reference image</string>
     <string name="err_cannot_read_image">Cannot read the image</string>
     <string name="err_workflow_deleted">This workflow was deleted</string>
@@ -803,7 +803,7 @@
     <string name="model_switch_title">Switch base model</string>
     <string name="card_more_options">More options</string>
     <string name="empty_state_no_workflows">No workflows yet</string>
-    <string name="empty_state_no_workflows_body">Import one on the Library tab, or tap the button below to pick a JSON file.</string>
+    <string name="empty_state_no_workflows_body">Import one in Flow, or tap the button below to pick a JSON file.</string>
     <string name="gallery_download_action">Save to phone</string>
     <string name="gallery_downloading">Saving…</string>
     <string name="gallery_download_done">Saved %1$d image(s) to your phone</string>

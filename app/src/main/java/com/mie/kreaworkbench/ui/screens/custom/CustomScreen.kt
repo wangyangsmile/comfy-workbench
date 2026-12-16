@@ -204,6 +204,8 @@ fun CustomScreen(
     pendingWorkflowId: String?,
     onConsumePending: () -> Unit,
     onPreviewClick: (Int) -> Unit = {},
+    /** r1.3.3：生成页顶部「流」按钮——进入工作流/库页（原刷新钮位置）。 */
+    onOpenFlows: () -> Unit = {},
     vm: CustomModel = viewModel(),
     // r55：生成页 chrome（底栏生成/齿轮/胶囊/摘要 + 顶部表单区）显隐。即时预览大图态
     // 单击根背景时由 AppNav 切换；false = 全藏（对标图库看大图，但不进 Viewer）。默认 true。
@@ -362,17 +364,7 @@ fun CustomScreen(
             onPickGallery = { sheet = true },
             onPickVideo = { pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
             onPickVideoGallery = { videoSheet = true },
-            onRefresh = {
-                if (!vm.refreshing) {
-                    vm.refreshAll { err ->
-                        notify(
-                            toaster, uiCtx,
-                            if (err == null) uiCtx.getString(R.string.refresh_done)
-                            else uiCtx.getString(R.string.refresh_failed, err),
-                        )
-                    }
-                }
-            },
+            onOpenFlows = onOpenFlows,
             modifier = Modifier.weight(1f),
         )
         // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
@@ -1183,7 +1175,58 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
     )
 }
 
-/** 生成页主区（r1.3.0）：页头（大标题 + 刷新钮；删掉「ComfyUI · 已连接」小字）+ 白卡预览
+/** r1.3.3：生成页顶部「流」键，替换原刷新钮。三套主题各有形态，但都带可读的「流」字。
+ *  中文不进等宽字体；这是从底栏移上来的唯一工作流入口。 */
+@Composable
+private fun GenFlowKey(onClick: () -> Unit) {
+    val label = stringResource(R.string.tab_library)
+    when {
+        isClaude() -> {
+            val shape = RoundedCornerShape(50)
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(shape)
+                    .background(kitSunk())
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = kitInk(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        isFuji() -> {
+            val shape = RoundedCornerShape(3.dp)
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(shape)
+                    .background(Color.Transparent)
+                    .border(1.dp, kitHairline(), shape)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = kitInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        else -> {
+            val ring = RoundedCornerShape(50)
+            Box(
+                Modifier
+                    .padding(bottom = 1.dp)
+                    .size(40.dp)
+                    .clip(ring)
+                    .immersiveGlass(20.dp, ring)
+                    .border(1.dp, ImmersiveHairline, ring)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = ImmersiveInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** 生成页主区（r1.3.3）：页头（大标题 + 「流」键；删掉「ComfyUI · 已连接」小字）+ 白卡预览
  *  （吃满剩余高度，最近成品可左右翻页、右上角 1/N、生成中底部细进度条）+ 卡下 meta 行；
  *  文本结果 / 负向词高度封顶内部滚动，不挤占预览。 */
 @Composable
@@ -1203,7 +1246,7 @@ private fun GenStage(
     onPickGallery: () -> Unit,
     onPickVideo: () -> Unit,
     onPickVideoGallery: () -> Unit,
-    onRefresh: () -> Unit,
+    onOpenFlows: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalIsDark.current
@@ -1222,7 +1265,7 @@ private fun GenStage(
             .statusBarsPadding()
             .padding(horizontal = 13.dp),
     ) {
-        // 页头：Apple 大标题 + 玻璃刷新钮；Claude 宋体标题 + 小圆钮；Fuji 刻字标题 + 绿色盒面张数戳
+        // 页头：Apple 大标题 + 玻璃「流」键；Claude 宋体标题 + 小圆键；Fuji 刻字标题 + 绿色盒面张数戳
         if (isBrandKit()) {
             val headCount = if (media.isEmpty()) vm.totalCount() else media.size.coerceAtMost(99)
             com.mie.kreaworkbench.ui.components.KitPageHeader(
@@ -1234,14 +1277,7 @@ private fun GenStage(
                         if (isFuji()) {
                             KitStamp(count = headCount.toString().padStart(2, '0'), unit = "EXP")
                         }
-                        KitIconKey(
-                            icon = Lucide.RefreshCw,
-                            desc = stringResource(R.string.action_refresh),
-                            onClick = { if (!vm.refreshing) onRefresh() },
-                            enabled = !vm.refreshing,
-                            size = 34.dp,
-                            iconSize = 15.dp,
-                        )
+                        GenFlowKey(onClick = onOpenFlows)
                     }
                 },
             )
@@ -1261,28 +1297,7 @@ private fun GenStage(
                 lineHeight = 30.sp,
                 modifier = Modifier.weight(1f),
             )
-            val ring = RoundedCornerShape(50)
-            Box(
-                Modifier
-                    .padding(bottom = 1.dp)
-                    .size(40.dp)
-                    .clip(ring)
-                    .immersiveGlass(20.dp, ring)
-                    .border(1.dp, ImmersiveHairline, ring)
-                    .clickable(enabled = !vm.refreshing, onClick = onRefresh),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (vm.refreshing) {
-                    ContainedLoadingIndicator(Modifier.size(16.dp))
-                } else {
-                    Icon(
-                        Lucide.RefreshCw,
-                        contentDescription = stringResource(R.string.action_refresh),
-                        tint = ImmersiveInk,
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
-            }
+            GenFlowKey(onClick = onOpenFlows)
         }
         }
         // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
@@ -1299,7 +1314,7 @@ private fun GenStage(
                     liveFrame != null -> Image(
                         bitmap = liveFrame.asImageBitmap(),
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
                     pages.isNotEmpty() -> HorizontalPager(
@@ -1322,7 +1337,7 @@ private fun GenStage(
                                         .crossfade(true)
                                         .build(),
                                     contentDescription = stringResource(R.string.gacha_hero_open),
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }

@@ -70,6 +70,7 @@ import com.mie.kreaworkbench.data.workflows.ImportedWorkflowMeta
 import com.mie.kreaworkbench.ui.components.AppTab
 import com.mie.kreaworkbench.ui.components.BottomDock
 import com.mie.kreaworkbench.ui.components.ChromeFade
+import com.mie.kreaworkbench.ui.components.dockTabPosition
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassHostOverlay
 import com.mie.kreaworkbench.ui.components.GlassHostProvider
@@ -672,18 +673,20 @@ private fun ClassicPageVeil() {
     )
 }
 
-/** r54：Tab 切换方向滑入。非 classic 按 ordinal 方向——向右（ordinal 变大）新页从右进、旧页向左出，
- *  向左相反；偏移全宽，比 Overlay 栈的 1/4 幅度更有方向感。classic 仍只做淡入淡出（低端机档，零回归）；
- *  同 ordinal（不应发生）退回轻 fade 兜底，避免空滑。 */
+/** r54：Tab 切换方向滑入。非 classic 按底栏视觉顺序（图库→生成→设置）算方向——向右新页从右进、
+ *  旧页向左出，向左相反；偏移全宽，比 Overlay 栈的 1/4 幅度更有方向感。classic 仍只做淡入淡出
+ *  （低端机档，零回归）；同位置（生成 ↔ 流是同一视觉格）走轻 fade，避免空滑。 */
 private fun tabContentTransform(initial: AppTab, target: AppTab, classic: Boolean): ContentTransform {
     if (classic) {
         // 经典主题：低端机档，只留淡入淡出（r54 略加长到可感知）。
         return fadeIn(tween(260, delayMillis = 90)) togetherWith fadeOut(tween(140))
     }
-    if (initial == target) {
+    val from = dockTabPosition(initial)
+    val to = dockTabPosition(target)
+    if (from == to) {
         return fadeIn(tween(210, delayMillis = 90)) togetherWith fadeOut(tween(90))
     }
-    val toRight = target.ordinal > initial.ordinal
+    val toRight = to > from
     val enter = slideInHorizontally(tween(300, easing = EmphasizedDecelerate)) { if (toRight) it else -it } +
         fadeIn(tween(300))
     val exit = slideOutHorizontally(tween(220, easing = EmphasizedAccelerate)) { if (toRight) -it else it } +
@@ -733,6 +736,8 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                                 if (ids.isNotEmpty()) nav.openViewer(ids, page.coerceIn(0, ids.lastIndex))
                             },
                             chromeVisible = genChromeVisible,
+                            // r1.3.3：底栏「工作流/库」已移出，生成页顶部「流」键从这里进入。
+                            onOpenFlows = { nav.tab = AppTab.WORKFLOWS },
                         )
                     }
                 }

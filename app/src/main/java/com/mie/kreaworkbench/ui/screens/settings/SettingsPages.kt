@@ -1293,7 +1293,13 @@ private fun BrandAppearance(
             Row(Modifier.fillMaxWidth()) {
                 StyleChoices.forEachIndexed { i, kind ->
                     val on = i == selectedIdx
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .clickable { if (!on) onPickStyle(kind) },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             styleLabel(kind).uppercase(),
                             color = if (on) kitInk() else kitInk3(),
