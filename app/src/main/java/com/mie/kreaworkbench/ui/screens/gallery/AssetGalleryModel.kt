@@ -63,17 +63,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
         private set
 
-    // ——— r1.4.0：评分筛选 / 搜索；r1.4.1：版本组合并 ———
-    var ratingFilter by mutableStateOf(0) // 0=全部，-1=未评分，1..5=最低分
-        private set
-    var searchQuery by mutableStateOf("")
-        private set
-
-    private fun ratingParam(): String? = when {
-        ratingFilter == -1 -> "none"
-        ratingFilter in 1..5 -> ratingFilter.toString()
-        else -> null
-    }
+    // ——— r1.4.2：评分/搜索已移除；只保留版本组合并 ———
 
     val selecting: Boolean get() = picking || selection.isNotEmpty()
 
@@ -138,11 +128,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 total = null
                 return
             }
-            val page = api.filteredPage(
-                offset = 0,
-                rating = ratingParam(),
-                q = searchQuery.takeIf { it.isNotBlank() },
-            )
+            val page = api.filteredPage(offset = 0)
             offset = GALLERY_PAGE_SIZE
             val visible = page.items.filterNot { it.inTrash }
             items = visible
@@ -173,11 +159,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 var guard = 0
                 var added = 0
                 while (guard < 3) {
-                    val page = api.filteredPage(
-                        offset = offset,
-                        rating = ratingParam(),
-                        q = searchQuery.takeIf { it.isNotBlank() },
-                    )
+                    val page = api.filteredPage(offset = offset)
                     offset += GALLERY_PAGE_SIZE
                     hasMore = page.hasMore
                     page.total?.let { total = it }
@@ -200,43 +182,6 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ——— r1.4.0 评分 / r1.4.1 版本组 ———
-
-    fun applyRatingFilter(value: Int) {
-        ratingFilter = value
-        refresh()
-    }
-
-    fun setSearch(q: String) {
-        searchQuery = q
-    }
-
-    fun submitSearch() = refresh()
-
-    /** 大图页单张评分：不走多选集。 */
-    fun rateOne(id: String, rating: Int, onDone: (Int) -> Unit) {
-        viewModelScope.launch {
-            val changed = try {
-                api.setRating(listOf(id), rating)
-            } catch (t: Throwable) {
-                0
-            }
-            onDone(changed)
-        }
-    }
-
-    fun rateSelected(rating: Int, onDone: (Int) -> Unit) {
-        val ids = selection.toList()
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            val changed = try {
-                api.setRating(ids, rating)
-            } catch (t: Throwable) {
-                0
-            }
-            onDone(changed)
-            refresh()
-        }
-    }
 
     /**
      * 合并版本：相册里多选几张相似图 → 直接并成一组（不命名、不弹确认）。

@@ -267,10 +267,7 @@ fun AssetGalleryScreen(
                 }
             }
 
-            // r1.4.1：评分筛选 / 搜索（文件夹浏览已移除）
-            if (!vm.trashMode) {
-                GalleryToolsBar(vm = vm)
-            }
+            // r1.4.2：评分与搜索工具条已整体移除
 
             if (vm.trashMode) {
                 TrashPane(vm = vm)
@@ -369,20 +366,12 @@ fun AssetGalleryScreen(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-            // r1.4.1：评分 / 合并版本快捷条独立成行，放在主工具条上方（不再压住下载/待删除）
+            // r1.4.2：只保留「合并版本」快捷条（评分已整体移除）
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 13.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                listOf(1, 3, 5).forEach { n ->
-                    NavChip(icon = Lucide.Star, desc = "$n 星", active = false, label = "$n 星") {
-                        vm.rateSelected(n) { changed ->
-                            notify(toaster, ctx, ctx.getString(R.string.gal_rate_set) + " $changed")
-                        }
-                    }
-                }
-                Spacer(Modifier.weight(1f))
                 NavChip(
                     icon = Lucide.Layers2,
                     desc = stringResource(R.string.gal_group_create),
@@ -398,6 +387,7 @@ fun AssetGalleryScreen(
                         )
                     }
                 }
+                Spacer(Modifier.weight(1f))
             }
             if (isBrandKit()) {
                 val doDownload: () -> Unit = {
@@ -993,67 +983,6 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = onAction, colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk)) {
             Text(action)
-        }
-    }
-}
-
-/** r1.4.1：相册工具条——评分筛选 + 搜索（文件夹浏览已按反馈移除）。 */
-@Composable
-private fun GalleryToolsBar(vm: AssetGalleryModel) {
-    var showSearch by remember { mutableStateOf(false) }
-    var searchText by remember { mutableStateOf("") }
-
-    Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val ratingLabel = when (vm.ratingFilter) {
-                0 -> stringResource(R.string.gal_rating_all)
-                -1 -> stringResource(R.string.gal_rating_unrated)
-                else -> stringResource(R.string.gal_rating_min, vm.ratingFilter)
-            }
-            NavChip(
-                icon = Lucide.Star,
-                desc = ratingLabel,
-                active = vm.ratingFilter != 0,
-                label = ratingLabel,
-            ) {
-                vm.applyRatingFilter(when (vm.ratingFilter) { 0 -> 5; 5 -> 4; 4 -> 3; 3 -> 2; 2 -> 1; 1 -> -1; else -> 0 })
-            }
-            NavChip(
-                icon = Lucide.Search,
-                desc = stringResource(R.string.gal_search_short),
-                active = showSearch || vm.searchQuery.isNotBlank(),
-                label = vm.searchQuery.takeIf { it.isNotBlank() } ?: stringResource(R.string.gal_search_short),
-            ) {
-                showSearch = !showSearch
-                if (!showSearch && vm.searchQuery.isNotBlank()) {
-                    vm.setSearch("")
-                    vm.submitSearch()
-                }
-            }
-            Spacer(Modifier.weight(1f))
-        }
-        if (showSearch) {
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.gal_search), fontSize = 11.sp) },
-                    modifier = Modifier.weight(1f),
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp),
-                    colors = glassTextFieldColors(),
-                )
-                TextButton(onClick = {
-                    vm.setSearch(searchText)
-                    vm.submitSearch()
-                    showSearch = false
-                }) { Text(stringResource(R.string.action_ok)) }
-            }
         }
     }
 }

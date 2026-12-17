@@ -131,33 +131,14 @@ class AssetApi(
         return parseFolderListing(json)
     }
 
-    /** r1.4.1：按评分 / 关键词过滤的资产页（相册默认折叠版本组，只返回封面一张）。 */
-    suspend fun filteredPage(
-        offset: Int = 0,
-        rating: String? = null,
-        q: String? = null,
-    ): AssetPage {
-        val parts = mutableListOf(
-            "limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200),
-            "offset=${offset.coerceAtLeast(0)}",
-        )
-        rating?.takeIf { it.isNotBlank() }?.let { parts += "rating=" + URLEncoder.encode(it, "UTF-8") }
-        q?.takeIf { it.isNotBlank() }?.let { parts += "q=" + URLEncoder.encode(it, "UTF-8") }
+    /** r1.4.2：相册资产页（服务端默认折叠版本组，只返回封面一张；评分/搜索/文件夹已移除）。 */
+    suspend fun filteredPage(offset: Int = 0): AssetPage {
         val base = settings.baseUrl()
+        val q = "limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200) + "&offset=" + offset.coerceAtLeast(0)
         val json = http.callJson({
-            Request.Builder().url(base + "$ROOT/assets/query?" + parts.joinToString("&")).get().build()
+            Request.Builder().url(base + "$ROOT/assets/query?" + q).get().build()
         }, idempotent = true)
         return parseAssetPage(json)
-    }
-
-    suspend fun setRating(ids: List<String>, rating: Int): Int {
-        val body = JSONObject().put("ids", JSONArray().also { ids.forEach(it::put) }).put("rating", rating)
-        val base = settings.baseUrl()
-        val json = http.callJson({
-            Request.Builder().url(base + "$ROOT/assets/rating")
-                .post(jsonBody(body)).build()
-        }, idempotent = false)
-        return json.optInt("changed", 0)
     }
 
     suspend fun groups(): List<AssetGroup> {

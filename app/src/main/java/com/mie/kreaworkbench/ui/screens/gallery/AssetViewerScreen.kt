@@ -351,45 +351,26 @@ fun AssetViewerScreen(
                             }
                         }
                     }
-                    // r1.4.1：版本组里是「心型 = 设为封面」（实心红=当前封面）；普通图保留评分星
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (groupMode) {
-                            val target = current
-                            val isCover = target?.isCover == true
-                            KitIconKey(
-                                icon = Lucide.Heart,
-                                desc = stringResource(R.string.gal_versions_set_cover),
-                                onClick = {
-                                    if (target == null || isCover || vm.busy) return@KitIconKey
-                                    vm.setCover(target.groupId, target.id) { ok ->
-                                        if (ok) {
-                                            list = list.map { it.copy(isCover = it.id == target.id) }
-                                            notify(toaster, ctx, ctx.str(R.string.gal_versions_cover_set))
-                                        }
+                    // r1.4.2：评分星已移除；仅版本组保留「心型 = 设为封面」（红实心 = 当前封面）
+                    if (groupMode) {
+                        val target = current
+                        val isCover = target?.isCover == true
+                        KitIconKey(
+                            icon = Lucide.Heart,
+                            desc = stringResource(R.string.gal_versions_set_cover),
+                            onClick = {
+                                if (target == null || isCover || vm.busy) return@KitIconKey
+                                vm.setCover(target.groupId, target.id) { ok ->
+                                    if (ok) {
+                                        list = list.map { it.copy(isCover = it.id == target.id) }
+                                        notify(toaster, ctx, ctx.str(R.string.gal_versions_cover_set))
                                     }
-                                },
-                                size = 34.dp,
-                                iconSize = 16.dp,
-                                tint = if (isCover) FujiRed else ImmersiveInk,
-                            )
-                        } else {
-                            KitIconKey(
-                                icon = Lucide.Star,
-                                desc = stringResource(R.string.gal_rating),
-                                onClick = {
-                                    val target = current ?: return@KitIconKey
-                                    val next = if (target.rating >= 5) 0 else target.rating + 1
-                                    vm.rateOne(target.id, next) { changed ->
-                                        if (changed > 0) {
-                                            list = list.map { if (it.id == target.id) it.copy(rating = next) else it }
-                                        }
-                                        notify(toaster, ctx, ctx.getString(R.string.gal_rating_min, next))
-                                    }
-                                },
-                                size = 34.dp,
-                                iconSize = 15.dp,
-                            )
-                        }
+                                }
+                            },
+                            size = 34.dp,
+                            iconSize = 16.dp,
+                            tint = if (isCover) FujiRed else ImmersiveInk,
+                        )
                     }
                 }
             }

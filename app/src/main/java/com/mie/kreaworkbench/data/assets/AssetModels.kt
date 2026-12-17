@@ -53,8 +53,7 @@ data class RemoteAsset(
     val mime: String?,
     val size: Long,
     val createdAt: Long?,
-    /** r1.4.0：自研插件提供的评分（0-5）与所属照片组。 */
-    val rating: Int = 0,
+    /** 所属版本组（自研插件）。 */
     val groupId: String = "",
     val groupName: String = "",
     /** r1.4.1 版本组：组内成员数（非组 = 0）与是否当前封面。 */
@@ -134,7 +133,6 @@ fun parseRemoteAsset(o: JSONObject): RemoteAsset? {
         mime = o.optString("mime_type").trim().takeIf { it.isNotEmpty() && it != "null" },
         size = o.optLong("size", 0L),
         createdAt = parseCreatedAt(o),
-        rating = o.optInt("rating", 0),
         groupId = o.optString("group_id", ""),
         groupName = o.optString("group_name", ""),
         groupCount = o.optInt("group_count", 0),
