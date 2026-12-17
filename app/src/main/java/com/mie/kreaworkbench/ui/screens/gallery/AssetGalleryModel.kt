@@ -63,19 +63,17 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
         private set
 
-    // ——— r1.4.0：文件夹浏览 / 评分筛选 / 照片合并 ———
-    var folderPath by mutableStateOf("")
-        private set
-    var folders by mutableStateOf(FolderListing("output", "", "", 0, emptyList()))
-        private set
+    // ——— r1.4.0：评分筛选 / 搜索；r1.4.1：版本组合并 ———
     var ratingFilter by mutableStateOf(0) // 0=全部，-1=未评分，1..5=最低分
-        private set
-    var groups by mutableStateOf(emptyList<AssetGroup>())
-        private set
-    var activeGroup by mutableStateOf<AssetGroup?>(null)
         private set
     var searchQuery by mutableStateOf("")
         private set
+
+    private fun ratingParam(): String? = when {
+        ratingFilter == -1 -> "none"
+        ratingFilter in 1..5 -> ratingFilter.toString()
+        else -> null
+    }
 
     val selecting: Boolean get() = picking || selection.isNotEmpty()
 
@@ -142,9 +140,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             }
             val page = api.filteredPage(
                 offset = 0,
-                folder = folderPath.takeIf { it.isNotBlank() },
-                rating = ratingFilter.takeIf { it != 0 && it != -1 },
-                groupId = activeGroup?.id,
+                rating = ratingParam(),
                 q = searchQuery.takeIf { it.isNotBlank() },
             )
             offset = GALLERY_PAGE_SIZE
@@ -152,9 +148,6 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             items = visible
             hasMore = page.hasMore
             total = page.total
-            // 顺手拉目录树与分组列表（失败不影响主列表）
-            try { folders = api.folders(folderPath) } catch (_: Throwable) {}
-            try { groups = api.groups() } catch (_: Throwable) {}
             // 选中项收敛到还在列表里的（刷新后可能已不属于当前页）
             val alive = visible.mapTo(HashSet()) { it.id }
             if (selection.isNotEmpty()) selection = selection.filterTo(HashSet()) { it in alive }
@@ -182,9 +175,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 while (guard < 3) {
                     val page = api.filteredPage(
                         offset = offset,
-                        folder = folderPath.takeIf { it.isNotBlank() },
-                        rating = ratingFilter.takeIf { it != 0 && it != -1 },
-                        groupId = activeGroup?.id,
+                        rating = ratingParam(),
                         q = searchQuery.takeIf { it.isNotBlank() },
                     )
                     offset += GALLERY_PAGE_SIZE
@@ -208,19 +199,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ——— r1.4.0 文件夹 / 评分 / 合并操作 ———
-
-    fun openFolder(path: String) {
-        folderPath = path
-        activeGroup = null
-        refresh()
-    }
-
-    fun goUp() {
-        folderPath = folders.parent
-        activeGroup = null
-        refresh()
-    }
+    // ——— r1.4.0 评分 / r1.4.1 版本组 ———
 
     fun applyRatingFilter(value: Int) {
         ratingFilter = value
@@ -232,17 +211,6 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun submitSearch() = refresh()
-
-    fun openGroup(group: AssetGroup) {
-        activeGroup = group
-        folderPath = ""
-        refresh()
-    }
-
-    fun closeGroup() {
-        activeGroup = null
-        refresh()
-    }
 
     /** 大图页单张评分：不走多选集。 */
     fun rateOne(id: String, rating: Int, onDone: (Int) -> Unit) {
@@ -270,52 +238,70 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun createGroup(name: String, onDone: (AssetGroup?) -> Unit) {
+    /**
+     * 合并版本：相册里多选几张相似图 → 直接并成一组（不命名、不弹确认）。
+     * 第一张选中项做封面；之后相册列表里这组只显示封面这一张（带绿色「多版本」标注），
+     * 点开封面才在详情页里逐张看、换封面或删掉某一张。
+     */
+    fun mergeSelection(onDone: (Boolean) -> Unit) {
         val ids = selection.toList()
-        if (ids.isEmpty() || name.isBlank()) return
+        if (ids.size < 2 || busy) return
         viewModelScope.launch {
-            val group = try {
-                api.createGroup(name, ids, ids.first())
+            busy = true
+            val ok = try {
+                api.createGroup(ids, ids.first()).id.isNotBlank()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Throwable) {
-                null
+                false
+            } finally {
+                busy = false
             }
-            if (group != null) {
-                groups = api.groups()
-                exitPicking()
-            }
-            onDone(group)
-        }
-    }
-
-    fun addToGroup(groupId: String, onDone: (Int) -> Unit) {
-        val ids = selection.toList()
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            val changed = try { api.addToGroup(groupId, ids) } catch (_: Throwable) { 0 }
-            onDone(changed)
-            exitPicking()
-            refresh()
-        }
-    }
-
-    fun deleteGroup(id: String, onDone: (Boolean) -> Unit) {
-        viewModelScope.launch {
-            val ok = try { api.updateGroup(id, delete = true) } catch (_: Throwable) { false }
             if (ok) {
-                groups = groups.filterNot { it.id == id }
-                if (activeGroup?.id == id) activeGroup = null
+                picking = false
+                selection = emptySet()
+                refreshNow()
             }
             onDone(ok)
-            refresh()
         }
     }
 
-    /** 组内大图页单独移除一张：从组里摘出，不删文件（文件还在 output 里）。 */
-    fun removeFromGroup(ids: List<String>, onDone: (Int) -> Unit) {
+    /** 点开一个版本组封面：取回组内全部成员（封面排第一），交给大图页展示。 */
+    fun openGroupMembers(asset: RemoteAsset, onReady: (List<RemoteAsset>, Int) -> Unit) {
+        if (asset.groupId.isBlank()) {
+            onReady(listOf(asset), 0)
+            return
+        }
         viewModelScope.launch {
-            val changed = try { api.removeFromGroup(ids) } catch (_: Throwable) { 0 }
-            onDone(changed)
-            refresh()
+            val members = try {
+                api.groupMembers(asset.groupId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            val filtered = members.filterNot { it.inTrash }
+            if (filtered.isEmpty()) {
+                onReady(listOf(asset), 0)
+            } else {
+                val start = filtered.indexOfFirst { it.id == asset.id }.let { if (it < 0) 0 else it }
+                onReady(filtered, start)
+            }
+        }
+    }
+
+    /** 版本组里选封面。成功后刷新相册，回去时列表显示的就是新封面。 */
+    fun setCover(groupId: String, assetId: String, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = try {
+                api.setGroupCover(groupId, assetId) > 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                false
+            }
+            if (ok) refresh()
+            onDone(ok)
         }
     }
 

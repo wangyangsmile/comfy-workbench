@@ -146,7 +146,6 @@ fun AssetGalleryScreen(
     val ctx = LocalContext.current
     val toaster = LocalToaster.current
     var confirmTrash by remember { mutableStateOf(false) }
-    var showGroupDialog by remember { mutableStateOf(false) }
     val state = rememberLazyStaggeredGridState()
     val bottomInset = LocalExtraBottom.current
 
@@ -268,9 +267,9 @@ fun AssetGalleryScreen(
                 }
             }
 
-            // r1.4.0：文件夹 / 评分 / 分组 / 搜索 导航条
+            // r1.4.1：评分筛选 / 搜索（文件夹浏览已移除）
             if (!vm.trashMode) {
-                GalleryNavBar(vm = vm, toaster = toaster, ctx = ctx)
+                GalleryToolsBar(vm = vm)
             }
 
             if (vm.trashMode) {
@@ -326,6 +325,7 @@ fun AssetGalleryScreen(
                                     asset = item,
                                     model = model,
                                     ratio = vm.ratioOf(item.id),
+                                    groupCount = item.groupCount,
                                     selecting = vm.selecting,
                                     checked = vm.isSelected(item.id),
                                     onLoaded = { w, h -> vm.setRatio(item.id, w, h) },
@@ -333,6 +333,11 @@ fun AssetGalleryScreen(
                                     onClick = {
                                         if (vm.selecting) {
                                             vm.toggle(item.id)
+                                        } else if (item.groupId.isNotBlank() && item.groupCount > 1) {
+                                            // 版本组封面：只把这组几张交给大图页
+                                            vm.openGroupMembers(item) { members, start ->
+                                                onOpen(members, start)
+                                            }
                                         } else {
                                             onOpen(vm.items, index)
                                         }
@@ -360,6 +365,40 @@ fun AssetGalleryScreen(
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp),
         ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+            // r1.4.1：评分 / 合并版本快捷条独立成行，放在主工具条上方（不再压住下载/待删除）
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(1, 3, 5).forEach { n ->
+                    NavChip(icon = Lucide.Star, desc = "$n 星", active = false, label = "$n 星") {
+                        vm.rateSelected(n) { changed ->
+                            notify(toaster, ctx, ctx.getString(R.string.gal_rate_set) + " $changed")
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                NavChip(
+                    icon = Lucide.Layers2,
+                    desc = stringResource(R.string.gal_group_create),
+                    active = false,
+                    label = stringResource(R.string.gal_group_create),
+                    enabled = vm.selection.size >= 2 && !vm.busy,
+                ) {
+                    vm.mergeSelection { ok ->
+                        notify(
+                            toaster,
+                            ctx,
+                            ctx.getString(if (ok) R.string.gal_versions_merged else R.string.gal_versions_merge_failed),
+                        )
+                    }
+                }
+            }
             if (isBrandKit()) {
                 val doDownload: () -> Unit = {
                     notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
@@ -490,55 +529,9 @@ fun AssetGalleryScreen(
                     )
                 }
             }
-            // r1.4.0：评分 / 合并快捷条（三套主题共用）
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf(1, 3, 5).forEach { n ->
-                    NavChip(icon = Lucide.Star, desc = "$n 星", active = false) {
-                        vm.rateSelected(n) { changed ->
-                            notify(toaster, ctx, ctx.getString(R.string.gal_rate_set) + " $changed")
-                        }
-                    }
-                }
-                NavChip(icon = Lucide.Layers2, desc = stringResource(R.string.gal_group_create), active = false) {
-                    showGroupDialog = true
-                }
-            }
-            }
+            } // else
+            } // Column
         }
-    }
-
-    if (showGroupDialog) {
-        var name by remember { mutableStateOf("") }
-        GlassAlertDialog(
-            onDismissRequest = { showGroupDialog = false },
-            title = { Text(stringResource(R.string.gal_group_create)) },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.gal_group_name)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = glassTextFieldColors(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.createGroup(name) { g ->
-                        notify(toaster, ctx, ctx.getString(if (g != null) R.string.action_ok else R.string.action_cancel))
-                        if (g != null) showGroupDialog = false
-                    }
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showGroupDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
     }
 
     if (confirmTrash) {
@@ -687,6 +680,7 @@ private fun AssetCell(
     asset: RemoteAsset,
     model: Any,
     ratio: Float,
+    groupCount: Int = 0,
     selecting: Boolean,
     checked: Boolean,
     onLoaded: (Int, Int) -> Unit,
@@ -745,6 +739,33 @@ private fun AssetCell(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        // r1.4.1：版本组封面 → 图片下半部分绿色标注，提示这组有多版本
+        if (groupCount > 1) {
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(7.dp)
+                    .clip(RoundedCornerShape(if (isFuji()) 2.dp else 50.dp))
+                    .background(FujiGreen)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Lucide.Layers2,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(11.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    stringResource(R.string.gal_versions_badge, groupCount),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+        }
         // 多选角标：Apple/Fuji 方形（Fuji 绿方章），Claude 墨色圆
         if (selecting) {
             if (isFuji()) {
@@ -976,16 +997,11 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
     }
 }
 
-/**
- * r1.4.0：相册导航条——文件夹面包屑 + 评分筛选 + 分组 + 搜索。
- * 放在页头与网格之间；只在非待删除页显示。
- */
+/** r1.4.1：相册工具条——评分筛选 + 搜索（文件夹浏览已按反馈移除）。 */
 @Composable
-private fun GalleryNavBar(vm: AssetGalleryModel, toaster: ToasterState?, ctx: android.content.Context) {
-    var showGroups by remember { mutableStateOf(false) }
+private fun GalleryToolsBar(vm: AssetGalleryModel) {
     var showSearch by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
-    var groupNameDraft by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp)) {
         Row(
@@ -993,79 +1009,32 @@ private fun GalleryNavBar(vm: AssetGalleryModel, toaster: ToasterState?, ctx: an
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 面包屑：有路径/分组时点一下回根
-            val crumb = when {
-                vm.activeGroup != null -> vm.activeGroup!!.name
-                vm.folderPath.isNotBlank() -> vm.folderPath
-                else -> stringResource(R.string.gal_root)
-            }
-            Text(
-                crumb,
-                color = if (isBrandKit()) kitInk() else ImmersiveInk,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        when {
-                            vm.activeGroup != null -> vm.closeGroup()
-                            vm.folderPath.isNotBlank() -> vm.goUp()
-                        }
-                    },
-            )
-            NavChip(icon = Lucide.Folder, desc = stringResource(R.string.gal_folders), active = vm.folderPath.isNotBlank()) {
-                if (vm.folders.folders.isEmpty()) {
-                    notify(toaster, ctx, ctx.getString(R.string.gal_root))
-                } else {
-                    vm.openFolder(vm.folders.folders.first().path)
-                }
+            val ratingLabel = when (vm.ratingFilter) {
+                0 -> stringResource(R.string.gal_rating_all)
+                -1 -> stringResource(R.string.gal_rating_unrated)
+                else -> stringResource(R.string.gal_rating_min, vm.ratingFilter)
             }
             NavChip(
                 icon = Lucide.Star,
-                desc = when (vm.ratingFilter) {
-                    0 -> stringResource(R.string.gal_rating_all)
-                    -1 -> stringResource(R.string.gal_rating_unrated)
-                    else -> stringResource(R.string.gal_rating_min, vm.ratingFilter)
-                },
+                desc = ratingLabel,
                 active = vm.ratingFilter != 0,
+                label = ratingLabel,
             ) {
                 vm.applyRatingFilter(when (vm.ratingFilter) { 0 -> 5; 5 -> 4; 4 -> 3; 3 -> 2; 2 -> 1; 1 -> -1; else -> 0 })
             }
-            NavChip(icon = Lucide.Layers2, desc = stringResource(R.string.gal_groups), active = vm.activeGroup != null) {
-                showGroups = true
-            }
-            NavChip(icon = Lucide.Search, desc = stringResource(R.string.gal_search), active = showSearch || vm.searchQuery.isNotBlank()) {
-                showSearch = !showSearch
-            }
-        }
-        // 文件夹快捷格：点进下一级
-        if (vm.folders.folders.isNotEmpty() && vm.activeGroup == null) {
-            Spacer(Modifier.height(6.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            NavChip(
+                icon = Lucide.Search,
+                desc = stringResource(R.string.gal_search_short),
+                active = showSearch || vm.searchQuery.isNotBlank(),
+                label = vm.searchQuery.takeIf { it.isNotBlank() } ?: stringResource(R.string.gal_search_short),
             ) {
-                vm.folders.folders.forEach { f ->
-                    val shape = RoundedCornerShape(if (isFuji()) 2.dp else 10.dp)
-                    Row(
-                        Modifier
-                            .clip(shape)
-                            .background(if (isBrandKit()) kitSunk() else ImmersiveInk.copy(alpha = 0.06f))
-                            .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveInk.copy(alpha = 0.15f), shape)
-                            .clickable { vm.openFolder(f.path) }
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(f.name, color = if (isBrandKit()) kitInk() else ImmersiveInk, fontSize = 11.sp, maxLines = 1)
-                        Text("${f.files}", color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted, fontSize = 9.sp)
-                    }
+                showSearch = !showSearch
+                if (!showSearch && vm.searchQuery.isNotBlank()) {
+                    vm.setSearch("")
+                    vm.submitSearch()
                 }
             }
+            Spacer(Modifier.weight(1f))
         }
         if (showSearch) {
             Spacer(Modifier.height(6.dp))
@@ -1087,63 +1056,20 @@ private fun GalleryNavBar(vm: AssetGalleryModel, toaster: ToasterState?, ctx: an
             }
         }
     }
-
-    if (showGroups) {
-        GlassAlertDialog(
-            onDismissRequest = { showGroups = false },
-            title = { Text(stringResource(R.string.gal_groups)) },
-            text = {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.gal_group_hint), fontSize = 11.sp,
-                        color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted)
-                    Spacer(Modifier.height(8.dp))
-                    vm.groups.forEach { g ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    vm.openGroup(g)
-                                    showGroups = false
-                                }
-                                .padding(vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(g.name, fontSize = 13.sp, color = ImmersiveInk, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { vm.deleteGroup(g.id) { ok ->
-                                notify(toaster, ctx, ctx.getString(if (ok) R.string.action_ok else R.string.action_cancel))
-                            } }) { Text(stringResource(R.string.gal_group_delete), fontSize = 10.sp) }
-                        }
-                    }
-                    if (vm.selection.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(
-                            value = groupNameDraft,
-                            onValueChange = { groupNameDraft = it },
-                            singleLine = true,
-                            placeholder = { Text(stringResource(R.string.gal_group_name), fontSize = 11.sp) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = glassTextFieldColors(),
-                        )
-                        TextButton(onClick = {
-                            vm.createGroup(groupNameDraft) { g ->
-                                notify(toaster, ctx, ctx.getString(if (g != null) R.string.action_ok else R.string.action_cancel))
-                                if (g != null) { groupNameDraft = ""; showGroups = false }
-                            }
-                        }) { Text(stringResource(R.string.gal_group_create)) }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showGroups = false }) { Text(stringResource(R.string.action_done)) }
-            },
-        )
-    }
 }
 
 @Composable
-private fun NavChip(icon: ImageVector, desc: String, active: Boolean, onClick: () -> Unit) {
+private fun NavChip(
+    icon: ImageVector,
+    desc: String,
+    active: Boolean,
+    label: String? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(if (isFuji()) 2.dp else 50.dp)
-    Box(
+    val ink = if (isBrandKit()) kitInk() else ImmersiveInk
+    Row(
         Modifier
             .clip(shape)
             .background(
@@ -1151,15 +1077,25 @@ private fun NavChip(icon: ImageVector, desc: String, active: Boolean, onClick: (
                 else (if (isBrandKit()) kitSunk() else ImmersiveInk.copy(alpha = 0.06f))
             )
             .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveInk.copy(alpha = 0.15f), shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             icon,
             contentDescription = desc,
-            tint = if (isBrandKit()) kitInk() else ImmersiveInk,
+            tint = ink.copy(alpha = if (enabled) 1f else 0.35f),
             modifier = Modifier.size(15.dp),
         )
+        if (!label.isNullOrBlank()) {
+            Text(
+                label,
+                color = ink.copy(alpha = if (enabled) 1f else 0.35f),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
     }
 }

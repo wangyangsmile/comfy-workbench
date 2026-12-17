@@ -131,21 +131,17 @@ class AssetApi(
         return parseFolderListing(json)
     }
 
-    /** 按文件夹/评分/分组过滤的资产页。 */
+    /** r1.4.1：按评分 / 关键词过滤的资产页（相册默认折叠版本组，只返回封面一张）。 */
     suspend fun filteredPage(
         offset: Int = 0,
-        folder: String? = null,
-        rating: Int? = null,
-        groupId: String? = null,
+        rating: String? = null,
         q: String? = null,
     ): AssetPage {
         val parts = mutableListOf(
             "limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200),
             "offset=${offset.coerceAtLeast(0)}",
         )
-        folder?.takeIf { it.isNotBlank() }?.let { parts += "folder=" + URLEncoder.encode(it, "UTF-8") }
-        rating?.let { parts += "rating=$it" }
-        groupId?.takeIf { it.isNotBlank() }?.let { parts += "group_id=" + URLEncoder.encode(it, "UTF-8") }
+        rating?.takeIf { it.isNotBlank() }?.let { parts += "rating=" + URLEncoder.encode(it, "UTF-8") }
         q?.takeIf { it.isNotBlank() }?.let { parts += "q=" + URLEncoder.encode(it, "UTF-8") }
         val base = settings.baseUrl()
         val json = http.callJson({
@@ -182,11 +178,11 @@ class AssetApi(
         }
     }
 
-    suspend fun createGroup(name: String, ids: List<String>, coverId: String = ""): AssetGroup {
+    /** r1.4.1：合并为一个版本组（不命名、不确认；封面默认第一张）。 */
+    suspend fun createGroup(ids: List<String>, coverId: String = ""): AssetGroup {
         val body = JSONObject()
-            .put("name", name)
-            .put("cover_id", coverId)
-            .put("ids", JSONArray().also { ids.forEach(it::put) })
+            .put("cover_id", coverId.ifBlank { ids.firstOrNull().orEmpty() })
+            .put("ids", JSONArray().also { arr -> ids.forEach(arr::put) })
         val base = settings.baseUrl()
         val json = http.callJson({
             Request.Builder().url(base + "$ROOT/groups/create")
@@ -197,6 +193,27 @@ class AssetApi(
             name = json.optString("name"),
             coverId = json.optString("cover_id"),
         )
+    }
+
+    /** 版本组成员（封面排第一）。 */
+    suspend fun groupMembers(groupId: String): List<RemoteAsset> {
+        val q = URLEncoder.encode(groupId, "UTF-8")
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url("$base$ROOT/groups/members?id=$q").get().build()
+        }, idempotent = true)
+        return parseAssetPage(json).items
+    }
+
+    /** 指定组内哪一张作为相册列表里的封面。 */
+    suspend fun setGroupCover(groupId: String, assetId: String): Int {
+        val body = JSONObject().put("id", groupId).put("asset_id", assetId)
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups/cover")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return json.optInt("changed", 0)
     }
 
     suspend fun updateGroup(id: String, name: String? = null, delete: Boolean = false): Boolean {

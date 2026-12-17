@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -69,10 +71,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Layers2
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Copy
@@ -153,6 +157,10 @@ fun AssetViewerScreen(
 
     val current = list.getOrNull(pager.currentPage)
     val meta = current?.let { vm.metaOf(it.id) }
+    // r1.4.1：传进来的是同一版本组的成员 → 进入「多版本」浏览态（下方版本条 + 心型封面）
+    val groupMode = list.size > 1 &&
+        list.all { it.groupId.isNotBlank() } &&
+        list.map { it.groupId }.toSet().size == 1
 
     LaunchedEffect(current?.id) {
         current?.let { vm.ensureMeta(it.id) }
@@ -214,8 +222,17 @@ fun AssetViewerScreen(
             vm.moveOneToTrash(id) { ok ->
                 if (ok) {
                     notify(toaster, ctx, ctx.str(R.string.gallery_trashed, 1))
+                    // 组内删掉一张：剩 1 张时服务端自动解散版本组，这里同步成普通单图；
+                    // 删的是封面且还剩 ≥2 张时，服务端把第一张提为封面。
                     val rest = list.filterNot { it.id == id }
-                    list = rest
+                    list = when {
+                        rest.size < 2 -> rest.map {
+                            it.copy(groupId = "", groupName = "", groupCount = 0, isCover = false)
+                        }
+                        target.isCover -> rest.mapIndexed { i, a -> a.copy(isCover = i == 0) }
+                        else -> rest
+                    }
+                    vm.refresh()
                     if (rest.isEmpty()) {
                         onBack()
                     } else {
@@ -334,37 +351,39 @@ fun AssetViewerScreen(
                             }
                         }
                     }
-                    // r1.4.0：评分星 + 组内移除（仅属于照片组时显示）
+                    // r1.4.1：版本组里是「心型 = 设为封面」（实心红=当前封面）；普通图保留评分星
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        KitIconKey(
-                            icon = Lucide.Star,
-                            desc = stringResource(R.string.gal_rating),
-                            onClick = {
-                                val target = current ?: return@KitIconKey
-                                val next = if (target.rating >= 5) 0 else target.rating + 1
-                                vm.rateOne(target.id, next) { changed ->
-                                    if (changed > 0) {
-                                        list = list.map { if (it.id == target.id) it.copy(rating = next) else it }
-                                    }
-                                    notify(toaster, ctx, ctx.getString(R.string.gal_rating_min, next))
-                                }
-                            },
-                            size = 34.dp,
-                            iconSize = 15.dp,
-                        )
-                        if (current?.groupId?.isNotBlank() == true) {
+                        if (groupMode) {
+                            val target = current
+                            val isCover = target?.isCover == true
                             KitIconKey(
-                                icon = Lucide.Layers2,
-                                desc = stringResource(R.string.gal_group_leave),
+                                icon = Lucide.Heart,
+                                desc = stringResource(R.string.gal_versions_set_cover),
+                                onClick = {
+                                    if (target == null || isCover || vm.busy) return@KitIconKey
+                                    vm.setCover(target.groupId, target.id) { ok ->
+                                        if (ok) {
+                                            list = list.map { it.copy(isCover = it.id == target.id) }
+                                            notify(toaster, ctx, ctx.str(R.string.gal_versions_cover_set))
+                                        }
+                                    }
+                                },
+                                size = 34.dp,
+                                iconSize = 16.dp,
+                                tint = if (isCover) FujiRed else ImmersiveInk,
+                            )
+                        } else {
+                            KitIconKey(
+                                icon = Lucide.Star,
+                                desc = stringResource(R.string.gal_rating),
                                 onClick = {
                                     val target = current ?: return@KitIconKey
-                                    vm.removeFromGroup(listOf(target.id)) { changed ->
+                                    val next = if (target.rating >= 5) 0 else target.rating + 1
+                                    vm.rateOne(target.id, next) { changed ->
                                         if (changed > 0) {
-                                            notify(toaster, ctx, ctx.str(R.string.gal_group_leave))
-                                            val rest = list.filterNot { it.id == target.id }
-                                            list = rest
-                                            if (rest.isEmpty()) onBack()
+                                            list = list.map { if (it.id == target.id) it.copy(rating = next) else it }
                                         }
+                                        notify(toaster, ctx, ctx.getString(R.string.gal_rating_min, next))
                                     }
                                 },
                                 size = 34.dp,
@@ -430,6 +449,16 @@ fun AssetViewerScreen(
                             .kitAfFrame(color = FujiGreen, length = 16.dp, stroke = 1.5.dp, inset = 4.dp),
                     )
                 }
+            }
+
+            // r1.4.1：版本组 → 大预览下方是其他版本缩略图条；左右滑动/点缩略图切换
+            if (groupMode && chrome && !zoomed) {
+                VersionStrip(
+                    list = list,
+                    current = pager.currentPage,
+                    vm = vm,
+                    onPick = { i -> scope.launch { pager.animateScrollToPage(i) } },
+                )
             }
 
             // 参数条 + 底部操作
@@ -550,8 +579,8 @@ private fun MetaStrip(
     onOpenSheet: () -> Unit,
     onCopyPrompt: () -> Unit,
 ) {
-    val modelLabel = meta?.checkpointName?.substringAfterLast('/')?.substringBeforeLast('.')
-        ?.takeIf { it.isNotBlank() }
+    val modelLabel = meta?.checkpoints?.firstOrNull()?.displayName?.takeIf { it.isNotBlank() }
+        ?: meta?.checkpointName?.substringAfterLast('/')?.substringBeforeLast('.')?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.viewer_meta_unknown)
     val promptSummary = meta?.prompt?.replace('\n', ' ')?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.viewer_meta_prompt)
@@ -1219,6 +1248,82 @@ private fun SectionLabel(text: String, glass: Boolean) {
         color = if (glass) ImmersiveInkMuted else MaterialTheme.colorScheme.primary,
     )
     Spacer(Modifier.height(4.dp))
+}
+
+/** r1.4.1：版本组缩略图条。当前页高亮描边，封面带绿色「封面」角标。 */
+@Composable
+private fun VersionStrip(
+    list: List<RemoteAsset>,
+    current: Int,
+    vm: AssetGalleryModel,
+    onPick: (Int) -> Unit,
+) {
+    val fuji = isFuji()
+    val claude = isClaude()
+    val brand = isBrandKit()
+    val ctx = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 13.dp)
+            .padding(top = 6.dp, bottom = 2.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        list.forEachIndexed { i, a ->
+            val active = i == current
+            val shape = RoundedCornerShape(
+                when {
+                    fuji -> 3.dp
+                    claude -> 9.dp
+                    else -> 11.dp
+                },
+            )
+            val ink = if (brand) kitInk() else ImmersiveInk
+            Box(
+                Modifier
+                    .size(width = 60.dp, height = 78.dp)
+                    .clip(shape)
+                    .background(if (brand) kitCard() else Color.Transparent)
+                    .border(
+                        width = if (active) 2.dp else 1.dp,
+                        color = if (active) ink else if (brand) kitHairline() else ImmersiveHairline,
+                        shape = shape,
+                    )
+                    .clickable { onPick(i) },
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(ctx)
+                        .data(vm.viewUrl(a, thumb = true))
+                        .size(260)
+                        .crossfade(100)
+                        .build(),
+                    contentDescription = a.displayName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (a.isCover) {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(FujiGreen)
+                            .padding(vertical = 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(R.string.gal_versions_cover),
+                            color = Color.White,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun copyToClipboard(ctx: Context, text: String) {

@@ -57,6 +57,9 @@ data class RemoteAsset(
     val rating: Int = 0,
     val groupId: String = "",
     val groupName: String = "",
+    /** r1.4.1 版本组：组内成员数（非组 = 0）与是否当前封面。 */
+    val groupCount: Int = 0,
+    val isCover: Boolean = false,
 ) {
     val isImage: Boolean get() = kind == "image" || mime?.startsWith("image/") == true
 
@@ -134,6 +137,8 @@ fun parseRemoteAsset(o: JSONObject): RemoteAsset? {
         rating = o.optInt("rating", 0),
         groupId = o.optString("group_id", ""),
         groupName = o.optString("group_name", ""),
+        groupCount = o.optInt("group_count", 0),
+        isCover = o.optBoolean("is_cover", false),
     )
 }
 
