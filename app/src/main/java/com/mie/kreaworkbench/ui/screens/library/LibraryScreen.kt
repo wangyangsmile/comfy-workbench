@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Share2
@@ -100,9 +103,30 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
     var renameWf by remember { mutableStateOf<Pair<String, String>?>(null) }
     // r35：长按工作流行 → 操作弹层
     var wfMenu by remember { mutableStateOf<ImportedWorkflowMeta?>(null) }
+    // r1.4.0：排序（0=名称 1=导入时间 2=分组）、分组折叠、分组编辑
+    var sortMode by remember { mutableIntStateOf(0) }
+    var collapsedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var groupWf by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // r1.2：内置模板与提示词库整体下线，本页只保留导入工作流列表
     val userWfs = imported.filter { it.source != BuiltinTemplates.SOURCE }
+    // r1.4.0：按选定方式排序。名称用拼音/字典序；时间新→旧；分组按组名再按名称。
+    val sortedWfs = remember(userWfs, sortMode) {
+        when (sortMode) {
+            1 -> userWfs.sortedByDescending { it.importedAt }
+            2 -> userWfs.sortedWith(
+                compareBy<ImportedWorkflowMeta> { it.group.ifBlank { "\uffff" } }
+                    .thenBy { it.displayName.lowercase() },
+            )
+            else -> userWfs.sortedBy { it.displayName.lowercase() }
+        }
+    }
+    val groupedWfs = remember(sortedWfs, sortMode) {
+        if (sortMode != 2) listOf("" to sortedWfs)
+        else sortedWfs.groupBy { it.group }
+            .toList()
+            .sortedBy { (name, _) -> name.ifBlank { "\uffff" } }
+    }
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(stringResource(R.string.tab_library), ink = if (isBrandKit()) kitInk() else ImmersiveInk)
@@ -121,15 +145,76 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
                         colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
                     ) { Text(stringResource(R.string.import_workflow), fontSize = 12.sp) }
                 }
-                Spacer(Modifier.height(2.dp))
-                userWfs.forEachIndexed { index, wf ->
-                    WorkflowRow(
-                        wf,
-                        index = index,
-                        isCur = s.currentWorkflow == wf.id,
-                        onSetCurrent = { vm.setWorkflow(wf.id) },
-                        onMenu = { wfMenu = wf },
-                    )
+                Spacer(Modifier.height(6.dp))
+                // r1.4.0：排序切换（名称 / 时间 / 分组）
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(
+                        0 to R.string.wf_sort_name,
+                        1 to R.string.wf_sort_time,
+                        2 to R.string.wf_sort_group,
+                    ).forEach { (mode, labelRes) ->
+                        val on = sortMode == mode
+                        val chipShape = RoundedCornerShape(50)
+                        Box(
+                            Modifier
+                                .clip(chipShape)
+                                .background(if (on) ImmersiveInk.copy(alpha = 0.12f) else Color.Transparent)
+                                .border(1.dp, if (on) ImmersiveInk.copy(alpha = 0.5f) else ImmersiveInk.copy(alpha = 0.18f), chipShape)
+                                .clickable { sortMode = mode }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                stringResource(labelRes),
+                                fontSize = 11.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                color = ImmersiveInk,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                var rowIndex = 0
+                groupedWfs.forEach { (groupName, list) ->
+                    if (sortMode == 2) {
+                        val key = groupName
+                        val collapsed = key in collapsedGroups
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    collapsedGroups = if (collapsed) collapsedGroups - key else collapsedGroups + key
+                                }
+                                .padding(vertical = 7.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (collapsed) "▸" else "▾",
+                                color = ImmersiveInkMuted,
+                                fontSize = 12.sp,
+                                modifier = Modifier.width(18.dp),
+                            )
+                            Text(
+                                if (groupName.isBlank()) stringResource(R.string.wf_group_none) else groupName,
+                                color = ImmersiveInk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("${list.size}", color = ImmersiveInkMuted, fontSize = 11.sp)
+                        }
+                    }
+                    if (sortMode != 2 || groupName !in collapsedGroups) {
+                        list.forEach { wf ->
+                            val idx = rowIndex++
+                            WorkflowRow(
+                                wf,
+                                index = idx,
+                                isCur = s.currentWorkflow == wf.id,
+                                onSetCurrent = { vm.setWorkflow(wf.id) },
+                                onMenu = { wfMenu = wf },
+                            )
+                        }
+                    }
                 }
                 if (userWfs.isEmpty()) {
                     Text(
@@ -203,6 +288,35 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
         )
     }
 
+    // r1.4.0：设置分组弹窗（留空 = 移回未分组）
+    groupWf?.let { (id, oldGroup) ->
+        var text by remember(id) { mutableStateOf(oldGroup) }
+        GlassAlertDialog(
+            onDismissRequest = { groupWf = null },
+            title = { Text(stringResource(R.string.wf_group_set)) },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.wf_group_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = glassTextFieldColors(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.setWorkflowGroup(id, text)
+                    if (sortMode != 2) sortMode = 2
+                    groupWf = null
+                }) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { groupWf = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
     // 长按工作流行 → 操作弹层
     wfMenu?.let { wf ->
         RowActionSheet(
@@ -213,6 +327,7 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
                     nav.push(Overlay.WorkflowCustomize(wf.id, Source.MODE_EDIT))
                 },
                 RowAction(stringResource(R.string.action_rename), Lucide.Pencil) { renameWf = wf.id to wf.displayName },
+                RowAction(stringResource(R.string.wf_group_set), Lucide.FolderOpen) { groupWf = wf.id to wf.group },
                 RowAction(stringResource(R.string.action_share), Lucide.Share2) { vm.exportWorkflow(wf.id) },
                 RowAction(stringResource(R.string.action_delete), Lucide.Trash2, danger = true) { confirmDeleteWf = wf.id to wf.displayName },
             ),

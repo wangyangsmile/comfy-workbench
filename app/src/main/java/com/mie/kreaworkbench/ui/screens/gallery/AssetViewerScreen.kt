@@ -72,6 +72,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.Layers2
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Cpu
@@ -332,10 +334,43 @@ fun AssetViewerScreen(
                             }
                         }
                     }
-                    if (brand) {
-                        Spacer(Modifier.size(34.dp))
-                    } else {
-                        Spacer(Modifier.size(40.dp))
+                    // r1.4.0：评分星 + 组内移除（仅属于照片组时显示）
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        KitIconKey(
+                            icon = Lucide.Star,
+                            desc = stringResource(R.string.gal_rating),
+                            onClick = {
+                                val target = current ?: return@KitIconKey
+                                val next = if (target.rating >= 5) 0 else target.rating + 1
+                                vm.rateOne(target.id, next) { changed ->
+                                    if (changed > 0) {
+                                        list = list.map { if (it.id == target.id) it.copy(rating = next) else it }
+                                    }
+                                    notify(toaster, ctx, ctx.getString(R.string.gal_rating_min, next))
+                                }
+                            },
+                            size = 34.dp,
+                            iconSize = 15.dp,
+                        )
+                        if (current?.groupId?.isNotBlank() == true) {
+                            KitIconKey(
+                                icon = Lucide.Layers2,
+                                desc = stringResource(R.string.gal_group_leave),
+                                onClick = {
+                                    val target = current ?: return@KitIconKey
+                                    vm.removeFromGroup(listOf(target.id)) { changed ->
+                                        if (changed > 0) {
+                                            notify(toaster, ctx, ctx.str(R.string.gal_group_leave))
+                                            val rest = list.filterNot { it.id == target.id }
+                                            list = rest
+                                            if (rest.isEmpty()) onBack()
+                                        }
+                                    }
+                                },
+                                size = 34.dp,
+                                iconSize = 15.dp,
+                            )
+                        }
                     }
                 }
             }

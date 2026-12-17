@@ -10,6 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mie.kreaworkbench.KreaApp
 import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.data.assets.AssetGroup
+import com.mie.kreaworkbench.data.assets.FolderListing
 import com.mie.kreaworkbench.data.assets.GALLERY_PAGE_SIZE
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.GenerationMeta
@@ -59,6 +61,20 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var busy by mutableStateOf(false)
+        private set
+
+    // ——— r1.4.0：文件夹浏览 / 评分筛选 / 照片合并 ———
+    var folderPath by mutableStateOf("")
+        private set
+    var folders by mutableStateOf(FolderListing("output", "", "", 0, emptyList()))
+        private set
+    var ratingFilter by mutableStateOf(0) // 0=全部，-1=未评分，1..5=最低分
+        private set
+    var groups by mutableStateOf(emptyList<AssetGroup>())
+        private set
+    var activeGroup by mutableStateOf<AssetGroup?>(null)
+        private set
+    var searchQuery by mutableStateOf("")
         private set
 
     val selecting: Boolean get() = picking || selection.isNotEmpty()
@@ -124,12 +140,21 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 total = null
                 return
             }
-            val page = api.page(0, GALLERY_PAGE_SIZE)
+            val page = api.filteredPage(
+                offset = 0,
+                folder = folderPath.takeIf { it.isNotBlank() },
+                rating = ratingFilter.takeIf { it != 0 && it != -1 },
+                groupId = activeGroup?.id,
+                q = searchQuery.takeIf { it.isNotBlank() },
+            )
             offset = GALLERY_PAGE_SIZE
             val visible = page.items.filterNot { it.inTrash }
             items = visible
             hasMore = page.hasMore
             total = page.total
+            // 顺手拉目录树与分组列表（失败不影响主列表）
+            try { folders = api.folders(folderPath) } catch (_: Throwable) {}
+            try { groups = api.groups() } catch (_: Throwable) {}
             // 选中项收敛到还在列表里的（刷新后可能已不属于当前页）
             val alive = visible.mapTo(HashSet()) { it.id }
             if (selection.isNotEmpty()) selection = selection.filterTo(HashSet()) { it in alive }
@@ -155,7 +180,13 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 var guard = 0
                 var added = 0
                 while (guard < 3) {
-                    val page = api.page(offset, GALLERY_PAGE_SIZE)
+                    val page = api.filteredPage(
+                        offset = offset,
+                        folder = folderPath.takeIf { it.isNotBlank() },
+                        rating = ratingFilter.takeIf { it != 0 && it != -1 },
+                        groupId = activeGroup?.id,
+                        q = searchQuery.takeIf { it.isNotBlank() },
+                    )
                     offset += GALLERY_PAGE_SIZE
                     hasMore = page.hasMore
                     page.total?.let { total = it }
@@ -174,6 +205,117 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             } finally {
                 loadingMore = false
             }
+        }
+    }
+
+    // ——— r1.4.0 文件夹 / 评分 / 合并操作 ———
+
+    fun openFolder(path: String) {
+        folderPath = path
+        activeGroup = null
+        refresh()
+    }
+
+    fun goUp() {
+        folderPath = folders.parent
+        activeGroup = null
+        refresh()
+    }
+
+    fun applyRatingFilter(value: Int) {
+        ratingFilter = value
+        refresh()
+    }
+
+    fun setSearch(q: String) {
+        searchQuery = q
+    }
+
+    fun submitSearch() = refresh()
+
+    fun openGroup(group: AssetGroup) {
+        activeGroup = group
+        folderPath = ""
+        refresh()
+    }
+
+    fun closeGroup() {
+        activeGroup = null
+        refresh()
+    }
+
+    /** 大图页单张评分：不走多选集。 */
+    fun rateOne(id: String, rating: Int, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val changed = try {
+                api.setRating(listOf(id), rating)
+            } catch (t: Throwable) {
+                0
+            }
+            onDone(changed)
+        }
+    }
+
+    fun rateSelected(rating: Int, onDone: (Int) -> Unit) {
+        val ids = selection.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val changed = try {
+                api.setRating(ids, rating)
+            } catch (t: Throwable) {
+                0
+            }
+            onDone(changed)
+            refresh()
+        }
+    }
+
+    fun createGroup(name: String, onDone: (AssetGroup?) -> Unit) {
+        val ids = selection.toList()
+        if (ids.isEmpty() || name.isBlank()) return
+        viewModelScope.launch {
+            val group = try {
+                api.createGroup(name, ids, ids.first())
+            } catch (_: Throwable) {
+                null
+            }
+            if (group != null) {
+                groups = api.groups()
+                exitPicking()
+            }
+            onDone(group)
+        }
+    }
+
+    fun addToGroup(groupId: String, onDone: (Int) -> Unit) {
+        val ids = selection.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val changed = try { api.addToGroup(groupId, ids) } catch (_: Throwable) { 0 }
+            onDone(changed)
+            exitPicking()
+            refresh()
+        }
+    }
+
+    fun deleteGroup(id: String, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = try { api.updateGroup(id, delete = true) } catch (_: Throwable) { false }
+            if (ok) {
+                groups = groups.filterNot { it.id == id }
+                if (activeGroup?.id == id) activeGroup = null
+            }
+            onDone(ok)
+            refresh()
+        }
+    }
+
+    /** 组内大图页单独移除一张：从组里摘出，不删文件（文件还在 output 里）。 */
+    fun removeFromGroup(ids: List<String>, onDone: (Int) -> Unit) {
+        viewModelScope.launch {
+            val changed = try { api.removeFromGroup(ids) } catch (_: Throwable) { 0 }
+            onDone(changed)
+            refresh()
         }
     }
 

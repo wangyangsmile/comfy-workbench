@@ -1175,30 +1175,32 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
     )
 }
 
-/** r1.3.3：生成页顶部「流」键，替换原刷新钮。三套主题各有形态，但都带可读的「流」字。
+/** r1.4.0：生成页顶部「工作流」键（原「流」钮），三套主题各一形态，统一放宽成带文字的胶囊/方键。
  *  中文不进等宽字体；这是从底栏移上来的唯一工作流入口。 */
 @Composable
 private fun GenFlowKey(onClick: () -> Unit) {
     val label = stringResource(R.string.tab_library)
+    val keyW = 78.dp
+    val keyH = 38.dp
     when {
         isClaude() -> {
             val shape = RoundedCornerShape(50)
             Box(
                 Modifier
-                    .size(34.dp)
+                    .size(width = keyW, height = keyH)
                     .clip(shape)
                     .background(kitSunk())
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = kitInk(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(label, color = kitInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         isFuji() -> {
             val shape = RoundedCornerShape(3.dp)
             Box(
                 Modifier
-                    .size(34.dp)
+                    .size(width = keyW, height = keyH)
                     .clip(shape)
                     .background(Color.Transparent)
                     .border(1.dp, kitHairline(), shape)
@@ -1209,14 +1211,14 @@ private fun GenFlowKey(onClick: () -> Unit) {
             }
         }
         else -> {
-            val ring = RoundedCornerShape(50)
+            val shape = RoundedCornerShape(50)
             Box(
                 Modifier
                     .padding(bottom = 1.dp)
-                    .size(40.dp)
-                    .clip(ring)
-                    .immersiveGlass(20.dp, ring)
-                    .border(1.dp, ImmersiveHairline, ring)
+                    .size(width = keyW, height = keyH)
+                    .clip(shape)
+                    .immersiveGlass(20.dp, shape)
+                    .border(1.dp, ImmersiveHairline, shape)
                     .clickable(onClick = onClick),
                 contentAlignment = Alignment.Center,
             ) {

@@ -43,7 +43,13 @@
     <string name="already_saved">Already saved</string>
     <string name="err_save_to_library">Could not save</string>
     <string name="tab_generate">Generate</string>
-    <string name="tab_library">Flow</string>
+    <string name="tab_library">Workflows</string>
+    <string name="wf_sort_name">By name</string>
+    <string name="wf_sort_time">By date added</string>
+    <string name="wf_sort_group">By group</string>
+    <string name="wf_group_none">Ungrouped</string>
+    <string name="wf_group_set">Set group</string>
+    <string name="wf_group_hint">Group name (empty = ungrouped)</string>
     <string name="tab_models">Models</string>
     <string name="title_models">Models &amp; Sampling</string>
     <string name="title_settings">Settings</string>
@@ -764,6 +770,21 @@
 
     <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
     <string name="tab_gallery">Gallery</string>
+    <string name="gal_folders">Folders</string>
+    <string name="gal_root">All photos</string>
+    <string name="gal_rating">Rating</string>
+    <string name="gal_rating_all">All</string>
+    <string name="gal_rating_unrated">Unrated</string>
+    <string name="gal_rating_min">%1$d stars+</string>
+    <string name="gal_search">Search filename / group</string>
+    <string name="gal_groups">Groups</string>
+    <string name="gal_group_create">Merge into group</string>
+    <string name="gal_group_name">Name this group</string>
+    <string name="gal_group_add">Add to existing group</string>
+    <string name="gal_group_leave">Leave group</string>
+    <string name="gal_group_delete">Delete group (keep photos)</string>
+    <string name="gal_rate_set">Rate selected</string>
+    <string name="gal_group_hint">Merge similar photos to browse them together and remove individually</string>
     <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">%1$d selected</string>
     <string name="gallery_downloaded">On device</string>

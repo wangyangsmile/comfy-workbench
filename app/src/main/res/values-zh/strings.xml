@@ -43,7 +43,13 @@
     <string name="already_saved">已保存过</string>
     <string name="err_save_to_library">存入失败</string>
     <string name="tab_generate">生成</string>
-    <string name="tab_library">流</string>
+    <string name="tab_library">工作流</string>
+    <string name="wf_sort_name">按名称</string>
+    <string name="wf_sort_time">按导入时间</string>
+    <string name="wf_sort_group">按分组</string>
+    <string name="wf_group_none">未分组</string>
+    <string name="wf_group_set">设置分组</string>
+    <string name="wf_group_hint">输入分组名（留空 = 未分组）</string>
     <string name="tab_models">模型和采样</string>
     <string name="title_models">模型和采样</string>
     <string name="title_settings">设置</string>
@@ -267,7 +273,7 @@
     <string name="empty_state_no_server_body">填上电脑的局域网地址（同一个 Wi-Fi 下），测试连接通过就能用。</string>
     <string name="empty_state_configure_server">去配置服务器</string>
     <string name="empty_state_pick_template">挑一个模板就能出图</string>
-    <string name="empty_state_no_builtins">内置模板都被删了，可以到「流」恢复</string>
+    <string name="empty_state_no_builtins">内置模板都被删了，可以到「工作流」恢复</string>
     <string name="empty_state_import_own">导入自己的工作流</string>
     <string name="range_hint">范围：%1$s ~ %2$s</string>
     <string name="category_count">%1$s（%2$d）</string>
@@ -349,7 +355,7 @@
     <string name="current_workflow">当前工作流：%1$s</string>
     <string name="restore_defaults">恢复导入时默认值</string>
     <string name="restore_body">恢复设置页参数为导入时的默认值？提示词、尺寸、种子、张数不受影响。</string>
-    <string name="err_need_library">先在「流」里导入提示词库</string>
+    <string name="err_need_library">先在「工作流」里导入提示词库</string>
     <string name="err_need_reference">请选择参考图</string>
     <string name="err_cannot_read_image">无法读取图片</string>
     <string name="err_workflow_deleted">工作流已被删除</string>
@@ -764,6 +770,21 @@
 
     <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
     <string name="tab_gallery">相册</string>
+    <string name="gal_folders">文件夹</string>
+    <string name="gal_root">全部照片</string>
+    <string name="gal_rating">评分</string>
+    <string name="gal_rating_all">全部</string>
+    <string name="gal_rating_unrated">未评分</string>
+    <string name="gal_rating_min">%1$d 星及以上</string>
+    <string name="gal_search">搜索文件名 / 分组</string>
+    <string name="gal_groups">照片组</string>
+    <string name="gal_group_create">合并为一组</string>
+    <string name="gal_group_name">给这组起个名字</string>
+    <string name="gal_group_add">加入已有组</string>
+    <string name="gal_group_leave">退出本组</string>
+    <string name="gal_group_delete">删除分组（照片保留）</string>
+    <string name="gal_rate_set">给选中照片评分</string>
+    <string name="gal_group_hint">选相似的照片合并后，点开可逐张查看、单独移除</string>
     <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">已选 %1$d</string>
     <string name="gallery_downloaded">手机已下载</string>
@@ -803,7 +824,7 @@
     <string name="model_switch_title">切换基座模型</string>
     <string name="card_more_options">其他内容</string>
     <string name="empty_state_no_workflows">还没有导入工作流</string>
-    <string name="empty_state_no_workflows_body">到「流」里导入，或点下方按钮选择 JSON 文件。</string>
+    <string name="empty_state_no_workflows_body">到「工作流」里导入，或点下方按钮选择 JSON 文件。</string>
     <string name="gallery_download_action">下载到手机</string>
     <string name="gallery_downloading">正在保存…</string>
     <string name="gallery_download_done">已保存 %1$d 张到手机相册</string>

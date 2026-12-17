@@ -5,6 +5,12 @@
 
 package com.mie.kreaworkbench.ui.screens.gallery
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import com.mie.kreaworkbench.ui.components.glassTextFieldColors
+import com.mie.kreaworkbench.ui.theme.kitAccent
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -72,8 +78,12 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Download
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Images
+import com.composables.icons.lucide.Layers2
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.SquareCheck
@@ -83,6 +93,7 @@ import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.RemoteAsset
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
+import com.dokar.sonner.ToasterState
 import com.mie.kreaworkbench.ui.components.KitButton
 import com.mie.kreaworkbench.ui.components.KitChip
 import com.mie.kreaworkbench.ui.components.KitStamp
@@ -135,6 +146,7 @@ fun AssetGalleryScreen(
     val ctx = LocalContext.current
     val toaster = LocalToaster.current
     var confirmTrash by remember { mutableStateOf(false) }
+    var showGroupDialog by remember { mutableStateOf(false) }
     val state = rememberLazyStaggeredGridState()
     val bottomInset = LocalExtraBottom.current
 
@@ -254,6 +266,11 @@ fun AssetGalleryScreen(
                         )
                     }
                 }
+            }
+
+            // r1.4.0：文件夹 / 评分 / 分组 / 搜索 导航条
+            if (!vm.trashMode) {
+                GalleryNavBar(vm = vm, toaster = toaster, ctx = ctx)
             }
 
             if (vm.trashMode) {
@@ -473,8 +490,55 @@ fun AssetGalleryScreen(
                     )
                 }
             }
+            // r1.4.0：评分 / 合并快捷条（三套主题共用）
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(1, 3, 5).forEach { n ->
+                    NavChip(icon = Lucide.Star, desc = "$n 星", active = false) {
+                        vm.rateSelected(n) { changed ->
+                            notify(toaster, ctx, ctx.getString(R.string.gal_rate_set) + " $changed")
+                        }
+                    }
+                }
+                NavChip(icon = Lucide.Layers2, desc = stringResource(R.string.gal_group_create), active = false) {
+                    showGroupDialog = true
+                }
+            }
             }
         }
+    }
+
+    if (showGroupDialog) {
+        var name by remember { mutableStateOf("") }
+        GlassAlertDialog(
+            onDismissRequest = { showGroupDialog = false },
+            title = { Text(stringResource(R.string.gal_group_create)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.gal_group_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = glassTextFieldColors(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.createGroup(name) { g ->
+                        notify(toaster, ctx, ctx.getString(if (g != null) R.string.action_ok else R.string.action_cancel))
+                        if (g != null) showGroupDialog = false
+                    }
+                }) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGroupDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     if (confirmTrash) {
@@ -909,5 +973,193 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
         TextButton(onClick = onAction, colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk)) {
             Text(action)
         }
+    }
+}
+
+/**
+ * r1.4.0：相册导航条——文件夹面包屑 + 评分筛选 + 分组 + 搜索。
+ * 放在页头与网格之间；只在非待删除页显示。
+ */
+@Composable
+private fun GalleryNavBar(vm: AssetGalleryModel, toaster: ToasterState?, ctx: android.content.Context) {
+    var showGroups by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
+    var searchText by remember { mutableStateOf("") }
+    var groupNameDraft by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            // 面包屑：有路径/分组时点一下回根
+            val crumb = when {
+                vm.activeGroup != null -> vm.activeGroup!!.name
+                vm.folderPath.isNotBlank() -> vm.folderPath
+                else -> stringResource(R.string.gal_root)
+            }
+            Text(
+                crumb,
+                color = if (isBrandKit()) kitInk() else ImmersiveInk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable {
+                        when {
+                            vm.activeGroup != null -> vm.closeGroup()
+                            vm.folderPath.isNotBlank() -> vm.goUp()
+                        }
+                    },
+            )
+            NavChip(icon = Lucide.Folder, desc = stringResource(R.string.gal_folders), active = vm.folderPath.isNotBlank()) {
+                if (vm.folders.folders.isEmpty()) {
+                    notify(toaster, ctx, ctx.getString(R.string.gal_root))
+                } else {
+                    vm.openFolder(vm.folders.folders.first().path)
+                }
+            }
+            NavChip(
+                icon = Lucide.Star,
+                desc = when (vm.ratingFilter) {
+                    0 -> stringResource(R.string.gal_rating_all)
+                    -1 -> stringResource(R.string.gal_rating_unrated)
+                    else -> stringResource(R.string.gal_rating_min, vm.ratingFilter)
+                },
+                active = vm.ratingFilter != 0,
+            ) {
+                vm.applyRatingFilter(when (vm.ratingFilter) { 0 -> 5; 5 -> 4; 4 -> 3; 3 -> 2; 2 -> 1; 1 -> -1; else -> 0 })
+            }
+            NavChip(icon = Lucide.Layers2, desc = stringResource(R.string.gal_groups), active = vm.activeGroup != null) {
+                showGroups = true
+            }
+            NavChip(icon = Lucide.Search, desc = stringResource(R.string.gal_search), active = showSearch || vm.searchQuery.isNotBlank()) {
+                showSearch = !showSearch
+            }
+        }
+        // 文件夹快捷格：点进下一级
+        if (vm.folders.folders.isNotEmpty() && vm.activeGroup == null) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                vm.folders.folders.forEach { f ->
+                    val shape = RoundedCornerShape(if (isFuji()) 2.dp else 10.dp)
+                    Row(
+                        Modifier
+                            .clip(shape)
+                            .background(if (isBrandKit()) kitSunk() else ImmersiveInk.copy(alpha = 0.06f))
+                            .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveInk.copy(alpha = 0.15f), shape)
+                            .clickable { vm.openFolder(f.path) }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(f.name, color = if (isBrandKit()) kitInk() else ImmersiveInk, fontSize = 11.sp, maxLines = 1)
+                        Text("${f.files}", color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted, fontSize = 9.sp)
+                    }
+                }
+            }
+        }
+        if (showSearch) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = searchText,
+                    onValueChange = { searchText = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.gal_search), fontSize = 11.sp) },
+                    modifier = Modifier.weight(1f),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp),
+                    colors = glassTextFieldColors(),
+                )
+                TextButton(onClick = {
+                    vm.setSearch(searchText)
+                    vm.submitSearch()
+                    showSearch = false
+                }) { Text(stringResource(R.string.action_ok)) }
+            }
+        }
+    }
+
+    if (showGroups) {
+        GlassAlertDialog(
+            onDismissRequest = { showGroups = false },
+            title = { Text(stringResource(R.string.gal_groups)) },
+            text = {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.gal_group_hint), fontSize = 11.sp,
+                        color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted)
+                    Spacer(Modifier.height(8.dp))
+                    vm.groups.forEach { g ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    vm.openGroup(g)
+                                    showGroups = false
+                                }
+                                .padding(vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(g.name, fontSize = 13.sp, color = ImmersiveInk, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { vm.deleteGroup(g.id) { ok ->
+                                notify(toaster, ctx, ctx.getString(if (ok) R.string.action_ok else R.string.action_cancel))
+                            } }) { Text(stringResource(R.string.gal_group_delete), fontSize = 10.sp) }
+                        }
+                    }
+                    if (vm.selection.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = groupNameDraft,
+                            onValueChange = { groupNameDraft = it },
+                            singleLine = true,
+                            placeholder = { Text(stringResource(R.string.gal_group_name), fontSize = 11.sp) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = glassTextFieldColors(),
+                        )
+                        TextButton(onClick = {
+                            vm.createGroup(groupNameDraft) { g ->
+                                notify(toaster, ctx, ctx.getString(if (g != null) R.string.action_ok else R.string.action_cancel))
+                                if (g != null) { groupNameDraft = ""; showGroups = false }
+                            }
+                        }) { Text(stringResource(R.string.gal_group_create)) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGroups = false }) { Text(stringResource(R.string.action_done)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun NavChip(icon: ImageVector, desc: String, active: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(if (isFuji()) 2.dp else 50.dp)
+    Box(
+        Modifier
+            .clip(shape)
+            .background(
+                if (active) (if (isBrandKit()) kitAccent() else ImmersiveInk.copy(alpha = 0.15f))
+                else (if (isBrandKit()) kitSunk() else ImmersiveInk.copy(alpha = 0.06f))
+            )
+            .border(1.dp, if (isBrandKit()) kitHairline() else ImmersiveInk.copy(alpha = 0.15f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = desc,
+            tint = if (isBrandKit()) kitInk() else ImmersiveInk,
+            modifier = Modifier.size(15.dp),
+        )
     }
 }

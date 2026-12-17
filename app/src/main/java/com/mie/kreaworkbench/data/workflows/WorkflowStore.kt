@@ -21,6 +21,8 @@ data class ImportedWorkflowMeta(
     val displayName: String,
     val source: String, // "pc" = 成对定义导入，"api" = 裸 API 工作流
     val importedAt: Long,
+    /** r1.4.0：用户自定义分组名；空 = 未分组。只影响界面归类，不碰工作流本体。 */
+    val group: String = "",
 )
 
 /**
@@ -94,6 +96,7 @@ class WorkflowStore(private val ctx: Context) {
                                 displayName = o.optString("display_name", id),
                                 source = o.optString("source", "api"),
                                 importedAt = o.optLong("imported_at", 0L),
+                                group = o.optString("group", ""),
                             ),
                         )
                     }
@@ -148,7 +151,8 @@ class WorkflowStore(private val ctx: Context) {
                     .put("id", m.id)
                     .put("display_name", m.displayName)
                     .put("source", m.source)
-                    .put("imported_at", m.importedAt),
+                    .put("imported_at", m.importedAt)
+                    .put("group", m.group),
             )
         }
         val tomb = JSONArray()
@@ -467,6 +471,15 @@ class WorkflowStore(private val ctx: Context) {
         if (_workflows.value.firstOrNull { it.id == id }?.source == BuiltinTemplates.SOURCE) return@locked
         _workflows.value = _workflows.value.map {
             if (it.id == id) it.copy(displayName = trimmed) else it
+        }
+        persistIndexLocked()
+    }
+
+    /** r1.4.0：改工作流分组。空串 = 移回「未分组」。只改索引的 group 字段，不动工作流本体。 */
+    suspend fun setGroup(id: String, group: String) = locked {
+        ensureLoadedLocked()
+        _workflows.value = _workflows.value.map {
+            if (it.id == id) it.copy(group = group.trim()) else it
         }
         persistIndexLocked()
     }

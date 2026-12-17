@@ -193,6 +193,11 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { c.workflowStore.rename(id, name) }
     }
 
+    /** r1.4.0：设置工作流分组（空 = 未分组）。 */
+    fun setWorkflowGroup(id: String, group: String) {
+        viewModelScope.launch { c.workflowStore.setGroup(id, group) }
+    }
+
     /** r38 E3：单个恢复被删的内置模板；onDone 主线程回调，true = 恢复成功（供 toast）。 */
     fun restoreBuiltin(id: String, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch { onDone(c.workflowStore.restoreBuiltin(id)) }

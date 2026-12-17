@@ -19,15 +19,19 @@ enum class GalleryAvailability { UNKNOWN, READY, NO_PLUGIN, FAILED }
 /**
  * 服务器图库（ComfyUI output）直连客户端。
  *
- * 只走 Waxa-Studio 的资产接口：ComfyUI 原生没有「列 output 目录」的 HTTP 端点，靠 `/history`
- * 只能看到本 App 自己的任务，拿不到整个目录。插件不在时 [probe] 返回 [GalleryAvailability.NO_PLUGIN]，
- * 界面走说明页并保留原「已下载」相册的入口——不把功能做成黑屏。
+ * r1.4.0 起只走自研插件 comfyui-WYGZT-houtai（houtai 路由），彻底摆脱对
+ * ComfyUI-Waxa-Studio 的依赖。ComfyUI 原生没有「列 output 目录」的 HTTP 端点，
+ * 靠 `/history` 只能看到本 App 自己的任务。插件不在时 [probe] 返回 NO_PLUGIN。
  */
 class AssetApi(
     private val settings: SettingsStore,
     auth: Interceptor? = null,
 ) {
     private val http = jsonClient(auth)
+
+    companion object {
+        private const val ROOT = "/houtai"
+    }
 
     /**
      * 探测插件。409 = 插件装了但资源索引还没建（可查，只是没有 has_workflow 标记）；
@@ -53,6 +57,17 @@ class AssetApi(
         }
     }
 
+    /** r1.4.0：探测自研 houtai 插件。返回 true 则用自有接口（评分/分组/文件夹），否则降级 waxa。 */
+    suspend fun probeHoutai(): Boolean = try {
+        val base = settings.baseUrl()
+        http.callJson({
+            Request.Builder().url(base + "$ROOT/groups").get().build()
+        }, idempotent = true, attempts = 1)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     /**
      * 一页资产。r1.3.0 起可传 [folder]：列待删除抽屉传 `_trash`（服务端按路径前缀过滤，
      * 默认递归子目录）；不传 = 整个 output（主列表自己过滤 `inTrash`）。
@@ -73,7 +88,7 @@ class AssetApi(
         val q = URLEncoder.encode(id, "UTF-8")
         val base = settings.baseUrl()
         val json = http.callJson({
-            Request.Builder().url("$base/waxa/assets/meta?id=$q&light=${if (light) 1 else 0}")
+            Request.Builder().url("$base$ROOT/assets/meta?id=$q&light=${if (light) 1 else 0}")
                 .get().build()
         }, idempotent = true)
         return parseGenerationMeta(json)
@@ -90,7 +105,7 @@ class AssetApi(
         val body = JSONObject().put("ids", arr).put("folder", folder)
         val base = settings.baseUrl()
         val json = http.callJson({
-            Request.Builder().url(base + "/waxa/assets/move")
+            Request.Builder().url(base + "$ROOT/assets/move")
                 .post(jsonBody(body)).build()
         }, idempotent = false)
         return parseMoveOutcome(json)
@@ -99,8 +114,120 @@ class AssetApi(
     private fun pagePath(offset: Int, limit: Int, folder: String? = null): String {
         val folderPart = if (folder.isNullOrBlank()) ""
         else "&folder=" + URLEncoder.encode(folder, "UTF-8")
-        return "/waxa/assets/query?source=output&media_type=image" +
+        return "$ROOT/assets/query?source=output&media_type=image" +
             "&sort=generated&order=desc&limit=${limit.coerceIn(1, 200)}&offset=${offset.coerceAtLeast(0)}" +
             folderPart
+    }
+
+    // ——— r1.4.0 自研插件专有能力：文件夹 / 评分 / 照片合并 ———
+
+    /** 列 output 下的直接子文件夹（带媒体数）。 */
+    suspend fun folders(path: String = ""): FolderListing {
+        val q = if (path.isBlank()) "" else "?path=" + URLEncoder.encode(path, "UTF-8")
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/assets/folders$q").get().build()
+        }, idempotent = true)
+        return parseFolderListing(json)
+    }
+
+    /** 按文件夹/评分/分组过滤的资产页。 */
+    suspend fun filteredPage(
+        offset: Int = 0,
+        folder: String? = null,
+        rating: Int? = null,
+        groupId: String? = null,
+        q: String? = null,
+    ): AssetPage {
+        val parts = mutableListOf(
+            "limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200),
+            "offset=${offset.coerceAtLeast(0)}",
+        )
+        folder?.takeIf { it.isNotBlank() }?.let { parts += "folder=" + URLEncoder.encode(it, "UTF-8") }
+        rating?.let { parts += "rating=$it" }
+        groupId?.takeIf { it.isNotBlank() }?.let { parts += "group_id=" + URLEncoder.encode(it, "UTF-8") }
+        q?.takeIf { it.isNotBlank() }?.let { parts += "q=" + URLEncoder.encode(it, "UTF-8") }
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/assets/query?" + parts.joinToString("&")).get().build()
+        }, idempotent = true)
+        return parseAssetPage(json)
+    }
+
+    suspend fun setRating(ids: List<String>, rating: Int): Int {
+        val body = JSONObject().put("ids", JSONArray().also { ids.forEach(it::put) }).put("rating", rating)
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/assets/rating")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return json.optInt("changed", 0)
+    }
+
+    suspend fun groups(): List<AssetGroup> {
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups").get().build()
+        }, idempotent = true)
+        val arr = json.optJSONArray("groups") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            arr.optJSONObject(i)?.let {
+                AssetGroup(
+                    id = it.optString("id"),
+                    name = it.optString("name"),
+                    coverId = it.optString("cover_id"),
+                    count = it.optInt("count", 0),
+                )
+            }
+        }
+    }
+
+    suspend fun createGroup(name: String, ids: List<String>, coverId: String = ""): AssetGroup {
+        val body = JSONObject()
+            .put("name", name)
+            .put("cover_id", coverId)
+            .put("ids", JSONArray().also { ids.forEach(it::put) })
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups/create")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return AssetGroup(
+            id = json.optString("id"),
+            name = json.optString("name"),
+            coverId = json.optString("cover_id"),
+        )
+    }
+
+    suspend fun updateGroup(id: String, name: String? = null, delete: Boolean = false): Boolean {
+        val body = JSONObject().put("id", id)
+        if (delete) body.put("action", "delete") else body.put("name", name.orEmpty())
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups/update")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return !json.has("error")
+    }
+
+    suspend fun addToGroup(groupId: String, ids: List<String>): Int {
+        val body = JSONObject().put("id", groupId)
+            .put("ids", JSONArray().also { ids.forEach(it::put) })
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups/add")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return json.optInt("changed", 0)
+    }
+
+    suspend fun removeFromGroup(ids: List<String>): Int {
+        val body = JSONObject().put("ids", JSONArray().also { ids.forEach(it::put) })
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/groups/remove")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return json.optInt("changed", 0)
     }
 }

@@ -24,6 +24,25 @@ const val TRASH_FOLDER = "_trash"
 /** query 接口单页上限（服务端 limit 夹在 1..200）。 */
 const val GALLERY_PAGE_SIZE = 60
 
+/** r1.4.0：图片文件夹（来自自研插件 /houtai/assets/folders）。 */
+data class FolderEntry(val name: String, val path: String, val files: Int, val hasChildren: Boolean)
+
+data class FolderListing(
+    val root: String,
+    val path: String,
+    val parent: String,
+    val files: Int,
+    val folders: List<FolderEntry>,
+)
+
+/** r1.4.0：照片合并的逻辑分组。 */
+data class AssetGroup(
+    val id: String,
+    val name: String,
+    val coverId: String,
+    val count: Int = 0,
+)
+
 data class RemoteAsset(
     val id: String,
     val name: String,
@@ -34,6 +53,10 @@ data class RemoteAsset(
     val mime: String?,
     val size: Long,
     val createdAt: Long?,
+    /** r1.4.0：自研插件提供的评分（0-5）与所属照片组。 */
+    val rating: Int = 0,
+    val groupId: String = "",
+    val groupName: String = "",
 ) {
     val isImage: Boolean get() = kind == "image" || mime?.startsWith("image/") == true
 
@@ -108,6 +131,30 @@ fun parseRemoteAsset(o: JSONObject): RemoteAsset? {
         mime = o.optString("mime_type").trim().takeIf { it.isNotEmpty() && it != "null" },
         size = o.optLong("size", 0L),
         createdAt = parseCreatedAt(o),
+        rating = o.optInt("rating", 0),
+        groupId = o.optString("group_id", ""),
+        groupName = o.optString("group_name", ""),
+    )
+}
+
+fun parseFolderListing(o: JSONObject): FolderListing {
+    val arr = o.optJSONArray("folders") ?: JSONArray()
+    val folders = (0 until arr.length()).mapNotNull { i ->
+        arr.optJSONObject(i)?.let {
+            FolderEntry(
+                name = it.optString("name"),
+                path = it.optString("path"),
+                files = it.optInt("files", 0),
+                hasChildren = it.optBoolean("has_children", false),
+            )
+        }
+    }
+    return FolderListing(
+        root = o.optString("root", "output"),
+        path = o.optString("path", ""),
+        parent = o.optString("parent", ""),
+        files = o.optInt("files", 0),
+        folders = folders,
     )
 }
 
