@@ -123,7 +123,6 @@ import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.ImportedWorkflowMeta
-import com.mie.kreaworkbench.data.workflows.isTextToImageWorkflow
 import com.mie.kreaworkbench.service.line
 import com.mie.kreaworkbench.service.ForceClearOutcome
 import com.mie.kreaworkbench.service.queuedLooksStuck
@@ -264,7 +263,6 @@ fun CustomScreen(
     }
     var videoSheet by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val textToImage = isTextToImageWorkflow(vm.outputKind, vm.specs)
     val total = vm.totalCount()
     // r1.2：高级抽卡下线，单次张数上限固定 8（旧的 10 张设置被夹回 8）。
     val overLimit = total > 8
@@ -316,10 +314,12 @@ fun CustomScreen(
     val view = LocalView.current
     // 参数类（尺寸/种子/张数/视频参数/进阶）进「更多设置」。
     // 提示词和抽卡库收成底部条；负向、参考图/视频留在画面上方。
-    val prompts = vm.specs.filter {
-        Specs.type(it) in setOf("text", "prompt_pool") &&
-            Specs.tier(it) != "advanced" && !it.optBoolean("kwb_negative")
+    // v2.0.1：主提示词候选不按 tier 排除（图生图等导入定义里 prompt 可能被标成 advanced，
+    // 之前会把唯一提示词槽过滤掉 → 没有输入框也没有生图按钮）；次级提示词仍排除 advanced。
+    val promptPool = vm.specs.filter {
+        Specs.type(it) in setOf("text", "prompt_pool") && !it.optBoolean("kwb_negative")
     }
+    val prompts = promptPool.filter { Specs.tier(it) != "advanced" }
     val negatives = vm.specs.filter { it.optBoolean("kwb_negative") }
     val images = vm.specs.filter { Specs.type(it) == "file:image" && Specs.tier(it) != "advanced" }
     val videos = vm.specs.filter { Specs.type(it) == "file:video" && Specs.tier(it) != "advanced" }
@@ -332,7 +332,9 @@ fun CustomScreen(
     val media = vm.mediaResults()
     val onPhoto = media.isNotEmpty()
     val mainKey = vm.mainPromptKey()
-    val mainPromptSpec = prompts.firstOrNull { Specs.key(it) == mainKey } ?: prompts.firstOrNull()
+    val mainPromptSpec = promptPool.firstOrNull { Specs.key(it) == mainKey }
+        ?: promptPool.firstOrNull { Specs.exampleKey(it) == "prompt" }
+        ?: promptPool.firstOrNull()
     val mainSpecKey = mainPromptSpec?.let { Specs.key(it) }
     val otherPrompts = prompts.filter { Specs.key(it) != mainSpecKey }
     // 模型卡（齿轮弹层 ②）：复用设置页同一套 model spec 规则。r1.3.0 起不再有底部快捷胶囊。
@@ -572,32 +574,6 @@ fun CustomScreen(
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
-            }
-            // ② [参数设置 weight] [LoRA 设置 weight]：各开各的独立弹层（r1.0 Comfy）
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val loraTotal = stackNodes.sumOf { node -> vm.rowsFor(node.nodeId).size } + loraExtra.size
-                val loraOnCount = stackNodes.sumOf { node -> vm.rowsFor(node.nodeId).count { it.enabled } } +
-                    loraExtra.count { entry -> vm.loraOn[entry.key] ?: entry.defaultOn }
-                AppleSettingCard(
-                    icon = Lucide.Settings,
-                    title = stringResource(R.string.apple_param_settings),
-                    subtitle = stringResource(R.string.apple_params_hint),
-                    modifier = Modifier.weight(1f),
-                    onClick = { paramsOpen = true },
-                )
-                AppleSettingCard(
-                    icon = Lucide.Sparkles,
-                    title = stringResource(R.string.apple_lora_settings),
-                    subtitle = stringResource(R.string.apple_lora_hint, loraOnCount, loraTotal),
-                    modifier = Modifier.weight(1f),
-                    onClick = { loraOpen = true },
-                )
             }
         }
         }
@@ -2052,55 +2028,6 @@ private fun PromptToolButton(icon: ImageVector, desc: String, onClick: () -> Uni
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(18.dp))
-    }
-}
-
-/** 生成页底部双卡（r1.0 Comfy）：左参数设置 / 右 LoRA 设置，点开各自独立弹层。 */
-@Composable
-private fun AppleSettingCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .immersiveGlass(20.dp, shape)
-            .border(1.dp, ImmersiveHairline, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(ImmersiveInk.copy(alpha = 0.06f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(16.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                color = ImmersiveInk,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                subtitle,
-                color = ImmersiveInkMuted,
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

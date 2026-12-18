@@ -60,7 +60,18 @@ object Specs {
     fun nodeId(o: JSONObject): String = o.optString("node_id")
     fun field(o: JSONObject): String = o.optString("field")
     fun key(o: JSONObject): String = "${nodeId(o)}|${field(o)}"
-    fun type(o: JSONObject): String = o.optString("type", "text")
+    /**
+     * 规格类型统一成 App 内定义的类型名。PC 端（comfyui-mobile-wy 的 exposed_params）写的是
+     * textarea / seed / image / sizes，成对导入后原样保留在 definition 里；不改名的话
+     * 主提示词、种子、参考图、尺寸这些过滤全落空（图生图工作流会没有输入框和生图按钮）。
+     */
+    fun type(o: JSONObject): String = when (val raw = o.optString("type", "text")) {
+        "textarea", "prompt" -> "prompt_pool"
+        "seed" -> "int_random"
+        "image" -> "file:image"
+        "sizes" -> "image_sizes"
+        else -> raw
+    }
     fun label(o: JSONObject): String = o.optString("label").ifBlank { field(o) }
     fun tier(o: JSONObject): String = o.optString("tier", "basic")
 

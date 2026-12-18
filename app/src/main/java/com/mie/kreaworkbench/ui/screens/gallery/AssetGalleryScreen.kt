@@ -360,7 +360,11 @@ fun AssetGalleryScreen(
             visible = vm.selection.isNotEmpty() && !vm.trashMode,
             enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { it / 2 },
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 4.dp),
+            // v2.0.1：贴近底部导航条。LocalExtraBottom = 底栏总高 + 系统导航条，
+            // 减去底栏上方留白（Apple 12dp / Claude·Fuji 16dp）后按钮就落在导航条上方 8dp 处。
+            modifier = Modifier.align(Alignment.BottomCenter).padding(
+                bottom = (bottomInset - if (isBrandKit()) 16.dp else 12.dp).coerceAtLeast(8.dp),
+            ),
         ) {
             Column(
                 Modifier.fillMaxWidth(),
@@ -399,9 +403,11 @@ fun AssetGalleryScreen(
                         KitButton(
                             text = stringResource(R.string.gal_group_create),
                             icon = Lucide.Layers2,
-                            primary = false,
+                            primary = true,
                             enabled = mergeEnabled,
                             modifier = Modifier.weight(1f),
+                            bgColor = GalleryActionYellow,
+                            fgColor = Color.White,
                             onClick = doMerge,
                         )
                         KitButton(
@@ -410,6 +416,8 @@ fun AssetGalleryScreen(
                             primary = true,
                             enabled = !vm.busy,
                             modifier = Modifier.weight(1f),
+                            bgColor = GalleryActionGreen,
+                            fgColor = Color.White,
                             onClick = doDownload,
                         )
                         KitButton(
@@ -419,6 +427,9 @@ fun AssetGalleryScreen(
                             danger = true,
                             enabled = !vm.busy,
                             modifier = Modifier.weight(1f),
+                            bgColor = Color.White,
+                            fgColor = GlassDanger,
+                            borderColor = GlassDanger,
                             onClick = { confirmTrash = true },
                         )
                     }
@@ -438,9 +449,11 @@ fun AssetGalleryScreen(
                         KitButton(
                             text = stringResource(R.string.gal_group_create),
                             icon = Lucide.Layers2,
-                            primary = false,
+                            primary = true,
                             enabled = mergeEnabled,
                             modifier = Modifier.weight(1f),
+                            bgColor = GalleryActionYellow,
+                            fgColor = Color.White,
                             onClick = doMerge,
                         )
                         KitButton(
@@ -449,6 +462,8 @@ fun AssetGalleryScreen(
                             primary = true,
                             enabled = !vm.busy,
                             modifier = Modifier.weight(1f),
+                            bgColor = GalleryActionGreen,
+                            fgColor = Color.White,
                             onClick = doDownload,
                         )
                         KitButton(
@@ -457,6 +472,9 @@ fun AssetGalleryScreen(
                             danger = true,
                             enabled = !vm.busy,
                             modifier = Modifier.weight(1f),
+                            bgColor = Color.White,
+                            fgColor = GlassDanger,
+                            borderColor = GlassDanger,
                             onClick = { confirmTrash = true },
                         )
                     }
@@ -473,7 +491,9 @@ fun AssetGalleryScreen(
                 MultiSelectPill(
                     icon = Lucide.Layers2,
                     text = stringResource(R.string.gal_group_create),
-                    tint = ImmersiveInk,
+                    bg = GalleryActionYellow,
+                    fg = Color.White,
+                    border = Color.Transparent,
                     enabled = mergeEnabled,
                     modifier = Modifier.weight(1f),
                     onClick = doMerge,
@@ -481,7 +501,9 @@ fun AssetGalleryScreen(
                 MultiSelectPill(
                     icon = Lucide.Download,
                     text = stringResource(R.string.gallery_download_action),
-                    tint = ImmersiveInk,
+                    bg = GalleryActionGreen,
+                    fg = Color.White,
+                    border = Color.Transparent,
                     enabled = !vm.busy,
                     modifier = Modifier.weight(1f),
                     onClick = doDownload,
@@ -489,7 +511,9 @@ fun AssetGalleryScreen(
                 MultiSelectPill(
                     icon = Lucide.Trash2,
                     text = trashText,
-                    tint = GlassDanger,
+                    bg = Color.White,
+                    fg = GlassDanger,
+                    border = GlassDanger,
                     enabled = !vm.busy,
                     modifier = Modifier.weight(1f),
                     onClick = { confirmTrash = true },
@@ -963,33 +987,40 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
     }
 }
 
+/** v2.0.1 相册多选工具条配色：合并黄底白字、下载绿底白字、删除白底红边框红字。 */
+private val GalleryActionYellow = Color(0xFFE3B02B)
+private val GalleryActionGreen = Color(0xFF35A55B)
+
 /** v2.0 相册多选工具条胶囊：三枚按钮统一 44dp 高、等宽并排。 */
 @Composable
 private fun MultiSelectPill(
     icon: ImageVector,
     text: String,
-    tint: Color,
+    bg: Color,
+    fg: Color,
+    border: Color,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val pill = RoundedCornerShape(22.dp)
+    val alpha = if (enabled) 1f else 0.45f
     Row(
         modifier
             .height(44.dp)
             .clip(pill)
-            .immersiveGlass(22.dp, pill)
-            .border(1.dp, ImmersiveHairline, pill)
+            .background(bg.copy(alpha = alpha), pill)
+            .border(1.dp, border.copy(alpha = alpha), pill)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = null, tint = fg.copy(alpha = alpha), modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(4.dp))
         Text(
             text,
-            color = tint,
+            color = fg.copy(alpha = alpha),
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

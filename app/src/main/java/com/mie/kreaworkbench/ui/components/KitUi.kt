@@ -191,23 +191,26 @@ fun KitButton(
     danger: Boolean = false,
     enabled: Boolean = true,
     height: Dp = 44.dp,
+    bgColor: Color? = null,
+    fgColor: Color? = null,
+    borderColor: Color? = null,
     onClick: () -> Unit,
 ) {
     val shape = kitControlShape()
     val alpha = if (enabled) 1f else 0.45f
     val brand = kitKind()
-    val bg = when {
+    val bg = bgColor ?: when {
         !primary -> Color.Transparent
         brand == KitKind.FUJI -> kitAccent()
         else -> kitBody()
     }
-    val fg = when {
+    val fg = fgColor ?: when {
         !primary && danger -> kitDanger()
         !primary -> kitInk()
         brand == KitKind.FUJI -> kitOnAccent()
         else -> kitBodyOn()
     }
-    val border = when {
+    val border = borderColor ?: when {
         !primary -> kitHairline()
         else -> Color.Transparent
     }
@@ -216,8 +219,14 @@ fun KitButton(
             .height(height)
             .clip(shape)
             .background(bg.copy(alpha = if (enabled) 1f else 0.45f))
-            .then(if (primary && brand == KitKind.FUJI) Modifier.kitBoxRule() else Modifier)
-            .then(if (!primary) Modifier.border(1.dp, border, shape) else Modifier)
+            .then(if (bgColor == null && primary && brand == KitKind.FUJI) Modifier.kitBoxRule() else Modifier)
+            .then(
+                when {
+                    borderColor != null -> Modifier.border(1.dp, borderColor, shape)
+                    !primary -> Modifier.border(1.dp, border, shape)
+                    else -> Modifier
+                }
+            )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
