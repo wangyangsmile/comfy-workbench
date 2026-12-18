@@ -14,6 +14,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
@@ -109,6 +113,7 @@ import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
+import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
@@ -116,6 +121,7 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.data.workflows.Specs
+import com.mie.kreaworkbench.data.workflows.ImportedWorkflowMeta
 import com.mie.kreaworkbench.data.workflows.isTextToImageWorkflow
 import com.mie.kreaworkbench.service.line
 import com.mie.kreaworkbench.service.ForceClearOutcome
@@ -206,6 +212,11 @@ fun CustomScreen(
     onPreviewClick: (Int) -> Unit = {},
     /** r1.3.3：生成页顶部「流」按钮——进入工作流/库页（原刷新钮位置）。 */
     onOpenFlows: () -> Unit = {},
+    /** r1.0（Comfy）：提示词框内的工作流下拉——列表、切换、增加（去库页导入）、修改（编辑参数）。 */
+    workflows: List<ImportedWorkflowMeta> = emptyList(),
+    onSwitchWorkflow: (String) -> Unit = {},
+    onAddWorkflow: () -> Unit = {},
+    onEditWorkflow: (String) -> Unit = {},
     vm: CustomModel = viewModel(),
     // r55：生成页 chrome（底栏生成/齿轮/胶囊/摘要 + 顶部表单区）显隐。即时预览大图态
     // 单击根背景时由 AppNav 切换；false = 全藏（对标图库看大图，但不进 Viewer）。默认 true。
@@ -263,6 +274,8 @@ fun CustomScreen(
         }
     }
     var paramsOpen by remember { mutableStateOf(false) }
+    var loraOpen by remember { mutableStateOf(false) }
+    var wfMenuOpen by remember { mutableStateOf(false) }
     var promptOpen by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var promptExpanded by remember { mutableStateOf(false) }
@@ -504,17 +517,64 @@ fun CustomScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            // ① 提示词输入框：独占一行、全宽（右端放大编辑按钮在 Pill 内）
+            // ① 提示词框（r1.0 Comfy，对标网页 v4）：多行提示词 + 底行 [工作流下拉] … [发送/停止圆钮]
             if (mainSpecKey != null && mainPromptSpec != null) {
-                PromptPill(
+                val generatingNow = progressJob != null
+                val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
+                ApplePromptBox(
                     value = vm.textValues[mainSpecKey].orEmpty(),
                     onValueChange = {
                         vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
                         vm.persist()
                     },
                     placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
-                    onExpand = { promptExpanded = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    workflowName = workflows.firstOrNull { it.id == workflowId }?.displayName?.takeIf { it.isNotBlank() }
+                        ?: vm.displayName.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.apple_workflow_choose),
+                    wfMenuOpen = wfMenuOpen,
+                    onWfClick = { wfMenuOpen = true },
+                    onWfDismiss = { wfMenuOpen = false },
+                    workflows = workflows,
+                    currentWorkflowId = workflowId,
+                    onSwitchWorkflow = { id ->
+                        onSwitchWorkflow(id)
+                        wfMenuOpen = false
+                    },
+                    onAddWorkflow = {
+                        wfMenuOpen = false
+                        onAddWorkflow()
+                    },
+                    onEditWorkflow = {
+                        wfMenuOpen = false
+                        onEditWorkflow(workflowId)
+                    },
+                    generating = generatingNow,
+                    submitting = vm.submitting,
+                    enabled = !vm.loading && (generatingNow || canEnqueueNow),
+                    dimmed = !generatingNow && !canEnqueueNow,
+                    onSend = {
+                        val job = progressJob
+                        if (job?.phase == "paused") {
+                            vm.resume(job.clientJobId)
+                        } else if (job?.phase == "downloading" && job.downloadFailed) {
+                            vm.retryDownload(job.clientJobId)
+                        } else if (job?.phase == "queued") {
+                            cancelAsk = true
+                        } else if (canEnqueueNow) {
+                            val app = vm.getApplication<android.app.Application>()
+                            val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
+                                ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                            if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
+                        }
+                    },
+                    onLongPress = if (generatingNow) {
+                        {
+                            haptic.buzz(HapticFeedbackType.LongPress)
+                            cancelAsk = true
+                        }
+                    } else {
+                        null
+                    },
                 )
                 if (otherPrompts.isNotEmpty()) {
                     Text(
@@ -529,95 +589,31 @@ fun CustomScreen(
                     )
                 }
             }
-            // ② [左侧粘贴圆钮 50dp] [生成胶囊 weight] [右侧设置圆钮 50dp]：等高、间距 8dp、两端对齐
+            // ② [参数设置 weight] [LoRA 设置 weight]：各开各的独立弹层（r1.0 Comfy）
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp),
+                    .padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val generating = progressJob != null
-                val bar = progressBar
-                val canEnqueue = !vm.submitting && !overLimit && !vm.loading
-                val circleShape = RoundedCornerShape(50)
-                // 左：清空并粘贴（r1.2.2 起 50dp 圆形图标钮，白底）
-                Box(
-                    Modifier
-                        .size(50.dp)
-                        .clip(circleShape)
-                        .immersiveGlass(25.dp, circleShape)
-                        .border(1.dp, ImmersiveHairline, circleShape)
-                        .clickable(onClick = clearAndPaste),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Lucide.ClipboardPaste,
-                        contentDescription = stringResource(R.string.prompt_paste_clear),
-                        tint = ImmersiveInk,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                GenerateCapsule(
-                    generating = generating,
-                    label = if (vm.submitting) stringResource(R.string.state_submitting) else stringResource(R.string.action_generate),
-                    status = progressJob?.let { capsuleStatus(it, queuedExtra, LocalContext.current) }.orEmpty(),
-                    hint = progressJob?.let { job ->
-                        // r44：排队太久 / 长时间无进展时，副行换成卡住提示（沿用原副行位置，不加新控件）
-                        if (queuedLooksStuck(job.phase, job.phaseSince, nowMs) || job.stalledSince > 0L) {
-                            stringResource(R.string.queue_stuck_hint)
-                        } else {
-                            capsuleHint(job, LocalContext.current)
-                        }
-                    }.orEmpty(),
-                    fraction = bar?.bar ?: -1f,
-                    indeterminate = bar?.indeterminate == true,
-                    enabled = !vm.loading && (generating || canEnqueue),
-                    dimmed = !generating && !canEnqueue,
-                    frosted = true,
-                    onClick = {
-                        val job = progressJob
-                        if (job?.phase == "paused") {
-                            vm.resume(job.clientJobId)
-                            return@GenerateCapsule
-                        }
-                        if (job?.phase == "downloading" && job.downloadFailed) {
-                            vm.retryDownload(job.clientJobId)
-                            return@GenerateCapsule
-                        }
-                        // r44：排队中点按直接弹取消（以前点按没反应，只能长按，没人知道）
-                        if (job?.phase == "queued") {
-                            cancelAsk = true
-                            return@GenerateCapsule
-                        }
-                        if (!canEnqueue) return@GenerateCapsule
-                        val app = vm.getApplication<android.app.Application>()
-                        val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
-                            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                        if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
-                    },
-                    onLongClick = if (generating) {
-                        {
-                            haptic.buzz(HapticFeedbackType.LongPress)
-                            cancelAsk = true
-                        }
-                    } else {
-                        null
-                    },
+                val loraTotal = stackNodes.sumOf { node -> vm.rowsFor(node.nodeId).size } + loraExtra.size
+                val loraOnCount = stackNodes.sumOf { node -> vm.rowsFor(node.nodeId).count { it.enabled } } +
+                    loraExtra.count { entry -> vm.loraOn[entry.key] ?: entry.defaultOn }
+                AppleSettingCard(
+                    icon = Lucide.Settings,
+                    title = stringResource(R.string.apple_param_settings),
+                    subtitle = stringResource(R.string.apple_params_hint),
                     modifier = Modifier.weight(1f),
+                    onClick = { paramsOpen = true },
                 )
-                // 右：更多设置齿轮圆钮（弹层里含模型 / LoRA 栈 / 尺寸张数 / 其他）
-                Box(
-                    Modifier
-                        .size(50.dp)
-                        .clip(circleShape)
-                        .immersiveGlass(25.dp, circleShape)
-                        .border(1.dp, ImmersiveHairline, circleShape)
-                        .clickable { paramsOpen = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ImmersiveIcon(Lucide.Settings, stringResource(R.string.more_settings), size = 20.dp)
-                }
+                AppleSettingCard(
+                    icon = Lucide.Sparkles,
+                    title = stringResource(R.string.apple_lora_settings),
+                    subtitle = stringResource(R.string.apple_lora_hint, loraOnCount, loraTotal),
+                    modifier = Modifier.weight(1f),
+                    onClick = { loraOpen = true },
+                )
             }
         }
         }
@@ -949,16 +945,7 @@ fun CustomScreen(
                             Text(stringResource(R.string.workflows_empty), fontSize = 11.sp, color = ImmersiveInkMuted)
                         }
                         modelHead.forEach { spec -> SpecRow(vm, spec, {}, {}) }
-                        loraExtra.forEach { entry -> LoraToggleRow(vm, entry) }
                         modelTail.forEach { spec -> SpecRow(vm, spec, {}, {}) }
-                    }
-                    // LoRA 栈
-                    if (stackNodes.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        SheetGroupLabel(stringResource(R.string.lora_stack_title))
-                        GlassCard(padding = 12.dp) {
-                            stackNodes.forEach { node -> LoraStackSection(vm, node) }
-                        }
                     }
                     // 尺寸和张数
                     Spacer(Modifier.height(8.dp))
@@ -1080,6 +1067,64 @@ fun CustomScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(Lucide.ChevronRight, contentDescription = null, tint = ImmersiveInkMuted, modifier = Modifier.size(12.dp))
+                        }
+                    }
+                    if (vm.message.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(vm.message, color = GlassDanger)
+                    }
+                }
+            }
+        }
+    }
+
+    // r1.0（Comfy）：LoRA 设置独立弹层（从「更多设置」拆出）；含 LoRA 栈与无对应加载器的单 LoRA 开关
+    if (loraOpen) {
+        GlassBottomSheet(onDismissRequest = { loraOpen = false }) {
+            CompositionLocalProvider(LocalGlassFields provides !isClassic()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 13.dp)
+                        .padding(bottom = 18.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.apple_lora_settings),
+                            color = ImmersiveInk,
+                            fontSize = if (isClaude()) 21.sp else 19.sp,
+                            fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
+                            fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
+                            letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SheetCloseButton { loraOpen = false }
+                    }
+                    if (stackNodes.isNotEmpty()) {
+                        SheetGroupLabel(stringResource(R.string.lora_stack_title))
+                        GlassCard(padding = 12.dp) {
+                            stackNodes.forEach { node -> LoraStackSection(vm, node) }
+                        }
+                    }
+                    if (loraExtra.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        SheetGroupLabel(stringResource(R.string.apple_lora_settings))
+                        GlassCard(padding = 12.dp) {
+                            loraExtra.forEach { entry -> LoraToggleRow(vm, entry) }
+                        }
+                    }
+                    if (stackNodes.isEmpty() && loraExtra.isEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        GlassCard(padding = 12.dp) {
+                            Text(
+                                stringResource(R.string.lora_stack_empty_rows),
+                                fontSize = 12.sp,
+                                color = ImmersiveInkMuted,
+                            )
                         }
                     }
                     if (vm.message.isNotBlank()) {
@@ -1366,7 +1411,8 @@ private fun GenStage(
                 }
                 // 生成中：底部 3dp 细进度条（有分数走定长填充，否则不定长动画）
                 if (progressing && liveFrame == null) {
-                    val ink = Color(0xFF111114)
+                    // r1.0（Comfy）：Apple 浅色改玉色细条，与网页 v4 预览一致
+                    val ink = Color(0xFF1A9E6F)
                     if (progressIndeterminate || progressFraction < 0f) {
                         LinearProgressIndicator(
                             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
@@ -1459,7 +1505,8 @@ private fun GenStage(
                     )
                 }
             }
-            if (latest != null) {
+            // r1.0（Comfy）：Apple 浅色不再显示时间/尺寸/seed 灰色小字，预览区保持干净
+            if (latest != null && isBrandKit()) {
                 val time = remember(latest.id, latest.createdAt) {
                     runCatching {
                         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(latest.createdAt))
@@ -1902,7 +1949,240 @@ private fun SheetGroupLabel(text: String) {
         modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
     )
 }
+/** 生成页 Apple 浅色提示词框（r1.0 Comfy）：多行输入 + 工作流下拉 + 发送/停止圆钮。 */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ApplePromptBox(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    workflowName: String,
+    wfMenuOpen: Boolean,
+    onWfClick: () -> Unit,
+    onWfDismiss: () -> Unit,
+    workflows: List<ImportedWorkflowMeta>,
+    currentWorkflowId: String,
+    onSwitchWorkflow: (String) -> Unit,
+    onAddWorkflow: () -> Unit,
+    onEditWorkflow: () -> Unit,
+    generating: Boolean,
+    submitting: Boolean,
+    enabled: Boolean,
+    dimmed: Boolean,
+    onSend: () -> Unit,
+    onLongPress: (() -> Unit)?,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    val mute = ImmersiveInkMuted
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .immersiveGlass(24.dp, shape)
+            .border(1.dp, ImmersiveHairline, shape)
+            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+    ) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk, fontSize = 13.5.sp, lineHeight = 19.sp),
+            cursorBrush = SolidColor(ImmersiveInk),
+            minLines = 2,
+            maxLines = 4,
+            decorationBox = { inner ->
+                Box {
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            color = mute,
+                            fontSize = 13.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onWfClick)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        workflowName,
+                        color = ImmersiveInk,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 150.dp),
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Icon(Lucide.ChevronDown, null, tint = ImmersiveInk, modifier = Modifier.size(14.dp))
+                }
+                DropdownMenu(
+                    expanded = wfMenuOpen,
+                    onDismissRequest = onWfDismiss,
+                ) {
+                    workflows.forEach { meta ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(
+                                        meta.displayName.ifBlank { meta.id },
+                                        color = ImmersiveInk,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    val sub = meta.group.ifBlank {
+                                        if (meta.source == "builtin") stringResource(R.string.apple_workflow_builtin)
+                                        else stringResource(R.string.apple_workflow_imported)
+                                    }
+                                    Text(sub, color = mute, fontSize = 11.sp)
+                                }
+                            },
+                            trailingIcon = if (meta.id == currentWorkflowId) {
+                                {
+                                    Icon(Lucide.Check, null, tint = ImmersiveInk, modifier = Modifier.size(16.dp))
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = { onSwitchWorkflow(meta.id) },
+                        )
+                    }
+                    HorizontalDivider(color = ImmersiveHairline)
+                    DropdownMenuItem(
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Lucide.Plus, null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.apple_workflow_add),
+                                    color = ImmersiveInk,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        },
+                        onClick = onAddWorkflow,
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Lucide.Pencil, null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.apple_workflow_edit),
+                                    color = ImmersiveInk,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        },
+                        onClick = onEditWorkflow,
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        when {
+                            generating -> ImmersiveInk
+                            dimmed -> Color(0xFFB9BAC0)
+                            else -> ImmersiveInk
+                        },
+                    )
+                    .combinedClickable(
+                        enabled = enabled,
+                        onClick = onSend,
+                        onLongClick = onLongPress,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    generating -> Box(
+                        Modifier
+                            .size(11.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color.White),
+                    )
+                    submitting -> Text(
+                        "...",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    else -> Icon(
+                        Lucide.Sparkles,
+                        contentDescription = stringResource(R.string.action_generate),
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
 
+/** 生成页底部双卡（r1.0 Comfy）：左参数设置 / 右 LoRA 设置，点开各自独立弹层。 */
+@Composable
+private fun AppleSettingCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .immersiveGlass(20.dp, shape)
+            .border(1.dp, ImmersiveHairline, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(ImmersiveInk.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                color = ImmersiveInk,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                subtitle,
+                color = ImmersiveInkMuted,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
 
 /** 生成页底栏（r1.3.2）：Claude 白卡 composer（宋体状态行 + 墨黑发送胶囊）；Fuji 哑黑机身条（滚花 + 绿盒面生成键）。 */
 @Composable

@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1056,7 +1057,7 @@ fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        rows.forEachIndexed { index, row -> StackRowItem(vm, node.nodeId, row, index, rows.size) }
+        rows.forEach { row -> key(row.id) { StackRowItem(vm, node.nodeId, row) } }
         if (node.editable) {
             TextButton(onClick = { pickerOpen = true }, modifier = Modifier.padding(top = 4.dp)) {
                 Icon(Lucide.Plus, null, modifier = Modifier.size(16.dp))
@@ -1084,84 +1085,73 @@ fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
     }
 }
 
-/** 一行：开关 + 文件名 + 强度框；下一行是上移 / 下移 / 删除。 */
+/** 一行（r1.0 Comfy）：开关 + 缩略图 + 文件名 + 强度框（可负）+ 删除，左右排开。 */
 @Composable
 private fun StackRowItem(
     vm: CustomModel,
     nodeId: String,
     row: LoraStackRow,
-    index: Int,
-    count: Int,
 ) {
     val glassy = LocalGlassChrome.current
     val labelInk = if (glassy) ImmersiveInk else MaterialTheme.colorScheme.onSurface
     val metaInk = if (glassy) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant
     val alphaMod = if (row.enabled) Modifier else Modifier.alpha(0.5f)
     val rowToggleCd = stringResource(R.string.lora_toggle_cd)
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Row(
-            modifier = alphaMod.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val fileLabel = modelFileName(row.name).ifBlank { stringResource(R.string.lora_stack_no_file) }
+    val thumbBg = if (glassy) Color(0xFFE8E9ED) else MaterialTheme.colorScheme.surfaceVariant
+    Row(
+        modifier = alphaMod.fillMaxWidth().padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Switch(
+            checked = row.enabled,
+            onCheckedChange = { vm.setStackRowEnabled(nodeId, row.id, it) },
+            modifier = Modifier.semantics { contentDescription = rowToggleCd },
+            colors = specSwitchColors(),
+        )
+        // 预览图：工作流没有提供 LoRA 缩略图数据，用首字母占位方块
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(thumbBg),
+            contentAlignment = Alignment.Center,
         ) {
-            Switch(
-                checked = row.enabled,
-                onCheckedChange = { vm.setStackRowEnabled(nodeId, row.id, it) },
-                modifier = Modifier.semantics { contentDescription = rowToggleCd },
-                colors = specSwitchColors(),
-            )
             Text(
-                modelFileName(row.name).ifBlank { stringResource(R.string.lora_stack_no_file) },
-                modifier = Modifier.weight(1f),
+                fileLabel.firstOrNull()?.uppercaseChar()?.toString() ?: "L",
+                color = labelInk,
                 fontSize = 12.sp,
-                color = if (row.name.isBlank()) metaInk else labelInk,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            CompactTextField(
-                value = vm.strengthText(row),
-                onValueChange = { vm.setStackStrength(nodeId, row.id, it) },
-                modifier = Modifier.width(64.dp),
-                keyboardType = KeyboardType.Decimal,
-                enabled = row.enabled,
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+        Text(
+            fileLabel,
+            modifier = Modifier.weight(1f),
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (row.name.isBlank()) metaInk else labelInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        CompactTextField(
+            value = vm.strengthText(row),
+            onValueChange = { vm.setStackStrength(nodeId, row.id, it) },
+            modifier = Modifier.width(58.dp),
+            keyboardType = KeyboardType.Decimal,
+            enabled = row.enabled,
+        )
+        IconButton(
+            onClick = { vm.removeStackRow(nodeId, row.id) },
+            modifier = Modifier.size(28.dp),
         ) {
-            IconButton(
-                onClick = { vm.moveStackRow(nodeId, row.id, -1) },
-                enabled = index > 0,
-                modifier = Modifier.size(26.dp),
-            ) {
-                Icon(
-                    Lucide.ArrowUp, stringResource(R.string.lora_move_up),
-                    modifier = Modifier.size(14.dp),
-                    tint = if (index > 0) metaInk else metaInk.copy(alpha = 0.35f),
-                )
-            }
-            IconButton(
-                onClick = { vm.moveStackRow(nodeId, row.id, 1) },
-                enabled = index < count - 1,
-                modifier = Modifier.size(26.dp),
-            ) {
-                Icon(
-                    Lucide.ArrowDown, stringResource(R.string.lora_move_down),
-                    modifier = Modifier.size(14.dp),
-                    tint = if (index < count - 1) metaInk else metaInk.copy(alpha = 0.35f),
-                )
-            }
-            IconButton(
-                onClick = { vm.removeStackRow(nodeId, row.id) },
-                modifier = Modifier.size(26.dp),
-            ) {
-                Icon(
-                    Lucide.Trash2, stringResource(R.string.lora_remove),
-                    modifier = Modifier.size(14.dp),
-                    tint = metaInk,
-                )
-            }
+            Icon(
+                Lucide.Trash2,
+                stringResource(R.string.lora_remove),
+                modifier = Modifier.size(15.dp),
+                tint = metaInk,
+            )
         }
     }
 }

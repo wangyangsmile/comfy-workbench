@@ -700,6 +700,9 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
     val classic = isClassic()
     // 与 CustomScreen 同一个 Activity 级实例：预览卡点击时取最近成品开大图
     val customVm: CustomModel = viewModel()
+    // r1.0（Comfy）：生成页内的工作流下拉菜单需要完整列表与切换/导入/编辑回调
+    val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext as KreaApp
+    val allWorkflows by appCtx.container.workflowStore.workflows.collectAsState()
     AnimatedContent(
         targetState = nav.tab,
         transitionSpec = {
@@ -738,6 +741,11 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                             chromeVisible = genChromeVisible,
                             // r1.3.3：底栏「工作流/库」已移出，生成页顶部「流」键从这里进入。
                             onOpenFlows = { nav.tab = AppTab.WORKFLOWS },
+                            // r1.0（Comfy）：提示词框内的工作流下拉 + 增加/修改工作流
+                            workflows = allWorkflows,
+                            onSwitchWorkflow = { nav.pickWorkflow(it) },
+                            onAddWorkflow = { nav.tab = AppTab.WORKFLOWS },
+                            onEditWorkflow = { id -> nav.push(Overlay.WorkflowCustomize(id, Source.MODE_EDIT)) },
                         )
                     }
                 }

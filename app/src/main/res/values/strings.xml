@@ -854,4 +854,13 @@
     <string name="gallery_trash_empty">Trash is empty</string>
     <string name="gallery_trash_empty_body">Images you move to trash show up here. They are still in output/_trash on your computer and can be restored any time.</string>
     <string name="gallery_date_unknown">Earlier</string>
+    <string name="apple_param_settings">Parameters</string>
+    <string name="apple_lora_settings">LoRA settings</string>
+    <string name="apple_params_hint">Size · Steps · CFG</string>
+    <string name="apple_lora_hint">%1$d of %2$d on</string>
+    <string name="apple_workflow_add">Add workflow</string>
+    <string name="apple_workflow_edit">Edit workflow</string>
+    <string name="apple_workflow_choose">Choose workflow</string>
+    <string name="apple_workflow_builtin">Built-in</string>
+    <string name="apple_workflow_imported">Imported</string>
 </resources>

@@ -854,4 +854,13 @@
     <string name="gallery_trash_empty">待删除里没有图片</string>
     <string name="gallery_trash_empty_body">在相册里移入待删除的图片会出现在这里，文件还在电脑上的 output/_trash 里，随时可以移回。</string>
     <string name="gallery_date_unknown">更早</string>
+    <string name="apple_param_settings">参数设置</string>
+    <string name="apple_lora_settings">LoRA 设置</string>
+    <string name="apple_params_hint">尺寸 · 步数 · CFG</string>
+    <string name="apple_lora_hint">%1$d / %2$d 开启</string>
+    <string name="apple_workflow_add">增加工作流</string>
+    <string name="apple_workflow_edit">修改工作流</string>
+    <string name="apple_workflow_choose">选择工作流</string>
+    <string name="apple_workflow_builtin">内置</string>
+    <string name="apple_workflow_imported">已导入</string>
 </resources>
