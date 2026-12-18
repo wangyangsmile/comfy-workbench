@@ -105,6 +105,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
@@ -275,7 +276,6 @@ fun CustomScreen(
     }
     var paramsOpen by remember { mutableStateOf(false) }
     var loraOpen by remember { mutableStateOf(false) }
-    var wfMenuOpen by remember { mutableStateOf(false) }
     var promptOpen by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var promptExpanded by remember { mutableStateOf(false) }
@@ -517,7 +517,7 @@ fun CustomScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            // ① 提示词框（r1.0 Comfy，对标网页 v4）：多行提示词 + 底行 [工作流下拉] … [发送/停止圆钮]
+            // ① 提示词框（v2.0）：多行提示词 + 底行 [全屏/粘贴/参数/LoRA 工具钮] … [向上箭头发送胶囊]
             if (mainSpecKey != null && mainPromptSpec != null) {
                 val generatingNow = progressJob != null
                 val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
@@ -528,30 +528,14 @@ fun CustomScreen(
                         vm.persist()
                     },
                     placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
-                    workflowName = workflows.firstOrNull { it.id == workflowId }?.displayName?.takeIf { it.isNotBlank() }
-                        ?: vm.displayName.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.apple_workflow_choose),
-                    wfMenuOpen = wfMenuOpen,
-                    onWfClick = { wfMenuOpen = true },
-                    onWfDismiss = { wfMenuOpen = false },
-                    workflows = workflows,
-                    currentWorkflowId = workflowId,
-                    onSwitchWorkflow = { id ->
-                        onSwitchWorkflow(id)
-                        wfMenuOpen = false
-                    },
-                    onAddWorkflow = {
-                        wfMenuOpen = false
-                        onAddWorkflow()
-                    },
-                    onEditWorkflow = {
-                        wfMenuOpen = false
-                        onEditWorkflow(workflowId)
-                    },
                     generating = generatingNow,
                     submitting = vm.submitting,
                     enabled = !vm.loading && (generatingNow || canEnqueueNow),
                     dimmed = !generatingNow && !canEnqueueNow,
+                    onExpand = { promptExpanded = true },
+                    onPaste = clearAndPaste,
+                    onParams = { paramsOpen = true },
+                    onLora = { loraOpen = true },
                     onSend = {
                         val job = progressJob
                         if (job?.phase == "paused") {
@@ -1949,26 +1933,21 @@ private fun SheetGroupLabel(text: String) {
         modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
     )
 }
-/** 生成页 Apple 浅色提示词框（r1.0 Comfy）：多行输入 + 工作流下拉 + 发送/停止圆钮。 */
+/** 生成页 Apple 浅色提示词框（v2.0）：多行输入 + 工具按钮行（全屏 / 清空并粘贴 / 参数 / LoRA）+ 向上箭头发送胶囊。 */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ApplePromptBox(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    workflowName: String,
-    wfMenuOpen: Boolean,
-    onWfClick: () -> Unit,
-    onWfDismiss: () -> Unit,
-    workflows: List<ImportedWorkflowMeta>,
-    currentWorkflowId: String,
-    onSwitchWorkflow: (String) -> Unit,
-    onAddWorkflow: () -> Unit,
-    onEditWorkflow: () -> Unit,
     generating: Boolean,
     submitting: Boolean,
     enabled: Boolean,
     dimmed: Boolean,
+    onExpand: () -> Unit,
+    onPaste: () -> Unit,
+    onParams: () -> Unit,
+    onLora: () -> Unit,
     onSend: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
@@ -2006,95 +1985,21 @@ private fun ApplePromptBox(
             },
         )
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onWfClick)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        workflowName,
-                        color = ImmersiveInk,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 150.dp),
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(Lucide.ChevronDown, null, tint = ImmersiveInk, modifier = Modifier.size(14.dp))
-                }
-                DropdownMenu(
-                    expanded = wfMenuOpen,
-                    onDismissRequest = onWfDismiss,
-                ) {
-                    workflows.forEach { meta ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(
-                                        meta.displayName.ifBlank { meta.id },
-                                        color = ImmersiveInk,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    val sub = meta.group.ifBlank {
-                                        if (meta.source == "builtin") stringResource(R.string.apple_workflow_builtin)
-                                        else stringResource(R.string.apple_workflow_imported)
-                                    }
-                                    Text(sub, color = mute, fontSize = 11.sp)
-                                }
-                            },
-                            trailingIcon = if (meta.id == currentWorkflowId) {
-                                {
-                                    Icon(Lucide.Check, null, tint = ImmersiveInk, modifier = Modifier.size(16.dp))
-                                }
-                            } else {
-                                null
-                            },
-                            onClick = { onSwitchWorkflow(meta.id) },
-                        )
-                    }
-                    HorizontalDivider(color = ImmersiveHairline)
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Lucide.Plus, null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.apple_workflow_add),
-                                    color = ImmersiveInk,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        },
-                        onClick = onAddWorkflow,
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Lucide.Pencil, null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    stringResource(R.string.apple_workflow_edit),
-                                    color = ImmersiveInk,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        },
-                        onClick = onEditWorkflow,
-                    )
-                }
-            }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PromptToolButton(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
+            PromptToolButton(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
+            PromptToolButton(Lucide.Settings, stringResource(R.string.apple_param_settings), onParams)
+            PromptToolButton(Lucide.Sparkles, stringResource(R.string.apple_lora_settings), onLora)
             Spacer(Modifier.weight(1f))
+            // 发送/停止：胶囊形向上箭头，宽度略大于高度（与左侧工具钮等高 44dp）
             Box(
                 Modifier
-                    .size(38.dp)
+                    .width(64.dp)
+                    .height(44.dp)
                     .clip(RoundedCornerShape(50))
                     .background(
                         when {
@@ -2124,14 +2029,29 @@ private fun ApplePromptBox(
                         fontWeight = FontWeight.Bold,
                     )
                     else -> Icon(
-                        Lucide.Sparkles,
+                        Lucide.ArrowUp,
                         contentDescription = stringResource(R.string.action_generate),
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }
         }
+    }
+}
+
+/** 提示词框底行工具钮（v2.0）：44dp 圆形玻璃按钮，与右侧发送胶囊等高。 */
+@Composable
+private fun PromptToolButton(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(50))
+            .background(ImmersiveInk.copy(alpha = 0.06f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(18.dp))
     }
 }
 

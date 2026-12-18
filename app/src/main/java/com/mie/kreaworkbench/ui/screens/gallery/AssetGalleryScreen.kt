@@ -366,47 +366,44 @@ fun AssetGalleryScreen(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-            // r1.4.2：只保留「合并版本」快捷条（评分已整体移除）
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 13.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NavChip(
-                    icon = Lucide.Layers2,
-                    desc = stringResource(R.string.gal_group_create),
-                    active = false,
-                    label = stringResource(R.string.gal_group_create),
-                    enabled = vm.selection.size >= 2 && !vm.busy,
-                ) {
-                    vm.mergeSelection { ok ->
-                        notify(
-                            toaster,
-                            ctx,
-                            ctx.getString(if (ok) R.string.gal_versions_merged else R.string.gal_versions_merge_failed),
-                        )
-                    }
+            // v2.0：合并版本 / 下载到手机 / 移入待删除 三个按钮统一大小，排列成一排
+            val doMerge: () -> Unit = {
+                vm.mergeSelection { ok ->
+                    notify(
+                        toaster,
+                        ctx,
+                        ctx.getString(if (ok) R.string.gal_versions_merged else R.string.gal_versions_merge_failed),
+                    )
                 }
-                Spacer(Modifier.weight(1f))
             }
-            if (isBrandKit()) {
-                val doDownload: () -> Unit = {
-                    notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
-                    vm.downloadSelected { ok, fail ->
-                        val msg = if (fail == 0) {
-                            ctx.getString(R.string.gallery_download_done, ok)
-                        } else {
-                            ctx.getString(R.string.gallery_download_partial, ok, fail)
-                        }
-                        notify(toaster, ctx, msg)
+            val mergeEnabled = vm.selection.size >= 2 && !vm.busy
+            val doDownload: () -> Unit = {
+                notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
+                vm.downloadSelected { ok, fail ->
+                    val msg = if (fail == 0) {
+                        ctx.getString(R.string.gallery_download_done, ok)
+                    } else {
+                        ctx.getString(R.string.gallery_download_partial, ok, fail)
                     }
+                    notify(toaster, ctx, msg)
                 }
+            }
+            val trashText = stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size
+            if (isBrandKit()) {
                 if (isClaude()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 13.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        KitButton(
+                            text = stringResource(R.string.gal_group_create),
+                            icon = Lucide.Layers2,
+                            primary = false,
+                            enabled = mergeEnabled,
+                            modifier = Modifier.weight(1f),
+                            onClick = doMerge,
+                        )
                         KitButton(
                             text = stringResource(R.string.gallery_download_action),
                             icon = Lucide.Download,
@@ -416,7 +413,7 @@ fun AssetGalleryScreen(
                             onClick = doDownload,
                         )
                         KitButton(
-                            text = stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
+                            text = trashText,
                             icon = Lucide.Trash2,
                             primary = false,
                             danger = true,
@@ -439,6 +436,14 @@ fun AssetGalleryScreen(
                     ) {
                         KitStamp(count = vm.selection.size.toString(), unit = "SEL", compact = true)
                         KitButton(
+                            text = stringResource(R.string.gal_group_create),
+                            icon = Lucide.Layers2,
+                            primary = false,
+                            enabled = mergeEnabled,
+                            modifier = Modifier.weight(1f),
+                            onClick = doMerge,
+                        )
+                        KitButton(
                             text = stringResource(R.string.gallery_download_action),
                             icon = Lucide.Download,
                             primary = true,
@@ -447,7 +452,7 @@ fun AssetGalleryScreen(
                             onClick = doDownload,
                         )
                         KitButton(
-                            text = stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
+                            text = trashText,
                             primary = false,
                             danger = true,
                             enabled = !vm.busy,
@@ -457,7 +462,7 @@ fun AssetGalleryScreen(
                     }
                 }
             } else {
-            // 多选工具条（mockup ⑥）：左「下载到手机」玻璃胶囊，右「移入待删除 · N」玻璃胶囊 + ember
+            // 多选工具条（v2.0）：三枚等宽玻璃胶囊并排
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -465,59 +470,30 @@ fun AssetGalleryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val pill = RoundedCornerShape(22.dp)
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(pill)
-                        .immersiveGlass(22.dp, pill)
-                        .border(1.dp, ImmersiveHairline, pill)
-                        .clickable(enabled = !vm.busy) {
-                            notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
-                            vm.downloadSelected { ok, fail ->
-                                val msg = if (fail == 0) {
-                                    ctx.getString(R.string.gallery_download_done, ok)
-                                } else {
-                                    ctx.getString(R.string.gallery_download_partial, ok, fail)
-                                }
-                                notify(toaster, ctx, msg)
-                            }
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Lucide.Download, contentDescription = null, tint = ImmersiveInk, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.gallery_download_action),
-                        color = ImmersiveInk,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                }
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(pill)
-                        .immersiveGlass(22.dp, pill)
-                        .border(1.dp, ImmersiveHairline, pill)
-                        .clickable(enabled = !vm.busy) { confirmTrash = true },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Lucide.Trash2, contentDescription = null, tint = GlassDanger, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.gallery_trash_action) + " · " + vm.selection.size,
-                        color = GlassDanger,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                }
+                MultiSelectPill(
+                    icon = Lucide.Layers2,
+                    text = stringResource(R.string.gal_group_create),
+                    tint = ImmersiveInk,
+                    enabled = mergeEnabled,
+                    modifier = Modifier.weight(1f),
+                    onClick = doMerge,
+                )
+                MultiSelectPill(
+                    icon = Lucide.Download,
+                    text = stringResource(R.string.gallery_download_action),
+                    tint = ImmersiveInk,
+                    enabled = !vm.busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = doDownload,
+                )
+                MultiSelectPill(
+                    icon = Lucide.Trash2,
+                    text = trashText,
+                    tint = GlassDanger,
+                    enabled = !vm.busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = { confirmTrash = true },
+                )
             }
             } // else
             } // Column
@@ -984,6 +960,41 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
         TextButton(onClick = onAction, colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk)) {
             Text(action)
         }
+    }
+}
+
+/** v2.0 相册多选工具条胶囊：三枚按钮统一 44dp 高、等宽并排。 */
+@Composable
+private fun MultiSelectPill(
+    icon: ImageVector,
+    text: String,
+    tint: Color,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val pill = RoundedCornerShape(22.dp)
+    Row(
+        modifier
+            .height(44.dp)
+            .clip(pill)
+            .immersiveGlass(22.dp, pill)
+            .border(1.dp, ImmersiveHairline, pill)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text,
+            color = tint,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

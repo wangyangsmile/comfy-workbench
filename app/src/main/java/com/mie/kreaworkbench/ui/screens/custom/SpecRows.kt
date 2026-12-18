@@ -648,7 +648,8 @@ fun LoraStrengthRow(vm: CustomModel, entry: LoraEntry, enabled: Boolean) {
                     value = raw,
                     onValueChange = { vm.setLoraStrength(sk, it) },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardType = KeyboardType.Decimal,
+                    // Ascii 键盘带负号键；Decimal 软键盘没有负号，导致无法输入负强度（v2.0 修复）
+                    keyboardType = KeyboardType.Ascii,
                     enabled = enabled,
                 )
                 if (raw.toDoubleOrNull() == null) {
@@ -1139,7 +1140,8 @@ private fun StackRowItem(
             value = vm.strengthText(row),
             onValueChange = { vm.setStackStrength(nodeId, row.id, it) },
             modifier = Modifier.width(58.dp),
-            keyboardType = KeyboardType.Decimal,
+            // Ascii 键盘带负号键（v2.0 修复负数输不进去）
+            keyboardType = KeyboardType.Ascii,
             enabled = row.enabled,
         )
         IconButton(
