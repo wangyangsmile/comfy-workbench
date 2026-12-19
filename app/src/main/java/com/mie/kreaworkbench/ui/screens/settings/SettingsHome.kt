@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,13 +62,16 @@ import com.mie.kreaworkbench.ui.locale.AppLocale
 import com.mie.kreaworkbench.ui.components.CacheManagementSheet
 import com.mie.kreaworkbench.ui.components.CardGroup
 import com.mie.kreaworkbench.ui.components.GlassDanger
+import com.mie.kreaworkbench.ui.components.GlassCard
 import com.mie.kreaworkbench.ui.components.GroupedItem
 import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
+import com.mie.kreaworkbench.ui.components.KitCard
 import com.mie.kreaworkbench.ui.components.LocalGlassChrome
 import com.mie.kreaworkbench.ui.components.kitBoxRule
 import com.mie.kreaworkbench.ui.components.ScreenHeader
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
+import com.mie.kreaworkbench.ui.components.AppTab
 import com.mie.kreaworkbench.ui.nav.NavModel
 import com.mie.kreaworkbench.ui.nav.Overlay
 import com.mie.kreaworkbench.util.BatteryKeep
@@ -126,7 +130,11 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
         val offset = if (fuji) 1 else 0
         val total = 6 - offset
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(stringResource(R.string.title_settings), ink = if (isBrandKit()) kitInk() else ImmersiveInk)
+            ScreenHeader(
+                stringResource(R.string.title_settings),
+                ink = if (isBrandKit()) kitInk() else ImmersiveInk,
+                onBack = { nav.tab = AppTab.T2I },
+            )
             Column(
                 Modifier
                     .weight(1f)
@@ -206,10 +214,9 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         }
                     }
                 }
-                CardGroup {
-                    if (!fuji) GroupedItem(
-                        index = 0,
-                        count = 6,
+                // v2.1.3：设置条目改为一条条目一张圆角胶囊
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!fuji) SettingCapsule(
                         onClick = { nav.push(Overlay.SettingsConnection) },
                         headline = { Text(stringResource(R.string.group_connection)) },
                         // r43：地址左侧加连接状态点（绿=最近一次测试成功 / 红=失败 / 灰=未测试），只读内存状态
@@ -234,9 +241,7 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                         )
                     }
-                    GroupedItem(
-                        index = 1 - offset,
-                        count = total,
+                    SettingCapsule(
                         onClick = { nav.push(Overlay.SettingsBackground) },
                         headline = { Text(stringResource(R.string.settings_battery)) },
                         supporting = {
@@ -247,17 +252,13 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         },
                         trailing = { Chevron() },
                     )
-                    GroupedItem(
-                        index = 2 - offset,
-                        count = total,
+                    SettingCapsule(
                         onClick = { nav.push(Overlay.SettingsAppearance) },
                         headline = { Text(stringResource(R.string.group_look)) },
                         supporting = { StatusText("$themeLabel · $langLabel") },
                         trailing = { Chevron() },
                     )
-                    GroupedItem(
-                        index = 3 - offset,
-                        count = total,
+                    SettingCapsule(
                         onClick = { showCache = true },
                         headline = { Text(stringResource(R.string.group_storage)) },
                         supporting = if (cacheStatus.isNotEmpty()) {
@@ -267,17 +268,13 @@ fun SettingsHome(onAbout: () -> Unit, vm: AppSettingsModel = viewModel(), nav: N
                         },
                         trailing = { Chevron() },
                     )
-                    GroupedItem(
-                        index = 4 - offset,
-                        count = total,
+                    SettingCapsule(
                         onClick = { nav.push(Overlay.SettingsFeedback) },
                         headline = { Text(stringResource(R.string.settings_feedback)) },
                         supporting = { StatusText(stringResource(R.string.settings_feedback_sub)) },
                         trailing = { Chevron() },
                     )
-                    GroupedItem(
-                        index = 5 - offset,
-                        count = total,
+                    SettingCapsule(
                         onClick = onAbout,
                         headline = { Text(stringResource(R.string.title_about)) },
                         supporting = { StatusText("v${BuildConfig.VERSION_NAME}") },
@@ -326,4 +323,30 @@ private fun ServerStatusDot(vm: AppSettingsModel) {
 @Composable
 private fun Chevron() {
     Icon(Lucide.ChevronRight, contentDescription = null, tint = ImmersiveInkMuted)
+}
+
+/** v2.1.3：设置首页的单条圆角胶囊（品牌主题走 KitCard，玻璃主题走 GlassCard）。 */
+@Composable
+private fun SettingCapsule(
+    onClick: () -> Unit,
+    headline: @Composable () -> Unit,
+    supporting: (@Composable () -> Unit)? = null,
+    trailing: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(50)
+    val row: @Composable () -> Unit = {
+        GroupedItem(
+            index = 0,
+            count = 1,
+            onClick = onClick,
+            headline = headline,
+            supporting = supporting,
+            trailing = trailing,
+        )
+    }
+    if (isBrandKit()) {
+        KitCard(modifier = Modifier.fillMaxWidth().clip(shape), padding = 0.dp) { row() }
+    } else {
+        GlassCard(modifier = Modifier.fillMaxWidth().clip(shape), padding = 0.dp) { row() }
+    }
 }

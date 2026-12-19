@@ -588,14 +588,8 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val wf by nav.workflow.collectAsState()
     val immersive = nav.tab == AppTab.T2I && wf.isNotBlank()
-    // r1.3.2：品牌底栏高度不同（Claude 52dp 仅图标条；Fuji 24dp 黑片边 + 56dp 相纸条），
-    // 内容底部预留随之调整；底栏内部用 (LocalExtraBottom - 14dp) 定位。
-    val dockBase = when {
-        isFuji() -> 104.dp
-        isClaude() -> 76.dp
-        else -> 88.dp
-    }
-    CompositionLocalProvider(LocalExtraBottom provides dockBase + navBottom) {
+    // v2.1.3：底部导航栏整体移除，各页只给系统导航条留位（+10dp 舒适边距）。
+    CompositionLocalProvider(LocalExtraBottom provides navBottom + 10.dp) {
         Box(Modifier.fillMaxSize()) {
             // r27.2：共享背景已提到 AppNav 根，这里只留非沉浸页的遮罩和内容。
             // r28：工作流/库、模型两页改成玻璃卡，遮罩要薄一点，否则背景被糊死、玻璃看不出来。
@@ -624,14 +618,6 @@ private fun HomeLayer(nav: NavModel, holder: SaveableStateHolder, genChromeVisib
                 }
             }
             TabPager(nav, holder, genChromeVisible)
-            // r55：预览大图态（livePreviewFrame != null 且用户点了空白）藏底栏；r55.1 起与生成页
-            // chrome 同款动效（淡出+下滑 24dp）。退出动画完成后整块移出组合，点击落回根背景。
-            ChromeFade(
-                visible = genChromeVisible,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                BottomDock(nav.tab, { nav.tab = it })
-            }
         }
     }
 }

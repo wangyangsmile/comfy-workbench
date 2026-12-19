@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Images
@@ -152,11 +153,26 @@ fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ScreenHeader(title: String, actions: @Composable () -> Unit = {}, ink: Color? = null) {
+fun ScreenHeader(
+    title: String,
+    actions: @Composable () -> Unit = {},
+    ink: Color? = null,
+    onBack: (() -> Unit)? = null,
+) {
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().padding(
+            start = if (onBack != null) 8.dp else 20.dp,
+            end = 8.dp,
+            top = 8.dp,
+            bottom = 8.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = ink ?: MaterialTheme.colorScheme.primary)
+            }
+        }
         Text(
             title,
             color = ink ?: MaterialTheme.colorScheme.primary,

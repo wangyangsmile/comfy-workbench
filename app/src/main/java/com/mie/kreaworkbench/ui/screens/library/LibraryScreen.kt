@@ -74,6 +74,7 @@ import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.locale.knownText
 import com.mie.kreaworkbench.ui.locale.workflowLabel
 import com.mie.kreaworkbench.ui.nav.NavModel
+import com.mie.kreaworkbench.ui.components.AppTab
 import com.mie.kreaworkbench.ui.nav.Overlay
 import com.mie.kreaworkbench.ui.theme.FujiGreen
 import com.mie.kreaworkbench.ui.theme.isBrandKit
@@ -129,7 +130,11 @@ fun LibraryScreen(vm: LibraryModel = viewModel(), nav: NavModel = viewModel()) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(stringResource(R.string.tab_library), ink = if (isBrandKit()) kitInk() else ImmersiveInk)
+        ScreenHeader(
+            stringResource(R.string.tab_library),
+            ink = if (isBrandKit()) kitInk() else ImmersiveInk,
+            onBack = { nav.tab = AppTab.T2I },
+        )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             GlassCard(padding = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

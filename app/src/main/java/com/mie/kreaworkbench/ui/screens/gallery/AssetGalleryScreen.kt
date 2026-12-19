@@ -76,6 +76,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Folder
@@ -106,6 +107,8 @@ import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.motion.pressScale
+import com.mie.kreaworkbench.ui.components.AppTab
+import com.mie.kreaworkbench.ui.nav.NavModel
 import com.mie.kreaworkbench.ui.theme.ClaudeInk
 import com.mie.kreaworkbench.ui.theme.FujiGreen
 import com.mie.kreaworkbench.ui.theme.isBrandKit
@@ -142,6 +145,7 @@ import java.util.Locale
 fun AssetGalleryScreen(
     onOpen: (List<RemoteAsset>, Int) -> Unit,
     vm: AssetGalleryModel = viewModel(),
+    nav: NavModel = viewModel(),
 ) {
     val ctx = LocalContext.current
     val toaster = LocalToaster.current
@@ -242,6 +246,12 @@ fun AssetGalleryScreen(
                             onClick = { vm.closeTrash() },
                         )
                     } else {
+                        // v2.1.3：底部导航栏已删除，页头补一个返回生成页的圆钮
+                        GalleryCircleButton(
+                            icon = Lucide.ArrowLeft,
+                            desc = stringResource(R.string.action_back),
+                            onClick = { nav.tab = AppTab.T2I },
+                        )
                         if (vm.availability == GalleryAvailability.READY) {
                             GalleryCircleButton(
                                 icon = Lucide.Trash2,
@@ -360,11 +370,8 @@ fun AssetGalleryScreen(
             visible = vm.selection.isNotEmpty() && !vm.trashMode,
             enter = fadeIn(tween(160)) + slideInVertically(tween(160)) { it / 2 },
             exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 },
-            // v2.0.1：贴近底部导航条。LocalExtraBottom = 底栏总高 + 系统导航条，
-            // 减去底栏上方留白（Apple 12dp / Claude·Fuji 16dp）后按钮就落在导航条上方 8dp 处。
-            modifier = Modifier.align(Alignment.BottomCenter).padding(
-                bottom = (bottomInset - if (isBrandKit()) 16.dp else 12.dp).coerceAtLeast(8.dp),
-            ),
+            // v2.1.3：底栏已删，按钮落到系统导航条上方（LocalExtraBottom 已含 10dp 边距）
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset),
         ) {
             Column(
                 Modifier.fillMaxWidth(),
@@ -415,6 +422,7 @@ fun AssetGalleryScreen(
                             modifier = Modifier.weight(1f),
                             bgColor = GalleryActionYellow,
                             fgColor = Color.White,
+                            borderColor = GalleryActionYellow,
                             onClick = doMerge,
                         )
                         KitButton(
@@ -425,6 +433,7 @@ fun AssetGalleryScreen(
                             modifier = Modifier.weight(1f),
                             bgColor = GalleryActionGreen,
                             fgColor = Color.White,
+                            borderColor = GalleryActionGreen,
                             onClick = doDownload,
                         )
                         KitButton(
@@ -461,6 +470,7 @@ fun AssetGalleryScreen(
                             modifier = Modifier.weight(1f),
                             bgColor = GalleryActionYellow,
                             fgColor = Color.White,
+                            borderColor = GalleryActionYellow,
                             onClick = doMerge,
                         )
                         KitButton(
@@ -471,6 +481,7 @@ fun AssetGalleryScreen(
                             modifier = Modifier.weight(1f),
                             bgColor = GalleryActionGreen,
                             fgColor = Color.White,
+                            borderColor = GalleryActionGreen,
                             onClick = doDownload,
                         )
                         KitButton(
@@ -500,7 +511,7 @@ fun AssetGalleryScreen(
                     text = stringResource(R.string.gal_group_create),
                     bg = GalleryActionYellow,
                     fg = Color.White,
-                    border = Color.Transparent,
+                    border = GalleryActionYellow,
                     enabled = mergeEnabled,
                     modifier = Modifier.weight(1f),
                     onClick = doMerge,
@@ -510,7 +521,7 @@ fun AssetGalleryScreen(
                     text = stringResource(R.string.gallery_download_action),
                     bg = GalleryActionGreen,
                     fg = Color.White,
-                    border = Color.Transparent,
+                    border = GalleryActionGreen,
                     enabled = !vm.busy,
                     modifier = Modifier.weight(1f),
                     onClick = doDownload,

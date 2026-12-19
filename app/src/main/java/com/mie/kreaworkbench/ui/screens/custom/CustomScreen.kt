@@ -67,6 +67,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -281,6 +282,8 @@ fun CustomScreen(
     var promptOpen by remember { mutableStateOf(false) }
     var confirmRestore by remember { mutableStateOf(false) }
     var promptExpanded by remember { mutableStateOf(false) }
+    // v2.1.3：没有文本节点的工作流（如放大器/图生图）也显示输入框；文本只留在本层，不提交。
+    var freePrompt by rememberSaveable { mutableStateOf("") }
     var cancelAsk by remember { mutableStateOf(false) }
     // r44：排队/运行太久的一次性「卡住了」提示（同一任务只弹一次）+ 卡住判定的定时时间源
     var stallAsk by remember { mutableStateOf<String?>(null) }
@@ -356,9 +359,12 @@ fun CustomScreen(
     val clipboard = LocalClipboardManager.current
     val clearAndPaste: () -> Unit = {
         val key = mainSpecKey
+        val clip = clipboard.getText()?.text.orEmpty()
         if (key != null) {
-            vm.setText(key, clipboard.getText()?.text.orEmpty(), Specs.maxChars(mainPromptSpec))
+            vm.setText(key, clip, Specs.maxChars(mainPromptSpec))
             vm.persist()
+        } else {
+            freePrompt = clip
         }
     }
 
@@ -429,20 +435,22 @@ fun CustomScreen(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 13.dp)
-                    .padding(bottom = (LocalExtraBottom.current - 14.dp).coerceAtLeast(0.dp)),
+                    .padding(bottom = LocalExtraBottom.current),
             ) {
                 BrandBottomBar(
                     claude = isClaude(),
-                    promptValue = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else "",
+                    promptValue = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else freePrompt,
                     onPromptChange = { v ->
                         if (mainSpecKey != null && mainPromptSpec != null) {
                             vm.setText(mainSpecKey, v, Specs.maxChars(mainPromptSpec))
                             vm.persist()
+                        } else {
+                            freePrompt = v
                         }
                     },
                     placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
                         .ifBlank { uiCtx.getString(R.string.prompt_placeholder) },
-                    onExpand = { if (mainSpecKey != null) promptExpanded = true },
+                    onExpand = { promptExpanded = true },
                     onPaste = clearAndPaste,
                     onGear = { paramsOpen = true },
                     otherPrompts = otherPrompts.size,
@@ -469,7 +477,7 @@ fun CustomScreen(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 13.dp)
-                .padding(bottom = (LocalExtraBottom.current - 14.dp).coerceAtLeast(0.dp)),
+                .padding(bottom = LocalExtraBottom.current),
         ) {
             if (failedJob != null) {
                 // 没有进行中任务时，最新一条若是失败，底栏显示醒目错误条（r43：带图标、最多两行、
@@ -529,17 +537,22 @@ fun CustomScreen(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
-            // ① 提示词框（v2.0）：多行提示词 + 底行 [全屏/粘贴/参数/LoRA 工具钮] … [向上箭头发送胶囊]
-            if (mainSpecKey != null && mainPromptSpec != null) {
+            // ① 提示词框（v2.1.3）：无论工作流有没有文本槽都显示（图生图/放大器也要能改参数、加 LoRA、点发送）
+            run {
                 val generatingNow = progressJob != null
                 val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
                 ApplePromptBox(
-                    value = vm.textValues[mainSpecKey].orEmpty(),
+                    value = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else freePrompt,
                     onValueChange = {
-                        vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
-                        vm.persist()
+                        if (mainSpecKey != null && mainPromptSpec != null) {
+                            vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
+                            vm.persist()
+                        } else {
+                            freePrompt = it
+                        }
                     },
-                    placeholder = Specs.defaultText(mainPromptSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
+                    placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
+                        .ifBlank { stringResource(R.string.prompt_placeholder) },
                     generating = generatingNow,
                     submitting = vm.submitting,
                     enabled = !vm.loading && (generatingNow || canEnqueueNow),
@@ -785,7 +798,7 @@ fun CustomScreen(
     }
 
     // 全屏编辑主提示词：46dp 胶囊只显示一行，点右侧放大按钮进这里（无提示词库入口）
-    if (promptExpanded && mainSpecKey != null && mainPromptSpec != null) {
+    if (promptExpanded) {
         val pKey = mainSpecKey
         val pSpec = mainPromptSpec
         val pFocus = remember { FocusRequester() }
@@ -816,12 +829,16 @@ fun CustomScreen(
                     SheetCloseButton { closeEditor() }
                 }
                 GlassCard(padding = 12.dp) {
-                    val current = vm.textValues[pKey].orEmpty()
+                    val current = if (pKey != null) vm.textValues[pKey].orEmpty() else freePrompt
                     BasicTextField(
                         value = current,
                         onValueChange = {
-                            vm.setText(pKey, it, Specs.maxChars(pSpec))
-                            vm.persist()
+                            if (pKey != null && pSpec != null) {
+                                vm.setText(pKey, it, Specs.maxChars(pSpec))
+                                vm.persist()
+                            } else {
+                                freePrompt = it
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -837,7 +854,8 @@ fun CustomScreen(
                             Box(Modifier.fillMaxWidth()) {
                                 if (current.isEmpty()) {
                                     Text(
-                                        Specs.defaultText(pSpec).ifBlank { stringResource(R.string.prompt_placeholder) },
+                                        pSpec?.let { Specs.defaultText(it) }.orEmpty()
+                                            .ifBlank { stringResource(R.string.prompt_placeholder) },
                                         color = ImmersiveInkMuted,
                                         fontSize = 14.sp,
                                         lineHeight = 20.sp,
@@ -1279,7 +1297,8 @@ private fun GenCircleKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
         Modifier
-            .size(44.dp)
+            .width(64.dp)
+            .height(44.dp)
             .clip(shape)
             .immersiveGlass(22.dp, shape)
             .border(1.dp, ImmersiveHairline, shape)
