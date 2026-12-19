@@ -827,6 +827,48 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         editRows(nodeId) { it + newStackRow(stored, 1.0, it.size) }
     }
 
+    /** v2.2.0：LoRA 库 → 当前工作流的每个可编辑栈节点加入一条（已存在同名则跳过）。返回新增条数。 */
+    fun addLoraToStacks(stackName: String, rawName: String): Int {
+        var added = 0
+        for (node in stackNodes) {
+            if (!node.editable) continue
+            val already = rowsFor(node.nodeId).any {
+                loraManagerName(it.name).equals(stackName, ignoreCase = true)
+            }
+            if (already) continue
+            val stored = if (node.dialect == LoraStackDialect.LORA_MANAGER) stackName else rawName
+            editRows(node.nodeId) { it + newStackRow(stored, 1.0, it.size) }
+            added++
+        }
+        return added
+    }
+
+    /** v2.2.0：LoRA 库 → 从当前工作流所有可编辑栈移除同名行。返回移除条数。 */
+    fun removeLoraFromStacks(stackName: String): Int {
+        var removed = 0
+        for (node in stackNodes) {
+            if (!node.editable) continue
+            val current = rowsFor(node.nodeId)
+            val next = current.filterNot { loraManagerName(it.name).equals(stackName, ignoreCase = true) }
+            if (next.size != current.size) {
+                removed += current.size - next.size
+                editRows(node.nodeId) { next }
+            }
+        }
+        return removed
+    }
+
+    /** v2.2.0：该 LoRA 是否已在任一可编辑栈中。 */
+    fun stackHasLora(stackName: String): Boolean =
+        stackNodes.any { node ->
+            node.editable && rowsFor(node.nodeId).any {
+                loraManagerName(it.name).equals(stackName, ignoreCase = true)
+            }
+        }
+
+    /** 是否存在可编辑的 LoRA 栈节点。 */
+    fun hasEditableLoraStack(): Boolean = stackNodes.any { it.editable }
+
     fun removeStackRow(nodeId: String, rowId: String) {
         editRows(nodeId) { it.withoutRow(rowId) }
         stackStrengthText = stackStrengthText - rowId

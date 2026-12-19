@@ -66,6 +66,10 @@ data class RemoteAsset(
     val inTrash: Boolean
         get() = subfolder.split('/').any { it.equals(TRASH_FOLDER, ignoreCase = true) }
 
+    /** v2.2.0：相册只展示 output 来源（input/temp 等其他目录一律排除）。 */
+    val showInAlbum: Boolean
+        get() = !inTrash && source.equals("output", ignoreCase = true)
+
     /** 展示名：去掉扩展名，文件名太长时靠 Text 的 ellipsis 收。 */
     val displayName: String get() = filename.substringBeforeLast('.', filename)
 }

@@ -57,6 +57,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Images
@@ -152,6 +155,8 @@ fun AssetGalleryScreen(
     var confirmTrash by remember { mutableStateOf(false) }
     val state = rememberLazyStaggeredGridState()
     val bottomInset = LocalExtraBottom.current
+    // v2.2.0：按日折叠 —— 存被折叠的日期键（yyyy-MM-dd / unknown）。
+    var collapsedDays by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
 
     LaunchedEffect(Unit) { vm.ensureLoaded() }
     BackHandler(enabled = vm.selecting || vm.trashMode) {
@@ -166,13 +171,20 @@ fun AssetGalleryScreen(
     }
 
     // 滚到倒数第 6 格就开始拉下一页：瀑布流高度不一，留点余量才不会看见空白。
-    val nearEnd by remember {
+    val dayCounts = remember(vm.items) {
+        vm.items.groupingBy { dayKey(it.createdAt) }.eachCount()
+    }
+    val shownCount = remember(vm.items, collapsedDays) {
+        vm.items.count { dayKey(it.createdAt) !in collapsedDays }
+    }
+    val gridCount = shownCount + dayCounts.size
+    val nearEnd by remember(gridCount) {
         derivedStateOf {
             val last = state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            last >= vm.items.size - 6
+            last >= gridCount - 6
         }
     }
-    LaunchedEffect(nearEnd, vm.items.size, vm.trashMode) {
+    LaunchedEffect(nearEnd, vm.items.size, vm.trashMode, collapsedDays.size) {
         if (nearEnd && !vm.trashMode) vm.loadMore()
     }
 
@@ -318,14 +330,25 @@ fun AssetGalleryScreen(
                         vm.items.forEachIndexed { index, item ->
                             val day = dayKey(item.createdAt)
                             if (day != lastDay) {
+                                val collapsed = day in collapsedDays
                                 item(
                                     key = "day-$day",
                                     span = StaggeredGridItemSpan.FullLine,
                                 ) {
-                                    DayHeader(item.createdAt)
+                                    DayHeader(
+                                        createdAt = item.createdAt,
+                                        count = dayCounts[day] ?: 0,
+                                        collapsed = collapsed,
+                                        onToggle = {
+                                            collapsedDays = ArrayList<String>(collapsedDays).apply {
+                                                if (collapsed) remove(day) else add(day)
+                                            }
+                                        },
+                                    )
                                 }
                                 lastDay = day
                             }
+                            if (day in collapsedDays) return@forEachIndexed
                             item(key = item.id) {
                                 val model = vm.thumbModel(item)
                                 AssetCell(
@@ -624,9 +647,32 @@ private fun TrashPane(vm: AssetGalleryModel) {
 }
 
 @Composable
-private fun DayHeader(createdAt: Long?) {
+private fun DayHeader(
+    createdAt: Long?,
+    count: Int,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+) {
+    val label = dayLabel(createdAt)
+    val countText = stringResource(R.string.gallery_day_count, count)
+    val toggleDesc = stringResource(if (collapsed) R.string.gallery_day_expand else R.string.gallery_day_collapse)
+    val chevron: @Composable (Color) -> Unit = { tint ->
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(onClickLabel = toggleDesc, onClick = onToggle)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (collapsed) Lucide.ChevronRight else Lucide.ChevronDown,
+                contentDescription = toggleDesc,
+                tint = tint,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
     if (isBrandKit()) {
-        val label = dayLabel(createdAt)
         if (isFuji()) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 6.dp, bottom = 2.dp),
@@ -642,25 +688,59 @@ private fun DayHeader(createdAt: Long?) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f).height(1.dp).background(kitHairline()))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    countText,
+                    color = kitInk3(),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                chevron(kitInk2())
             }
         } else {
-            Text(
-                label,
-                color = kitInk2(),
-                fontSize = 15.sp,
-                fontFamily = kitSerif(),
-                modifier = Modifier.padding(start = 3.dp, top = 6.dp, bottom = 2.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = 3.dp, end = 2.dp, top = 6.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    color = kitInk2(),
+                    fontSize = 15.sp,
+                    fontFamily = kitSerif(),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    countText,
+                    color = kitInk3(),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.weight(1f))
+                chevron(kitInk2())
+            }
         }
         return
     }
-    Text(
-        dayLabel(createdAt),
-        color = ImmersiveInkMuted,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 3.dp, top = 4.dp, bottom = 1.dp),
-    )
+    Row(
+        Modifier.fillMaxWidth().padding(start = 3.dp, end = 2.dp, top = 4.dp, bottom = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = ImmersiveInkMuted,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            countText,
+            color = ImmersiveInkMuted,
+            fontSize = 10.sp,
+        )
+        Spacer(Modifier.weight(1f))
+        chevron(ImmersiveInkMuted)
+    }
 }
 
 /** 日期分组键（本地时区的 yyyy-MM-dd；时间缺失归入 unknown）。 */

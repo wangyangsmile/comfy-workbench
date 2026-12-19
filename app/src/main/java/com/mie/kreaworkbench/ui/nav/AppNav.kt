@@ -1,6 +1,11 @@
 package com.mie.kreaworkbench.ui.nav
 
 import android.graphics.Bitmap
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -47,6 +52,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -102,6 +108,7 @@ import com.mie.kreaworkbench.ui.screens.library.LibraryEditorScreen
 import com.mie.kreaworkbench.ui.screens.library.LibraryScreen
 import com.mie.kreaworkbench.ui.screens.library.Source
 import com.mie.kreaworkbench.ui.screens.library.WorkflowImportScreen
+import com.mie.kreaworkbench.ui.screens.lora.LoraLibraryScreen
 import com.mie.kreaworkbench.ui.screens.onboarding.OnboardingScreen
 import com.mie.kreaworkbench.ui.screens.settings.AboutScreen
 import com.mie.kreaworkbench.ui.screens.settings.AppearancePage
@@ -154,6 +161,10 @@ private sealed interface Scene {
         override val depth = 1
     }
 
+    data object LoraLibrary : Scene {
+        override val depth = 1
+    }
+
     data object About : Scene {
         override val depth = 1
     }
@@ -188,6 +199,7 @@ private fun sceneOf(stack: List<Overlay>): Scene = when (val top = stack.lastOrN
     is Overlay.WorkflowImport -> Scene.WorkflowImport(top.uris)
     is Overlay.WorkflowCustomize -> Scene.WorkflowCustomize(top.sourceId, top.mode)
     is Overlay.LibraryEditor -> Scene.LibraryEditor(top.libId)
+    Overlay.LoraLibrary -> Scene.LoraLibrary
     Overlay.About -> Scene.About
     Overlay.SettingsConnection -> Scene.SettingsConnection
     Overlay.SettingsBackground -> Scene.SettingsBackground
@@ -226,6 +238,7 @@ fun AppNav(nav: NavModel) {
     // 看图页也挂着（被它自己的黑底盖住）：进/出看图页的淡入淡出期间不会突然露出窗口白底。
     val showRootBackdrop = when (scene) {
         Scene.Home, Scene.Gallery, is Scene.Viewer, is Scene.AssetViewer,
+        Scene.LoraLibrary,
         Scene.About, Scene.SettingsConnection, Scene.SettingsBackground, Scene.SettingsAppearance,
         Scene.SettingsFeedback,
         -> true
@@ -264,6 +277,9 @@ fun AppNav(nav: NavModel) {
     // 时，单击根背景可切换；预览结束（帧变 null）或离开生成页时强制复位为可见，避免卡在全藏 UI。
     // 只作用于生成页自己的 chrome（BottomDock + 表单/胶囊），图库/看图页的 chrome 不受影响。
     var genChromeVisible by remember { mutableStateOf(true) }
+    val toastContext = androidx.compose.ui.platform.LocalContext.current
+    var lastBackAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(nav.tab) { lastBackAt = 0L }
     LaunchedEffect(livePreviewFrame, scene) {
         if (livePreviewFrame == null || scene != Scene.Home) genChromeVisible = true
     }
@@ -288,8 +304,38 @@ fun AppNav(nav: NavModel) {
         gesture = false
     }
 
-    PredictiveBackHandler(enabled = stack.isNotEmpty()) { flow ->
+    PredictiveBackHandler(enabled = true) { flow ->
         val current = scene
+        if (stack.isEmpty()) {
+            val action = BackPolicy.decide(
+                stackEmpty = true,
+                tab = nav.tab,
+                nowMs = SystemClock.uptimeMillis(),
+                lastBackAtMs = lastBackAt,
+            )
+            try {
+                flow.collect { }
+            } catch (_: CancellationException) {
+                return@PredictiveBackHandler
+            }
+            when (action) {
+                BackPolicy.Action.GO_GENERATE -> nav.tab = AppTab.T2I
+                BackPolicy.Action.WARN_EXIT -> {
+                    lastBackAt = SystemClock.uptimeMillis()
+                    Toast.makeText(
+                        toastContext,
+                        toastContext.getString(R.string.back_exit_hint),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                BackPolicy.Action.EXIT -> {
+                    lastBackAt = 0L
+                    toastContext.findHostActivity()?.finish()
+                }
+                BackPolicy.Action.POP_OVERLAY -> Unit
+            }
+            return@PredictiveBackHandler
+        }
         val previous = sceneOf(stack.dropLast(1))
         // Fullscreen image: keep the E3 behaviour (wait for commit, then the normal hero pop) — confirmed OK.
         // 服务器图库的大图页同款处理（没有 hero，但要等手势提交再 pop，避免滑到一半被截断）。
@@ -551,6 +597,7 @@ private fun SceneBody(scene: Scene, nav: NavModel, holder: SaveableStateHolder, 
             libId = scene.libId,
             onBack = { nav.pop() },
         )
+        Scene.LoraLibrary -> LoraLibraryScreen(onBack = { nav.pop() })
         Scene.About -> AboutScreen(
             onBack = { nav.pop() },
             onQuickStart = { nav.openOnboarding() },
@@ -581,6 +628,12 @@ private fun SceneBody(scene: Scene, nav: NavModel, holder: SaveableStateHolder, 
             )
         }
     }
+}
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
 }
 
 @Composable
@@ -730,6 +783,7 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                             // v2.1.2：顶部左侧设置入口 / 右侧相册入口
                             onOpenSettings = { nav.tab = AppTab.SETTINGS },
                             onOpenGallery = { nav.tab = AppTab.GALLERY },
+                            onOpenLora = { nav.push(Overlay.LoraLibrary) },
                             // r1.0（Comfy）：提示词框内的工作流下拉 + 增加/修改工作流
                             workflows = allWorkflows,
                             onSwitchWorkflow = { nav.pickWorkflow(it) },

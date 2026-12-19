@@ -134,7 +134,8 @@ class AssetApi(
     /** r1.4.2：相册资产页（服务端默认折叠版本组，只返回封面一张；评分/搜索/文件夹已移除）。 */
     suspend fun filteredPage(offset: Int = 0): AssetPage {
         val base = settings.baseUrl()
-        val q = "limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200) + "&offset=" + offset.coerceAtLeast(0)
+        // v2.2.0：相册只展示 output 来源，排除 input/temp 等非 output 目录。
+        val q = "source=output&limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200) + "&offset=" + offset.coerceAtLeast(0)
         val json = http.callJson({
             Request.Builder().url(base + "$ROOT/assets/query?" + q).get().build()
         }, idempotent = true)

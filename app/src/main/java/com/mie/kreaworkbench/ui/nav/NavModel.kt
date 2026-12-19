@@ -36,6 +36,9 @@ sealed interface Overlay {
     /** txt 提示词库编辑器（round8 2.3，全屏）。 */
     data class LibraryEditor(val libId: String) : Overlay
 
+    /** v2.2.0：LoRA 库（LoRA Manager 数据），从生成页顶部入口打开。 */
+    data object LoraLibrary : Overlay
+
     /** 设置页「关于」二级页。 */
     data object About : Overlay
 

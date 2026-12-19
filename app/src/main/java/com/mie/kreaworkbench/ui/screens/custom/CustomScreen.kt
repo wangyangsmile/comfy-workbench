@@ -114,6 +114,7 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.Images
+import com.composables.icons.lucide.Library
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
 import com.composables.icons.lucide.Pencil
@@ -217,6 +218,8 @@ fun CustomScreen(
     /** v2.1.2：主页左上角设置入口、右上角相册入口。 */
     onOpenSettings: () -> Unit = {},
     onOpenGallery: () -> Unit = {},
+    /** v2.2.0：LoRA 库入口（顶栏相册左侧）。 */
+    onOpenLora: () -> Unit = {},
     /** r1.0（Comfy）：提示词框内的工作流下拉——列表、切换、增加（去库页导入）、修改（编辑参数）。 */
     workflows: List<ImportedWorkflowMeta> = emptyList(),
     onSwitchWorkflow: (String) -> Unit = {},
@@ -396,6 +399,7 @@ fun CustomScreen(
             onSwitchWorkflow = onSwitchWorkflow,
             onOpenSettings = onOpenSettings,
             onOpenGallery = onOpenGallery,
+            onOpenLora = onOpenLora,
             modifier = Modifier.weight(1f),
         )
         // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
@@ -1219,6 +1223,7 @@ private fun GenTopBar(
     onSwitchWorkflow: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
+    onOpenLora: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
@@ -1287,6 +1292,7 @@ private fun GenTopBar(
                 )
             }
         }
+        GenCircleKey(Lucide.Library, stringResource(R.string.lora_lib_title), onOpenLora)
         GenCircleKey(Lucide.Images, stringResource(R.string.tab_gallery), onOpenGallery)
     }
 }
@@ -1336,6 +1342,7 @@ private fun GenStage(
     onSwitchWorkflow: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenGallery: () -> Unit,
+    onOpenLora: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalIsDark.current
@@ -1363,6 +1370,7 @@ private fun GenStage(
             onSwitchWorkflow = onSwitchWorkflow,
             onOpenSettings = onOpenSettings,
             onOpenGallery = onOpenGallery,
+            onOpenLora = onOpenLora,
         )
         // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
         GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = if (isClaude()) 9.dp else 11.dp) {

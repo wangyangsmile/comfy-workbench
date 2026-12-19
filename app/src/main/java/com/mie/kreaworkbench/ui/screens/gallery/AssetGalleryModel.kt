@@ -130,7 +130,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
             }
             val page = api.filteredPage(offset = 0)
             offset = GALLERY_PAGE_SIZE
-            val visible = page.items.filterNot { it.inTrash }
+            val visible = page.items.filter { it.showInAlbum }
             items = visible
             hasMore = page.hasMore
             total = page.total
@@ -163,7 +163,7 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                     offset += GALLERY_PAGE_SIZE
                     hasMore = page.hasMore
                     page.total?.let { total = it }
-                    val fresh = page.items.filterNot { it.inTrash }.filter { a -> items.none { it.id == a.id } }
+                    val fresh = page.items.filter { it.showInAlbum }.filter { a -> items.none { it.id == a.id } }
                     if (fresh.isNotEmpty()) {
                         items = items + fresh
                         added += fresh.size

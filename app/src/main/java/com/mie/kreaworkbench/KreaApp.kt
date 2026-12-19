@@ -106,6 +106,8 @@ class AppContainer(context: Context) {
     val api = ComfyApi(app, settings, db, auth.interceptor)
     /** 服务器图库（output 目录）通道：走 Waxa-Studio 的资产接口，与出图链路无关。 */
     val assets = AssetApi(settings, auth.interceptor)
+    /** LoRA Manager 插件通道：LoRA 库浏览 / 收藏 / 重命名 / 移动 / 删除。 */
+    val loraManager = com.mie.kreaworkbench.data.loras.LoraManagerApi(settings, auth.interceptor)
     val gacha = AdvGachaClient(app)
     val library = PromptLibraryRepo(app)
     val workflowStore = WorkflowStore(app)
