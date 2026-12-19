@@ -112,6 +112,7 @@ import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ClipboardPaste
 import com.composables.icons.lucide.Cpu
+import com.composables.icons.lucide.Images
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
 import com.composables.icons.lucide.Pencil
@@ -212,6 +213,9 @@ fun CustomScreen(
     onPreviewClick: (Int) -> Unit = {},
     /** r1.3.3：生成页顶部「流」按钮——进入工作流/库页（原刷新钮位置）。 */
     onOpenFlows: () -> Unit = {},
+    /** v2.1.2：主页左上角设置入口、右上角相册入口。 */
+    onOpenSettings: () -> Unit = {},
+    onOpenGallery: () -> Unit = {},
     /** r1.0（Comfy）：提示词框内的工作流下拉——列表、切换、增加（去库页导入）、修改（编辑参数）。 */
     workflows: List<ImportedWorkflowMeta> = emptyList(),
     onSwitchWorkflow: (String) -> Unit = {},
@@ -380,6 +384,12 @@ fun CustomScreen(
             onPickVideo = { pickVideo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
             onPickVideoGallery = { videoSheet = true },
             onOpenFlows = onOpenFlows,
+            workflowId = workflowId,
+            displayName = vm.displayName,
+            workflows = workflows,
+            onSwitchWorkflow = onSwitchWorkflow,
+            onOpenSettings = onOpenSettings,
+            onOpenGallery = onOpenGallery,
             modifier = Modifier.weight(1f),
         )
         // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
@@ -1180,56 +1190,103 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
     )
 }
 
-/** r1.4.0：生成页顶部「工作流」键（原「流」钮），三套主题各一形态，统一放宽成带文字的胶囊/方键。
- *  中文不进等宽字体；这是从底栏移上来的唯一工作流入口。 */
+/** v2.1.2：生成页顶栏——左设置、中工作流快速切换（当前工作流名 + 下拉列表）、右相册。
+ *  去掉原来的大标题，一行三件套把纵向空间让给预览区。 */
 @Composable
-private fun GenFlowKey(onClick: () -> Unit) {
-    val label = stringResource(R.string.tab_library)
-    val keyW = 78.dp
-    val keyH = 38.dp
-    when {
-        isClaude() -> {
-            val shape = RoundedCornerShape(50)
-            Box(
+private fun GenTopBar(
+    workflowId: String,
+    displayName: String,
+    workflows: List<ImportedWorkflowMeta>,
+    onOpenFlows: () -> Unit,
+    onSwitchWorkflow: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenGallery: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GenCircleKey(Lucide.Settings, stringResource(R.string.more_settings), onOpenSettings)
+        Box(Modifier.weight(1f)) {
+            Row(
                 Modifier
-                    .size(width = keyW, height = keyH)
+                    .fillMaxWidth()
+                    .height(44.dp)
                     .clip(shape)
-                    .background(kitSunk())
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, color = kitInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        isFuji() -> {
-            val shape = RoundedCornerShape(3.dp)
-            Box(
-                Modifier
-                    .size(width = keyW, height = keyH)
-                    .clip(shape)
-                    .background(Color.Transparent)
-                    .border(1.dp, kitHairline(), shape)
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, color = kitInk(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        else -> {
-            val shape = RoundedCornerShape(50)
-            Box(
-                Modifier
-                    .padding(bottom = 1.dp)
-                    .size(width = keyW, height = keyH)
-                    .clip(shape)
-                    .immersiveGlass(20.dp, shape)
+                    .immersiveGlass(22.dp, shape)
                     .border(1.dp, ImmersiveHairline, shape)
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
+                    .clickable { menu = true }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Text(label, color = ImmersiveInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    displayName.ifBlank { stringResource(R.string.tab_library) },
+                    color = ImmersiveInk,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    tint = ImmersiveInk.copy(alpha = 0.55f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                workflows.forEach { w ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                w.displayName,
+                                fontWeight = if (w.id == workflowId) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        onClick = {
+                            menu = false
+                            if (w.id != workflowId) onSwitchWorkflow(w.id)
+                        },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.gen_workflow_manage)) },
+                    onClick = {
+                        menu = false
+                        onOpenFlows()
+                    },
+                )
             }
         }
+        GenCircleKey(Lucide.Images, stringResource(R.string.tab_gallery), onOpenGallery)
+    }
+}
+
+/** 生成页顶栏两端的圆形玻璃入口键（设置 / 相册）。 */
+@Composable
+private fun GenCircleKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(shape)
+            .immersiveGlass(22.dp, shape)
+            .border(1.dp, ImmersiveHairline, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -1254,6 +1311,12 @@ private fun GenStage(
     onPickVideo: () -> Unit,
     onPickVideoGallery: () -> Unit,
     onOpenFlows: () -> Unit,
+    workflowId: String,
+    displayName: String,
+    workflows: List<ImportedWorkflowMeta>,
+    onSwitchWorkflow: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenGallery: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalIsDark.current
@@ -1272,41 +1335,16 @@ private fun GenStage(
             .statusBarsPadding()
             .padding(horizontal = 13.dp),
     ) {
-        // 页头：Apple 大标题 + 玻璃「流」键；Claude 宋体标题 + 小圆键；Fuji 刻字标题 + 绿色盒面张数戳
-        if (isBrandKit()) {
-            val headCount = if (media.isEmpty()) vm.totalCount() else media.size.coerceAtMost(99)
-            com.mie.kreaworkbench.ui.components.KitPageHeader(
-                title = stringResource(R.string.tab_generate),
-                kicker = if (isClaude()) "GENERATE · COMFYUI" else "GEN · COMFYUI",
-                modifier = Modifier,
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (isFuji()) {
-                            KitStamp(count = headCount.toString().padStart(2, '0'), unit = "EXP")
-                        }
-                        GenFlowKey(onClick = onOpenFlows)
-                    }
-                },
-            )
-        } else {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 2.dp, end = 2.dp, top = 4.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                stringResource(R.string.tab_generate),
-                color = ImmersiveInk,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-                lineHeight = 30.sp,
-                modifier = Modifier.weight(1f),
-            )
-            GenFlowKey(onClick = onOpenFlows)
-        }
-        }
+        // v2.1.2：顶栏三件套（设置 / 工作流快速切换 / 相册），不再显示大标题，预览区吃满剩余高度。
+        GenTopBar(
+            workflowId = workflowId,
+            displayName = displayName,
+            workflows = workflows,
+            onOpenFlows = onOpenFlows,
+            onSwitchWorkflow = onSwitchWorkflow,
+            onOpenSettings = onOpenSettings,
+            onOpenGallery = onOpenGallery,
+        )
         // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
         GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = if (isClaude()) 9.dp else 11.dp) {
             val artShape = RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 10.dp else 12.dp)
@@ -1937,36 +1975,54 @@ private fun ApplePromptBox(
             .border(1.dp, ImmersiveHairline, shape)
             .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk, fontSize = 13.5.sp, lineHeight = 19.sp),
-            cursorBrush = SolidColor(ImmersiveInk),
-            minLines = 2,
-            maxLines = 4,
-            decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty()) {
-                        Text(
-                            placeholder,
-                            color = mute,
-                            fontSize = 13.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(1f).padding(top = 2.dp),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk, fontSize = 13.5.sp, lineHeight = 19.sp),
+                cursorBrush = SolidColor(ImmersiveInk),
+                minLines = 2,
+                maxLines = 4,
+                decorationBox = { inner ->
+                    Box {
+                        if (value.isEmpty()) {
+                            Text(
+                                placeholder,
+                                color = mute,
+                                fontSize = 13.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
                     }
-                    inner()
-                }
-            },
-        )
+                },
+            )
+            Spacer(Modifier.width(6.dp))
+            // v2.1.2：放大/全屏放在输入框右上角（草图位置），底行留给粘贴/参数/LoRA/发送。
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(ImmersiveInk.copy(alpha = 0.06f))
+                    .clickable(onClick = onExpand),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Lucide.Maximize2,
+                    contentDescription = stringResource(R.string.prompt_expand),
+                    tint = ImmersiveInk,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PromptToolButton(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
             PromptToolButton(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
             PromptToolButton(Lucide.Settings, stringResource(R.string.apple_param_settings), onParams)
             PromptToolButton(Lucide.Sparkles, stringResource(R.string.apple_lora_settings), onLora)

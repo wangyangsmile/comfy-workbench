@@ -49,6 +49,7 @@ import com.mie.kreaworkbench.data.workflows.stackRowsOf
 import com.mie.kreaworkbench.data.workflows.withRow
 import com.mie.kreaworkbench.data.workflows.withoutRow
 import com.mie.kreaworkbench.data.workflows.Specs
+import com.mie.kreaworkbench.data.workflows.fallbackPromptSpec
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_720P
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_SOURCE
 import com.mie.kreaworkbench.data.workflows.loraManagedSpecKeys
@@ -394,7 +395,16 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
                 if (arr != null) for (i in 0 until arr.length()) {
                     arr.optJSONObject(i)?.let { add(it) }
                 }
-            }.let { upgradeSamplerComboSpecs(it, wf) }
+            }.let { upgradeSamplerComboSpecs(it, wf) }.let { base ->
+                // v2.1.2：定义里没有正向提示词槽（图生图导入时短提示词被判 text/disabled 丢掉等），
+                // 就从工作流 JSON 的文本编码节点兜底合成 prompt_pool，避免没有输入框/生图按钮。
+                val hasPrompt = base.any {
+                    (Specs.type(it) == "text" || Specs.type(it) == "prompt_pool") && !it.optBoolean("kwb_negative")
+                }
+                if (hasPrompt) base else {
+                    fallbackPromptSpec(wf)?.let { base + it } ?: base
+                }
+            }
             loraEntries = loraEntriesOf(wf)
             stackNodes = loraStackNodes(wf)
             stackRows = stackNodes.associate { it.nodeId to it.rows }

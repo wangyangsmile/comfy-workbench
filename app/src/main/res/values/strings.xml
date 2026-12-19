@@ -792,6 +792,8 @@
     <string name="gal_versions_cover_set">Cover updated</string>
     <string name="gal_versions_merged">Merged as a version group</string>
     <string name="gal_versions_merge_failed">Merge failed, try again</string>
+    <string name="gal_merge_need_two">Select at least 2 images to merge</string>
+    <string name="gen_workflow_manage">Manage workflows</string>
     <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">%1$d selected</string>
     <string name="gallery_downloaded">On device</string>

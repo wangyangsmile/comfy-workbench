@@ -371,16 +371,23 @@ fun AssetGalleryScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
             // v2.0：合并版本 / 下载到手机 / 移入待删除 三个按钮统一大小，排列成一排
+            // v2.1.2：合并按钮不再按选中数量置灰/半透明（选 1 张时也是不透明黄底），
+            // 不足 2 张点击时给提示，避免用户以为按钮坏了。
+            val mergeNeedTwo = stringResource(R.string.gal_merge_need_two)
             val doMerge: () -> Unit = {
-                vm.mergeSelection { ok ->
-                    notify(
-                        toaster,
-                        ctx,
-                        ctx.getString(if (ok) R.string.gal_versions_merged else R.string.gal_versions_merge_failed),
-                    )
+                if (vm.selection.size < 2) {
+                    notify(toaster, ctx, mergeNeedTwo)
+                } else {
+                    vm.mergeSelection { ok ->
+                        notify(
+                            toaster,
+                            ctx,
+                            ctx.getString(if (ok) R.string.gal_versions_merged else R.string.gal_versions_merge_failed),
+                        )
+                    }
                 }
             }
-            val mergeEnabled = vm.selection.size >= 2 && !vm.busy
+            val mergeEnabled = !vm.busy
             val doDownload: () -> Unit = {
                 notify(toaster, ctx, ctx.getString(R.string.gallery_downloading))
                 vm.downloadSelected { ok, fail ->

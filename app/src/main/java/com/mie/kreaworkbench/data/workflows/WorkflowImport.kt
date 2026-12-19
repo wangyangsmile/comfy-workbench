@@ -1023,6 +1023,43 @@ private val SAMPLER_COMBO_FALLBACK = mapOf(
 )
 
 /**
+ * v2.1.2 兜底：definition 的 user_facing_inputs 里没有正向提示词（图生图等导入时短提示词被 inferOne
+ * 判成 text / enabled=false，或被 PC 定义漏掉），直接从 API 工作流 JSON 找正向文本编码节点的
+ * text/prompt 输入，合成一条 prompt_pool spec。生成页输入框/生图按钮与主提示词候选都靠它兜底。
+ */
+fun fallbackPromptSpec(wf: JSONObject): JSONObject? {
+    var best: Pair<String, JSONObject>? = null
+    val ids = wf.keys()
+    while (ids.hasNext()) {
+        val nodeId = ids.next()
+        val node = wf.optJSONObject(nodeId) ?: continue
+        val classType = node.optString("class_type")
+        if (classType.isBlank()) continue
+        val base = baseClass(classType)
+        val isTextEncode = base.contains("TextEncode", ignoreCase = true) || base == "CLIPTextEncode"
+        if (!isTextEncode) continue
+        val title = node.optJSONObject("_meta")?.optString("title").orEmpty()
+        if (title.contains("negative", ignoreCase = true)) continue
+        val inputs = node.optJSONObject("inputs") ?: continue
+        for (field in listOf("text", "prompt")) {
+            val value = inputs.opt(field) as? String ?: continue
+            if (value.isBlank()) continue
+            val spec = JSONObject()
+                .put("node_id", nodeId)
+                .put("field", field)
+                .put("type", "prompt_pool")
+                .put("default", value)
+                .put("label", "提示词")
+                .put("tier", "basic")
+                .put("max_chars", 2000)
+                .put("help", "描述希望生成的内容、风格与构图。")
+            if (best == null || value.length > best.first.length) best = value to spec
+        }
+    }
+    return best?.second
+}
+
+/**
  * 路 B 保存：把勾选并排好序的候选 spec 转成 PC 同格式定义。
  * 去掉运行时字段（class_type/confidence/current_value/node_title/enabled/_merge_key），
  * combo 升级写入的 kwb_combo 不在剥离名单里、保留在 definition（运行时实时拉选项的依据），

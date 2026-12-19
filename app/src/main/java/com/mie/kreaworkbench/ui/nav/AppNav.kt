@@ -741,6 +741,9 @@ private fun TabPager(nav: NavModel, holder: SaveableStateHolder, genChromeVisibl
                             chromeVisible = genChromeVisible,
                             // r1.3.3：底栏「工作流/库」已移出，生成页顶部「流」键从这里进入。
                             onOpenFlows = { nav.tab = AppTab.WORKFLOWS },
+                            // v2.1.2：顶部左侧设置入口 / 右侧相册入口
+                            onOpenSettings = { nav.tab = AppTab.SETTINGS },
+                            onOpenGallery = { nav.tab = AppTab.GALLERY },
                             // r1.0（Comfy）：提示词框内的工作流下拉 + 增加/修改工作流
                             workflows = allWorkflows,
                             onSwitchWorkflow = { nav.pickWorkflow(it) },

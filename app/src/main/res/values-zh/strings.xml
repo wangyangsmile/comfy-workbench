@@ -792,6 +792,8 @@
     <string name="gal_versions_cover_set">已设为封面</string>
     <string name="gal_versions_merged">已合并为版本组</string>
     <string name="gal_versions_merge_failed">合并失败，请重试</string>
+    <string name="gal_merge_need_two">至少选择 2 张图片才能合并</string>
+    <string name="gen_workflow_manage">管理工作流</string>
     <string name="gallery_subtitle">ComfyUI · output</string>
     <string name="gallery_remote_selected">已选 %1$d</string>
     <string name="gallery_downloaded">手机已下载</string>
