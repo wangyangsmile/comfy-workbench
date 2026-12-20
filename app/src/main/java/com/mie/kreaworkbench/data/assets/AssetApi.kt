@@ -19,7 +19,8 @@ enum class GalleryAvailability { UNKNOWN, READY, NO_PLUGIN, FAILED }
 /**
  * 服务器图库（ComfyUI output）直连客户端。
  *
- * r1.4.0 起只走自研插件 comfyui-WYGZT-houtai（houtai 路由），彻底摆脱对
+ * r1.4.0 起只走自研插件（2026-12-20 统一为 comfyui-WYGZT，旧名 comfyui-WYGZT-houtai）
+ * 的 houtai 路由，彻底摆脱对
  * ComfyUI-Waxa-Studio 的依赖。ComfyUI 原生没有「列 output 目录」的 HTTP 端点，
  * 靠 `/history` 只能看到本 App 自己的任务。插件不在时 [probe] 返回 NO_PLUGIN。
  */
