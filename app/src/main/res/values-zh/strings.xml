@@ -785,6 +785,9 @@
     <string name="gal_group_leave">退出本组</string>
     <string name="gal_group_delete">删除分组（照片保留）</string>
     <string name="gal_rate_set">给选中照片评分</string>
+    <string name="gallery_rate_star">评 %1$d 星</string>
+    <string name="gallery_rated">已评 %1$d 星</string>
+    <string name="gallery_rate_failed">评分写入失败</string>
     <string name="gal_group_hint">选中多张相似照片合并为版本组后，相册里只显示封面一张</string>
     <string name="gal_versions_badge">多版本 · %1$d</string>
     <string name="gal_versions_cover">封面</string>

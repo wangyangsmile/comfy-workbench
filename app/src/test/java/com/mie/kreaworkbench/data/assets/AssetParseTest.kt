@@ -45,6 +45,31 @@ class AssetParseTest {
     }
 
     @Test
+    fun ratingAndFavAreParsedFromServerShape() {
+        val rated = parseRemoteAsset(assetJson().put("rating", 4).put("fav", true))!!
+        assertEquals(4, rated.rating)
+        assertTrue(rated.fav)
+        // 越界/缺省收敛到 0..5
+        assertEquals(5, parseRemoteAsset(assetJson().put("rating", 9))!!.rating)
+        assertEquals(0, parseRemoteAsset(assetJson().put("rating", -3))!!.rating)
+        val plain = parseRemoteAsset(assetJson())!!
+        assertEquals(0, plain.rating)
+        assertFalse(plain.fav)
+    }
+
+    @Test
+    fun albumOnlyShowsOutputImagesAndNeverVideos() {
+        assertTrue(parseRemoteAsset(assetJson())!!.showInAlbum)
+        // 视频：无论扩展名/mime 怎么写都不进相册
+        assertFalse(parseRemoteAsset(assetJson(filename = "clip.mp4", kind = "video", mime = "video/mp4"))!!.showInAlbum)
+        assertFalse(parseRemoteAsset(assetJson(filename = "live.webm", kind = "image", mime = "video/webm"))!!.showInAlbum)
+        // 非 output 来源（input/temp）也不进
+        assertFalse(parseRemoteAsset(assetJson(source = "input"))!!.showInAlbum)
+        // 待删除目录不进
+        assertFalse(parseRemoteAsset(assetJson(subfolder = "_trash"))!!.showInAlbum)
+    }
+
+    @Test
     fun missingIdOrFilenameIsRejected() {
         assertNull(parseRemoteAsset(assetJson(id = "")))
         // filename 空时回退 name；两个都空才丢

@@ -34,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -316,7 +317,11 @@ fun LoraLibraryScreen(
                                     ) {
                                         KitButton(
                                             text = stringResource(R.string.lora_lib_load_more, vm.page, vm.totalPages),
+                                            primary = false,
                                             enabled = !vm.loadingMore,
+                                            bgColor = Color.White,
+                                            fgColor = Color.Black,
+                                            borderColor = Color(0xFFD0D0D0),
                                             onClick = { vm.loadMore() },
                                         )
                                     }
@@ -339,11 +344,14 @@ fun LoraLibraryScreen(
                         ink = ink,
                         onClose = { folderTreeOpen = false },
                     ) {
-                        TextButton(onClick = {
-                            folderTreeOpen = false
-                            newFolderInput = if (vm.folder.isBlank()) "" else vm.folder + "/"
-                            newFolderOpen = true
-                        }) { Text(stringResource(R.string.lora_lib_new_folder)) }
+                        TextButton(
+                            onClick = {
+                                folderTreeOpen = false
+                                newFolderInput = if (vm.folder.isBlank()) "" else vm.folder + "/"
+                                newFolderOpen = true
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                        ) { Text(stringResource(R.string.lora_lib_new_folder)) }
                     }
                     if (vm.roots.isNotEmpty()) {
                         Text(
@@ -442,6 +450,10 @@ fun LoraLibraryScreen(
                             Spacer(Modifier.height(10.dp))
                             KitButton(
                                 text = stringResource(R.string.action_retry_download),
+                                primary = false,
+                                bgColor = Color.White,
+                                fgColor = Color.Black,
+                                borderColor = Color(0xFFD0D0D0),
                                 onClick = { vm.openDetail(openedItem) },
                             )
                         }
@@ -488,20 +500,26 @@ fun LoraLibraryScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (renameInput.isNotBlank()) {
-                        vm.rename(renameItem, renameInput)
-                        detailItem = null
-                    }
-                    renameTarget = null
-                    renameInput = ""
-                }) { Text(stringResource(R.string.action_ok)) }
+                TextButton(
+                    onClick = {
+                        if (renameInput.isNotBlank()) {
+                            vm.rename(renameItem, renameInput)
+                            detailItem = null
+                        }
+                        renameTarget = null
+                        renameInput = ""
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    renameTarget = null
-                    renameInput = ""
-                }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(
+                    onClick = {
+                        renameTarget = null
+                        renameInput = ""
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -525,17 +543,23 @@ fun LoraLibraryScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (newFolderInput.isNotBlank()) vm.createFolder(newFolderInput)
-                    newFolderOpen = false
-                    newFolderInput = ""
-                }) { Text(stringResource(R.string.action_ok)) }
+                TextButton(
+                    onClick = {
+                        if (newFolderInput.isNotBlank()) vm.createFolder(newFolderInput)
+                        newFolderOpen = false
+                        newFolderInput = ""
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    newFolderOpen = false
-                    newFolderInput = ""
-                }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(
+                    onClick = {
+                        newFolderOpen = false
+                        newFolderInput = ""
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -547,13 +571,19 @@ fun LoraLibraryScreen(
             title = { Text(stringResource(R.string.lora_lib_delete_folder)) },
             text = { Text(stringResource(R.string.lora_lib_delete_folder_confirm, folderToDelete)) },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.deleteFolder(folderToDelete)
-                    deleteFolderTarget = null
-                }) { Text(stringResource(R.string.action_delete)) }
+                TextButton(
+                    onClick = {
+                        vm.deleteFolder(folderToDelete)
+                        deleteFolderTarget = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteFolderTarget = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(
+                    onClick = { deleteFolderTarget = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.Black),
+                ) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -638,7 +668,14 @@ private fun LoraErrorBlock(message: String, ink: Color, muted: Color, onRetry: (
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
-        KitButton(text = stringResource(R.string.action_retry_download), onClick = onRetry)
+        KitButton(
+            text = stringResource(R.string.action_retry_download),
+            primary = false,
+            bgColor = Color.White,
+            fgColor = Color.Black,
+            borderColor = Color(0xFFD0D0D0),
+            onClick = onRetry,
+        )
     }
 }
 
@@ -859,6 +896,10 @@ private fun DetailBody(
     onMove: () -> Unit,
     onCopy: (String) -> Unit,
 ) {
+    // LoRA 查看器里的所有文字按钮统一白底黑字（部分主题下默认配色与底色撞成黑底黑字）
+    val btnBg = Color.White
+    val btnFg = Color.Black
+    val btnBorder = Color(0xFFD0D0D0)
     val item = detail.item
     val context = LocalContext.current
     if (item.previewUrl.isNotBlank()) {
@@ -901,26 +942,52 @@ private fun DetailBody(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (inStack) {
-            KitButton(text = stringResource(R.string.lora_lib_remove), icon = Lucide.X, onClick = onRemove)
+            KitButton(
+                text = stringResource(R.string.lora_lib_remove),
+                icon = Lucide.X,
+                primary = false,
+                bgColor = btnBg,
+                fgColor = btnFg,
+                borderColor = btnBorder,
+                onClick = onRemove,
+            )
         } else {
-            KitButton(text = stringResource(R.string.lora_lib_add), icon = Lucide.Plus, enabled = hasStack, onClick = onAdd)
+            KitButton(
+                text = stringResource(R.string.lora_lib_add),
+                icon = Lucide.Plus,
+                primary = false,
+                enabled = hasStack,
+                bgColor = btnBg,
+                fgColor = btnFg,
+                borderColor = btnBorder,
+                onClick = onAdd,
+            )
         }
         KitButton(
             text = stringResource(if (item.favorite) R.string.lora_lib_unfavorite else R.string.lora_lib_favorite),
             icon = Lucide.Star,
             primary = false,
+            bgColor = btnBg,
+            fgColor = btnFg,
+            borderColor = btnBorder,
             onClick = onFavorite,
         )
         KitButton(
             text = stringResource(R.string.action_rename),
             icon = Lucide.Pencil,
             primary = false,
+            bgColor = btnBg,
+            fgColor = btnFg,
+            borderColor = btnBorder,
             onClick = onRename,
         )
         KitButton(
             text = stringResource(R.string.lora_lib_move),
             icon = Lucide.Folder,
             primary = false,
+            bgColor = btnBg,
+            fgColor = btnFg,
+            borderColor = btnBorder,
             onClick = onMove,
         )
     }
@@ -933,7 +1000,10 @@ private fun DetailBody(
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onCopy(detail.triggers.joinToString(", ")) }) {
+            TextButton(
+                onClick = { onCopy(detail.triggers.joinToString(", ")) },
+                colors = ButtonDefaults.textButtonColors(contentColor = btnFg),
+            ) {
                 Text(stringResource(R.string.action_copy), fontSize = 13.sp)
             }
         }
@@ -948,6 +1018,9 @@ private fun DetailBody(
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Copy,
         primary = false,
+        bgColor = btnBg,
+        fgColor = btnFg,
+        borderColor = btnBorder,
         onClick = { onCopy("<lora:${item.stackName}:1.0>") },
     )
     if (item.civitaiModelId > 0) {
@@ -957,6 +1030,9 @@ private fun DetailBody(
             modifier = Modifier.fillMaxWidth(),
             icon = Lucide.ExternalLink,
             primary = false,
+            bgColor = btnBg,
+            fgColor = btnFg,
+            borderColor = btnBorder,
             onClick = {
                 try {
                     context.startActivity(

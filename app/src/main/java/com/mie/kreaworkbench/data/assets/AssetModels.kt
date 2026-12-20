@@ -59,16 +59,30 @@ data class RemoteAsset(
     /** r1.4.1 版本组：组内成员数（非组 = 0）与是否当前封面。 */
     val groupCount: Int = 0,
     val isCover: Boolean = false,
+    /** 服务端评分：0 = 未评分，1..5 星。 */
+    val rating: Int = 0,
+    /** 服务端收藏标记。 */
+    val fav: Boolean = false,
 ) {
-    val isImage: Boolean get() = kind == "image" || mime?.startsWith("image/") == true
+    /**
+     * 是否图片：视频扩展名 / video mime 一律先排除（服务端偶尔对 webm 之类报 kind=image，
+     * 不能只信 kind 字段），再看 kind 或 mime。相册过滤依赖它，视频绝不进相册。
+     */
+    val isImage: Boolean
+        get() {
+            val n = filename.lowercase()
+            if (n.endsWith(".mp4") || n.endsWith(".webm") || n.endsWith(".mov") || n.endsWith(".mkv")) return false
+            if (mime?.startsWith("video/") == true) return false
+            return kind == "image" || mime?.startsWith("image/") == true
+        }
 
     /** 已经在待删除目录里：列表不显示（服务端不会替我们隐藏，移动只改路径不动记录）。 */
     val inTrash: Boolean
         get() = subfolder.split('/').any { it.equals(TRASH_FOLDER, ignoreCase = true) }
 
-    /** v2.2.0：相册只展示 output 来源（input/temp 等其他目录一律排除）。 */
+    /** v2.2.0：相册只展示 output 来源（input/temp 等其他目录一律排除）；相册只看图片，视频一律不进相册。 */
     val showInAlbum: Boolean
-        get() = !inTrash && source.equals("output", ignoreCase = true)
+        get() = !inTrash && source.equals("output", ignoreCase = true) && isImage
 
     /** 展示名：去掉扩展名，文件名太长时靠 Text 的 ellipsis 收。 */
     val displayName: String get() = filename.substringBeforeLast('.', filename)
@@ -141,6 +155,8 @@ fun parseRemoteAsset(o: JSONObject): RemoteAsset? {
         groupName = o.optString("group_name", ""),
         groupCount = o.optInt("group_count", 0),
         isCover = o.optBoolean("is_cover", false),
+        rating = o.optInt("rating", 0).coerceIn(0, 5),
+        fav = o.optBoolean("fav", false),
     )
 }
 

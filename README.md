@@ -274,3 +274,12 @@ Licensed under **GPL-3.0**. Unofficial project, not affiliated with Comfy Org. C
 ## 关于
 
 个人项目，按自己的工作流打磨。欢迎 issue 和 PR。
+
+## 本工作台本地改造（面向 comfyui-WYGZT 配套）
+
+本目录是工作台内的定制版（当前本地包 v2.2.0 / versionCode 220，APK 输出在上一级 `comfy-workbench-2.2.0.apk`），与同工作台 `comfyui-WYGZT` 插件的 `/houtai/*` 接口配套。本地已追加的能力（详见 `docs/待更新记录.md` 及 `docs/2026-12-19-…` 记录）：
+
+- **相册**：只显示 ComfyUI output 的图片资产，视频不进相册；按日分组 / 当日折叠；相册内大图可 1–5 星评分（写 `/houtai/assets/rating`，与 PC 相册架共用 `user/houtai.db`）。
+- **LoRA 库**：独立入口（生成页相册按钮旁），两列网格、搜索/文件夹树/新建/删除/移动/收藏/重命名/触发词/复制语法/Civitai 外链；「+」把 LoRA 写入当前 LoRA 栈；发送与复制语法均使用 LoRA Manager 真实文件名（`folder/文件名去扩展名`）而非显示标题；LoRA 查看器操作按钮统一白底黑字。
+- **构建/测试**：JDK 17 + Android SDK；`gradlew testDebugUnitTest`（纯 JVM，当前 400 项全过）、`gradlew assembleRelease`；Windows 上若报找不到主类 `Files\Microsoft...`，是 PATH 过长含空格触发 Gradle argfile 拆分，先收短 PATH 再跑。
+- **与插件关系**：`AssetApi.kt` 的 `ROOT = "/houtai"`，不依赖旧插件目录名；配套插件已合并为 `comfyui-WYGZT`（见上级 `comfyui-WYGZT/README.md`）。

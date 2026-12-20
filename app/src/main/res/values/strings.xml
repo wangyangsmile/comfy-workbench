@@ -785,6 +785,9 @@
     <string name="gal_group_leave">Leave group</string>
     <string name="gal_group_delete">Delete group (keep photos)</string>
     <string name="gal_rate_set">Rate selected</string>
+    <string name="gallery_rate_star">Rate %1$d stars</string>
+    <string name="gallery_rated">Rated %1$d stars</string>
+    <string name="gallery_rate_failed">Couldn\'t save rating</string>
     <string name="gal_group_hint">Select similar photos and merge them as versions; the gallery shows only the cover</string>
     <string name="gal_versions_badge">%1$d versions</string>
     <string name="gal_versions_cover">Cover</string>

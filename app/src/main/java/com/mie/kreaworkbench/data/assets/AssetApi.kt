@@ -188,6 +188,24 @@ class AssetApi(
         return parseAssetPage(json).items
     }
 
+    /**
+     * 给相册图片评分（0 = 清除评分，1..5 星）。APP 端与 PC 网页共用同一份服务端评分
+     * （`POST /houtai/assets/rating {ids, rating}`），改完两端都能看到。
+     * 返回服务端回写的评分值。
+     */
+    suspend fun rate(ids: List<String>, rating: Int): Int {
+        val v = rating.coerceIn(0, 5)
+        val arr = JSONArray()
+        ids.forEach { arr.put(it) }
+        val body = JSONObject().put("ids", arr).put("rating", v)
+        val base = settings.baseUrl()
+        val json = http.callJson({
+            Request.Builder().url(base + "$ROOT/assets/rating")
+                .post(jsonBody(body)).build()
+        }, idempotent = false)
+        return json.optInt("rating", v).coerceIn(0, 5)
+    }
+
     /** 指定组内哪一张作为相册列表里的封面。 */
     suspend fun setGroupCover(groupId: String, assetId: String): Int {
         val body = JSONObject().put("id", groupId).put("asset_id", assetId)

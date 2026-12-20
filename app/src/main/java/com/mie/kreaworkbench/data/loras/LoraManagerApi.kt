@@ -5,6 +5,7 @@ import com.mie.kreaworkbench.data.api.jsonBody
 import com.mie.kreaworkbench.data.api.jsonClient
 import com.mie.kreaworkbench.data.settings.SettingsStore
 import com.mie.kreaworkbench.data.api.baseUrl
+import com.mie.kreaworkbench.data.workflows.loraManagerName
 import okhttp3.Interceptor
 import okhttp3.Request
 import org.json.JSONArray
@@ -32,9 +33,13 @@ data class LmItem(
     val fileSize: Long = 0L,
     val modified: Double = 0.0,
 ) {
-    /** 写入 LoRA stack 的 Manager 写法：`folder/model_name`（正斜杠，去扩展名）。 */
+    /**
+     * 写入 LoRA stack 的 Manager 写法：`folder/file_name`（正斜杠，去扩展名）。
+     * 必须用真实文件名（file_name），不能用展示标题（model_name）——
+     * 标题可以是 "A" 而文件是 "aaa.safetensors"，栈里写标题会找不到文件。
+     */
     val stackName: String
-        get() = if (folder.isBlank()) modelName else "$folder/$modelName"
+        get() = loraManagerName(if (folder.isBlank()) fileName else "$folder/$fileName")
 
     /** details / trigger-words 接口接受的 name（相对文件名，去扩展名）。 */
     val lookupName: String
@@ -84,7 +89,9 @@ fun parseLmItem(o: JSONObject): LmItem {
     val civ = o.optJSONObject("civitai")
     val creator = civ?.optJSONObject("creator")
     val filePath = o.optString("file_path")
-    val fileName = o.optString("file_name")
+    val fileName = o.optString("file_name").ifBlank {
+        filePath.replace('\\', '/').substringAfterLast('/')
+    }
     return LmItem(
         filePath = filePath,
         modelName = o.optString("model_name").ifBlank { fileName },

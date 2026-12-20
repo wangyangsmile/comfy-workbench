@@ -351,7 +351,7 @@ fun AssetViewerScreen(
                             }
                         }
                     }
-                    // r1.4.2：评分星已移除；仅版本组保留「心型 = 设为封面」（红实心 = 当前封面）
+                    // 版本组保留「心型 = 设为封面」（红实心 = 当前封面）；评分统一放在大图下方评分条
                     if (groupMode) {
                         val target = current
                         val isCover = target?.isCover == true
@@ -449,6 +449,22 @@ fun AssetViewerScreen(
                 exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { it / 3 },
             ) {
                 Column(Modifier.fillMaxWidth()) {
+                    current?.let { asset ->
+                        RatingStrip(
+                            rating = asset.rating,
+                            onRate = { stars ->
+                                vm.rate(asset, stars) { updated ->
+                                    if (updated != null) {
+                                        list = list.map { if (it.id == updated.id) it.copy(rating = updated.rating) else it }
+                                        notify(toaster, ctx, ctx.str(R.string.gallery_rated, updated.rating))
+                                    } else {
+                                        notify(toaster, ctx, ctx.str(R.string.gallery_rate_failed))
+                                    }
+                                }
+                            },
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
                     MetaStrip(
                         meta = meta,
                         onOpenSheet = { showMeta = true },
@@ -550,6 +566,78 @@ fun AssetViewerScreen(
 
     if (showMeta && current != null) {
         MetaSheet(meta = meta, asset = current, onDismiss = { showMeta = false })
+    }
+}
+
+/**
+ * 相册大图评分条：5 颗星，与服务端 /houtai/assets/rating 同步（PC 相册读同一份分值）。
+ * 点第 n 颗 = 打 n 星；0 星（未评分）不提供手动清空入口，由服务端决定是否清除。
+ */
+@Composable
+private fun RatingStrip(rating: Int, onRate: (Int) -> Unit) {
+    val brand = isBrandKit()
+    val claude = isClaude()
+    val fuji = isFuji()
+    val ink = if (brand) kitInk() else ImmersiveInk
+    val muted = if (brand) kitInk3() else ImmersiveInkMuted
+    val hairline = if (brand) kitHairline() else ImmersiveHairline
+    val gold = Color(0xFFE3A21A)
+    val shape = RoundedCornerShape(if (fuji) 3.dp else 16.dp)
+    val rowModifier = when {
+        claude -> Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 13.dp)
+            .clip(shape)
+            .background(kitCard())
+            .border(1.dp, kitHairline(), shape)
+        fuji -> Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 13.dp)
+            .clip(shape)
+            .background(kitPaper())
+            .border(1.dp, kitHairline(), shape)
+        else -> Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 13.dp)
+            .clip(shape)
+            .immersiveGlass(18.dp, shape)
+            .border(1.dp, hairline, shape)
+    }
+    Row(
+        rowModifier.padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.gal_rating),
+            color = muted,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.width(4.dp))
+        for (i in 1..5) {
+            val lit = i <= rating
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .clickable { onRate(i) }
+                    .padding(5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Lucide.Star,
+                    contentDescription = stringResource(R.string.gallery_rate_star, i),
+                    tint = if (lit) gold else muted.copy(alpha = 0.45f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            if (rating > 0) "$rating / 5" else stringResource(R.string.gal_rating_unrated),
+            color = if (rating > 0) ink else muted,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

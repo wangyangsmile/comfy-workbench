@@ -63,7 +63,7 @@ class LoraManagerApiTest {
         val item = parseLmItem(o)
         assertEquals("x.safetensors", item.modelName)
         assertEquals("", item.folder)
-        assertEquals("x.safetensors", item.stackName)
+        assertEquals("x", item.stackName)
         assertFalse(item.favorite)
         assertEquals(0, item.usageCount)
         assertEquals(0L, item.civitaiModelId)
@@ -92,6 +92,24 @@ class LoraManagerApiTest {
         assertEquals(2, page.page)
         assertEquals(3, page.totalPages)
         assertEquals("f/b", page.items[1].stackName)
+    }
+
+    @Test
+    fun parseLmItem_stackNameUsesRealFileNameNotDisplayTitle() {
+        // 标题是 A、真实文件是 aaa.safetensors：发到 LoRA Manager 栈里的必须是 aaa（目录保留、去扩展名）
+        val o = JSONObject(
+            """{"file_path": "D:\\models\\loras\\style\\aaa.safetensors", "file_name": "aaa.safetensors", "model_name": "A", "folder": "style"}""",
+        )
+        val item = parseLmItem(o)
+        assertEquals("A", item.modelName)
+        assertEquals("style/aaa", item.stackName)
+        assertEquals("style/aaa.safetensors", item.lookupName)
+
+        // 没给 file_name 时从 file_path 兜底取文件名
+        val onlyPath = parseLmItem(JSONObject("""{"file_path": "D:\\loras\\bbb.safetensors", "model_name": "B"}"""))
+        assertEquals("bbb.safetensors", onlyPath.fileName)
+        assertEquals("bbb", onlyPath.stackName)
+        assertEquals("B", onlyPath.modelName)
     }
 
     @Test

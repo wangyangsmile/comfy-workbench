@@ -63,7 +63,30 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
         private set
 
-    // ——— r1.4.2：评分/搜索已移除；只保留版本组合并 ———
+    // ——— 相册评分（与 PC 相册共用 /houtai/assets/rating）；相册只含图片 ———
+
+    /**
+     * 给一张图片评分（0 = 清除，1..5 星）。成功后同步内存里的相册与回收站列表；
+     * 大图页拿到更新后的 RemoteAsset，列表页下次刷新时也从服务端带回最新分值。
+     */
+    fun rate(asset: RemoteAsset, stars: Int, onDone: (RemoteAsset?) -> Unit) {
+        val target = stars.coerceIn(0, 5)
+        viewModelScope.launch {
+            val updated = try {
+                val saved = api.rate(listOf(asset.id), target)
+                asset.copy(rating = saved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            }
+            if (updated != null) {
+                items = items.map { if (it.id == updated.id) it.copy(rating = updated.rating) else it }
+                trashItems = trashItems.map { if (it.id == updated.id) it.copy(rating = updated.rating) else it }
+            }
+            onDone(updated)
+        }
+    }
 
     val selecting: Boolean get() = picking || selection.isNotEmpty()
 
