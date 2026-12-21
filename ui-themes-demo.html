@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主题扩展效果图 · Claude / Fujifilm 两套新 UI</title>
+<style>
+  :root{
+    --cl-canvas:#FAF9F5; --cl-surface:#FFFFFF; --cl-sunk:#F0EEE6;
+    --cl-ink:#141413; --cl-2:#5E5D59; --cl-3:#8A8880; --cl-hair:#E6E3DA; --cl-clay:#D97757;
+    --cl-serif:"Noto Serif SC","Songti SC","STSong",serif;
+    --cl-sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    --cl-num:"New York","Noto Serif SC",serif;
+
+    --fj-paper:#F4F2EC; --fj-paper2:#EAE7DF; --fj-ink:#121212; --fj-2:#4A4A47; --fj-3:#8A8883;
+    --fj-hair:#D6D2C8; --fj-body:#161616; --fj-body2:#232323; --fj-eng:#F2F2EE; --fj-silver:#BDBDB6;
+    --fj-green:#00995A; --fj-red:#E5002D;
+    --fj-sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    --fj-exp:"Bahnschrift","DIN Alternate","Archivo Expanded","Arial Narrow",sans-serif;
+    --fj-mono:"Cascadia Mono","SF Mono","Consolas","JetBrains Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:#E8E5DF}
+  body{color:var(--cl-ink);font-family:var(--cl-sans);-webkit-font-smoothing:antialiased;padding:36px 24px 64px;background:#E8E5DF}
+  .wrap{max-width:1260px;margin:0 auto}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b6a66;font-weight:700;margin-bottom:12px}
+  .kicker i{display:inline-block;width:16px;height:2px;border-radius:2px;background:#141413}
+  h1.page{font-family:var(--cl-serif);font-size:31px;font-weight:700;letter-spacing:0}
+  header.top p.sub{color:#5E5D59;font-size:13px;line-height:1.75;margin-top:10px;max-width:860px}
+  header.top p.sub b{color:var(--cl-ink);font-weight:600}
+  .meta-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .meta-strip span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#5E5D59;background:rgba(255,255,255,.75);border-radius:999px;padding:5px 12px;border:1px solid rgba(20,20,19,.08)}
+  .meta-strip b{color:var(--cl-ink);font-weight:600}
+  .anchor-nav{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .anchor-nav a{font-size:12px;font-weight:600;color:#141413;text-decoration:none;padding:7px 14px;border-radius:999px;background:#fff;border:1px solid rgba(20,20,19,.1)}
+  .anchor-nav a.cl{background:#D97757;color:#fff;border-color:#D97757}
+  .anchor-nav a.fj{background:#00995A;color:#fff;border-color:#00995A}
+  .section-head{margin:44px 0 18px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  .section-head h2{font-family:var(--cl-serif);font-size:26px;font-weight:700}
+  .section-head span{font-size:12px;color:#6b6a66;line-height:1.7}
+  .section-head.fj h2{font-family:var(--fj-sans);font-weight:700}
+
+  /* ============ board ============ */
+  .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(372px,1fr));gap:34px 26px;align-items:start;justify-items:center}
+  figure.ph{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  figcaption{width:100%;max-width:354px}
+  .cap-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .cap-head b{font-size:14px;font-weight:700}
+  .tag{font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .tag.cl{color:#fff;background:#D97757}
+  .tag.fj{color:#fff;background:#00995A}
+  .tag.gray{color:#5E5D59;background:rgba(255,255,255,.75);border:1px solid rgba(20,20,19,.1)}
+  .cap-list{list-style:none;display:flex;flex-direction:column;gap:3px}
+  .cap-list li{font-size:11.5px;line-height:1.62;color:#5E5D59;padding-left:11px;position:relative}
+  .cap-list li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:#B9B5AA}
+  .cap-list li b{color:#141413;font-weight:600}
+
+  /* ============ phone ============ */
+  .phone{width:354px;padding:7px;border-radius:54px;background:linear-gradient(170deg,#34312d,#121110 40%);box-shadow:0 34px 60px -24px rgba(17,17,20,.42), inset 0 1px 0 rgba(255,255,255,.22);flex:none}
+  .screen{position:relative;width:340px;height:739px;border-radius:47px;overflow:hidden;font-variant-numeric:tabular-nums}
+  .sb{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;justify-content:space-between;padding:8px 26px 0;z-index:30;font-size:11px;font-weight:600}
+  .sb-r{display:flex;align-items:center;gap:5px;opacity:.88}
+  .sb-r svg{height:10px;width:auto;display:block}
+  .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+  .spark{display:inline-block;width:14px;height:14px;color:var(--cl-clay);flex:none}
+  .spark svg{width:100%;height:100%;display:block}
+
+  /* ============ art placeholder ============ */
+  .art{position:relative;overflow:hidden;background:var(--art-bg,#EFE7DB)}
+  .art .s{position:absolute;right:18%;top:12%;width:44px;height:44px;border-radius:50%;background:var(--art-sun,#FBF5EA)}
+  .art .m{position:absolute;left:-10%;right:-10%;bottom:0;height:62%;background:var(--art-m,#D8C6B2);clip-path:polygon(0 100%,0 66%,16% 40%,32% 62%,50% 24%,68% 56%,84% 36%,100% 64%,100% 100%)}
+  .art.a2{--art-bg:#E4E7E2;--art-sun:#F7F4EA;--art-m:#A9B5A9}
+  .art.a3{--art-bg:#F0E4D6;--art-sun:#FBF2E4;--art-m:#D3B394}
+  .art.a4{--art-bg:#E6E2DA;--art-sun:#FAF6EC;--art-m:#B9B2A2}
+  .art.a5{--art-bg:#DDE5E6;--art-sun:#F3F6F2;--art-m:#9DB2B2}
+  .fj .art{--art-bg:#CBD4C9;--art-sun:#F1EBD8;--art-m:#7F9187}
+  .fj .art.a2{--art-bg:#D9D2C2;--art-sun:#F6F0DE;--art-m:#9C8F76}
+  .fj .art.a3{--art-bg:#C7D2D4;--art-sun:#EEF2EE;--art-m:#7E9399}
+  .fj .art.a4{--art-bg:#D8D6CC;--art-sun:#F4F1E4;--art-m:#8D8C7E}
+  .fj .art.a5{--art-bg:#D2DCCB;--art-sun:#F2F1DF;--art-m:#83987A}
+
+  /* ===================================================== */
+  /* ================  CLAUDE THEME  ==================== */
+  /* ===================================================== */
+  .cl{background:var(--cl-canvas);color:var(--cl-ink);font-family:var(--cl-sans)}
+  .cl .sb{color:var(--cl-ink)}
+  .cl-scroll{position:absolute;inset:0;padding:40px 20px 150px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+  .cl-kicker{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--cl-3);line-height:1.2}
+  .cl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .cl-display{font-family:var(--cl-serif);font-weight:400;font-size:34px;line-height:44px;color:var(--cl-ink)}
+  .cl-title{font-family:var(--cl-serif);font-weight:700;font-size:25px;line-height:34px}
+  .cl-circle{width:40px;height:40px;border-radius:50%;background:var(--cl-sunk);color:var(--cl-ink);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+  .cl-circle.sm{width:32px;height:32px}
+  .cl-circle.sm .ic{width:15px;height:15px}
+  .cl-card{background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:18px;padding:12px}
+  .cl-label{font-size:12px;color:var(--cl-3);margin:0 2px 8px}
+  .cl-art{height:292px;border-radius:10px;overflow:hidden}
+  .cl-art .art{height:100%}
+  .cl-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--cl-3);padding:10px 2px 0}
+  .cl-lead{font-family:var(--cl-serif);font-size:17px;line-height:27px;color:var(--cl-ink)}
+  .cl-lead em{font-style:normal;color:var(--cl-clay)}
+  .cl-tags{display:flex;gap:8px}
+  .cl-tags span{font-size:12px;color:var(--cl-2);background:var(--cl-sunk);border-radius:999px;padding:4px 10px}
+  .cl-hint{font-size:12px;color:var(--cl-3);text-align:center;line-height:1.6}
+
+  /* dock + composer + tab */
+  .cl-dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--cl-canvas);padding:8px 16px 8px;display:flex;flex-direction:column;gap:8px}
+  .cl-dock::before{content:"";position:absolute;left:0;right:0;top:-34px;height:34px;background:linear-gradient(180deg,rgba(250,249,245,0),var(--cl-canvas))}
+  .cl-composer{display:flex;align-items:center;gap:7px;height:56px;background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:28px;padding:0 6px 0 8px;box-shadow:0 4px 14px rgba(20,20,19,.05)}
+  .cl-round{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;background:var(--cl-sunk);color:var(--cl-ink);flex:none}
+  .cl-round .ic{width:17px;height:17px}
+  .cl-input{flex:1;min-width:0;font-size:15px;color:var(--cl-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-send{width:44px;height:44px;border-radius:50%;background:var(--cl-ink);color:var(--cl-canvas);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+  .cl-send .ic{width:19px;height:19px;stroke-width:1.8}
+  .cl .tabbar{display:flex;height:52px;border-top:1px solid var(--cl-hair);background:var(--cl-canvas);margin:0 -16px}
+  .cl .tab{flex:1;display:flex;align-items:center;justify-content:center;color:var(--cl-3);position:relative}
+  .cl .tab span{display:none}
+  .cl .tab .ic{width:22px;height:22px;stroke-width:1.6}
+  .cl .tab.on{color:var(--cl-ink)}
+  .cl .tab.on .ic{stroke-width:1.9}
+  .cl .tab.on::after{content:"";position:absolute;bottom:7px;width:4px;height:4px;border-radius:50%;background:var(--cl-ink)}
+
+  /* sheet */
+  .cl-scrim{position:absolute;inset:0;background:rgba(20,20,19,.22);z-index:20}
+  .cl-sheet{position:absolute;left:0;right:0;top:30px;bottom:0;z-index:25;background:var(--cl-canvas);border-radius:28px 28px 0 0;padding:0 20px 8px;display:flex;flex-direction:column;box-shadow:0 -12px 34px rgba(20,20,19,.14)}
+  .cl-sheet.half{top:186px}
+  .cl-handle{width:36px;height:4px;border-radius:2px;background:#D8D3C7;margin:8px auto 4px;flex:none}
+  .cl-sheet-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;flex:none}
+  .cl-group-label{font-size:12px;color:var(--cl-3);margin:6px 2px 2px;flex:none;line-height:1.4}
+  .cl-group{background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:18px;padding:0 12px;flex:none}
+  .cl-row{display:flex;align-items:center;gap:8px;height:30px;font-size:14px;position:relative;min-width:0}
+  .cl-row + .cl-row::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--cl-hair)}
+  .cl-row .rl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-row .rv{font-size:13px;color:var(--cl-3);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .cl-row .chev{width:13px;height:13px;color:var(--cl-3)}
+  .cl-sw{width:38px;height:22px;border-radius:11px;background:var(--cl-sunk);position:relative;flex:none;border:1px solid var(--cl-hair)}
+  .cl-sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(20,20,19,.2)}
+  .cl-sw.on{background:var(--cl-ink);border-color:var(--cl-ink)}
+  .cl-sw.on i{left:18px}
+  .cl-chips{display:flex;gap:6px;padding:1px 0 6px}
+  .cl-chip{flex:1;height:24px;border-radius:999px;background:var(--cl-sunk);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--cl-2)}
+  .cl-chip.on{background:var(--cl-sunk);color:var(--cl-ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--cl-ink)}
+  .cl-del{width:22px;height:22px;border-radius:50%;background:var(--cl-sunk);color:var(--cl-2);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+  .cl-del .ic{width:10px;height:10px;stroke-width:2.2}
+  .cl-val{font-size:12px;font-weight:600;color:var(--cl-ink);background:var(--cl-sunk);border-radius:999px;padding:2px 8px;flex:none}
+  .cl-add{flex:1;height:28px;border-radius:14px;background:var(--cl-sunk);color:var(--cl-ink);border:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600}
+  .cl-add .ic{width:12px;height:12px}
+
+  /* model sheet */
+  .cl-mrow{display:flex;align-items:center;gap:10px;height:52px;position:relative}
+  .cl-mrow + .cl-mrow::before{content:"";position:absolute;left:50px;right:0;top:0;height:1px;background:var(--cl-hair)}
+  .cl-well{width:40px;height:40px;border-radius:10px;background:var(--cl-surface);border:1px solid var(--cl-hair);display:flex;align-items:center;justify-content:center;color:var(--cl-ink);flex:none}
+  .cl-well .ic{width:17px;height:17px}
+  .cl-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .cl-mtxt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-mtxt span{font-size:12px;color:var(--cl-3)}
+  .cl-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid #D5D0C4;flex:none;display:flex;align-items:center;justify-content:center;color:transparent}
+  .cl-radio.on{background:var(--cl-ink);border-color:var(--cl-ink);color:var(--cl-canvas)}
+  .cl-radio .ic{width:10px;height:10px;stroke-width:2.8}
+
+  /* list (library / settings) */
+  .cl-list{background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:18px;padding:0 14px}
+  .cl-lrow{display:flex;align-items:center;gap:10px;height:56px;position:relative;min-width:0}
+  .cl-lrow + .cl-lrow::before{content:"";position:absolute;left:50px;right:0;top:0;height:1px;background:var(--cl-hair)}
+  .cl-licon{width:40px;height:40px;border-radius:10px;background:var(--cl-surface);border:1px solid var(--cl-hair);display:flex;align-items:center;justify-content:center;color:var(--cl-ink);flex:none}
+  .cl-licon .ic{width:17px;height:17px}
+  .cl-ltxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .cl-ltxt b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-ltxt span{font-size:12px;color:var(--cl-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-chev{width:13px;height:13px;color:var(--cl-3);flex:none}
+  .cl-cur{font-size:11px;font-weight:600;color:var(--cl-ink);background:var(--cl-sunk);border-radius:999px;padding:3px 9px;flex:none}
+
+  .cl-srow{display:flex;align-items:center;gap:10px;height:54px;position:relative}
+  .cl-srow + .cl-srow::before{content:"";position:absolute;left:27px;right:0;top:0;height:1px;background:var(--cl-hair)}
+  .cl-srow > .ic{width:17px;height:17px;color:var(--cl-3);flex:none}
+  .cl-stxt{flex:1;min-width:0;font-size:16px}
+  .cl-sv{font-size:13px;color:var(--cl-3);white-space:nowrap}
+  .cl-colophon{margin-top:auto;padding:18px 0 14px;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+  .cl-colophon .spark{width:24px;height:24px}
+  .cl-colophon b{font-family:var(--cl-serif);font-weight:400;font-size:15px;color:var(--cl-2)}
+  .cl-colophon span{font-size:12px;color:var(--cl-3)}
+
+  /* gallery */
+  .cl-waterfall{display:flex;gap:8px;padding-top:2px}
+  .cl-wcol{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .cl-wimg{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--cl-hair)}
+  .cl-wimg .art{height:100%}
+  .cl-sel{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);background:rgba(20,20,19,.18);display:flex;align-items:center;justify-content:center;color:#fff}
+  .cl-sel .ic{width:11px;height:11px;stroke-width:2.4}
+  .cl-sel.on{background:var(--cl-ink);border-color:var(--cl-ink)}
+  .cl-wimg.picked{border-color:var(--cl-ink);box-shadow:0 0 0 1px var(--cl-ink)}
+  .cl-actions{display:flex;background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:18px;overflow:hidden}
+  .cl-act{flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;color:var(--cl-ink);border:none;background:none;white-space:nowrap}
+  .cl-act + .cl-act{border-left:1px solid var(--cl-hair)}
+  .cl-act .ic{width:15px;height:15px}
+
+  /* viewer */
+  .cl-vtop{position:absolute;top:40px;left:20px;right:20px;z-index:9;display:flex;align-items:center;justify-content:space-between}
+  .cl-vcount{font-size:13px;color:var(--cl-3);font-weight:500}
+  .cl-vcount b{color:var(--cl-ink);font-weight:600}
+  .cl-vstage{position:absolute;top:92px;left:13px;right:13px;bottom:150px;border-radius:18px;overflow:hidden;border:1px solid var(--cl-hair);background:#fff}
+  .cl-vstage .art{height:100%}
+  .cl-vmeta{position:absolute;left:20px;right:20px;bottom:82px;z-index:9;height:42px;background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:21px;display:flex;align-items:center;gap:8px;padding:0 5px 0 14px}
+  .cl-vchip{font-size:12px;color:var(--cl-2);white-space:nowrap;flex:none}
+  .cl-vsep{width:1px;height:14px;background:var(--cl-hair);flex:none}
+  .cl-vprompt{flex:1;min-width:0;font-size:12px;color:var(--cl-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+  .cl-vcopy{width:32px;height:32px;border-radius:50%;background:var(--cl-sunk);display:flex;align-items:center;justify-content:center;color:var(--cl-ink);flex:none}
+  .cl-vcopy .ic{width:14px;height:14px}
+  .cl-vactions{position:absolute;left:20px;right:20px;bottom:18px;z-index:9;display:flex;background:var(--cl-surface);border:1px solid var(--cl-hair);border-radius:18px;overflow:hidden}
+
+  /* ===================================================== */
+  /* ================  FUJIFILM THEME  ================== */
+  /* ===================================================== */
+  .fj{background:var(--fj-paper);color:var(--fj-ink);font-family:var(--fj-sans)}
+  .fj .sb{color:var(--fj-ink)}
+  .fj-scroll{position:absolute;inset:0;padding:40px 20px 150px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .fj-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .fj-mast{font-size:28px;font-weight:600;line-height:1.15;letter-spacing:0}
+  .fj-exp{font-family:var(--fj-exp);font-weight:600;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--fj-ink)}
+  .fj-kicker{font-family:var(--fj-mono);font-size:11px;font-weight:600;color:var(--fj-green);letter-spacing:.2px;line-height:1.2}
+  .fj-kicker.gray{color:var(--fj-3)}
+  .fj-sqbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--fj-hair);background:var(--fj-paper);color:var(--fj-ink);display:flex;align-items:center;justify-content:center;flex:none}
+  .fj-sqbtn .ic{width:17px;height:17px}
+
+  /* top plate */
+  .fj-plate{background:var(--fj-body);border-radius:14px;color:var(--fj-eng);position:relative;overflow:hidden;padding:0 12px 10px}
+  .fj-plate .knurl{height:6px;margin:0 -12px 8px;background-image:repeating-linear-gradient(90deg,rgba(189,189,182,.32) 0 1px,transparent 1px 3px)}
+  .fj-eng{font-family:var(--fj-exp);font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--fj-eng)}
+  .fj-eng.dim{color:var(--fj-silver)}
+  .fj-mono{font-family:var(--fj-mono);font-size:11px;font-weight:600;letter-spacing:.2px}
+  .fj-plate .fj-mono{color:var(--fj-eng)}
+  .fj-plate-inner{border:1px solid rgba(189,189,182,.2);border-radius:8px;padding:8px 10px}
+
+  /* frame */
+  .fj-frame{position:relative}
+  .fj-shot{position:relative;border-radius:4px;overflow:hidden;background:var(--fj-paper2)}
+  .fj-shot .art{height:100%}
+  .fj-shot .af{position:absolute;width:18px;height:18px;border:1.5px solid var(--fj-green);z-index:2}
+  .af.tl{top:8px;left:8px;border-right:none;border-bottom:none}
+  .af.tr{top:8px;right:8px;border-left:none;border-bottom:none}
+  .af.bl{bottom:8px;left:8px;border-right:none;border-top:none}
+  .af.br{bottom:8px;right:8px;border-left:none;border-top:none}
+  .fj-rebate-row{display:flex;justify-content:space-between;align-items:center;padding:7px 2px 0;border-top:1px solid var(--fj-hair);margin-top:8px}
+  .fj-rebate-row .fj-mono{color:var(--fj-3)}
+
+  /* spec sheet */
+  .fj-spec{display:flex;flex-direction:column}
+  .fj-srow{display:flex;align-items:center;justify-content:space-between;height:34px;border-bottom:1px solid var(--fj-hair)}
+  .fj-srow .k{font-family:var(--fj-exp);font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--fj-3)}
+  .fj-srow .v{font-family:var(--fj-mono);font-size:11px;font-weight:600;color:var(--fj-ink)}
+
+  /* dial */
+  .fj-dial-wrap{position:relative;padding:0 2px}
+  .fj-dial{display:flex;justify-content:space-between;position:relative;padding-bottom:18px}
+  .fj-dial .d{flex:1;text-align:center;font-size:14px;color:var(--fj-3);position:relative}
+  .fj-dial .d.on{color:var(--fj-ink);font-weight:600}
+  .fj-dial .d.on::after{content:"▲";position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);font-size:7px;color:var(--fj-red);line-height:1}
+  .fj-ruler{height:10px;background-image:repeating-linear-gradient(90deg,var(--fj-3) 0 1px,transparent 1px 6px);background-size:6px 4px;background-repeat:repeat-x;background-position:left top;opacity:.75}
+  .fj-dial .d.on::before{content:"";position:absolute;left:50%;bottom:-9px;width:1px;height:9px;background:var(--fj-ink);transform:translateX(-50%);z-index:2}
+
+  /* dock / plate composer */
+  .fj-dock{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--fj-paper);padding:8px 16px 8px;display:flex;flex-direction:column;gap:8px}
+  .fj-dock::before{content:"";position:absolute;left:0;right:0;top:-30px;height:30px;background:linear-gradient(180deg,rgba(244,242,236,0),var(--fj-paper))}
+  .fj-composer{padding:0 10px 8px}
+  .fj-composer .knurl{margin:0 -10px 6px}
+  .fj-crow{display:flex;align-items:center;gap:8px}
+  .fj-cinput{flex:1;min-width:0;font-size:13px;color:var(--fj-silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+  .fj-cbtn{width:34px;height:34px;border-radius:50%;border:1px solid rgba(189,189,182,.45);background:transparent;color:var(--fj-eng);display:flex;align-items:center;justify-content:center;flex:none}
+  .fj-cbtn .ic{width:15px;height:15px}
+  .fj-shutter{width:44px;height:44px;border-radius:50%;background:var(--fj-body);border:3px solid var(--fj-silver);color:var(--fj-eng);display:flex;align-items:center;justify-content:center;flex:none}
+  .fj-shutter .ic{width:18px;height:18px}
+
+  /* tab bar */
+  .fj .tabbar{display:flex;height:54px;border-top:1px solid var(--fj-hair);background:var(--fj-paper);margin:0 -16px}
+  .fj .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--fj-3);font-size:10px;position:relative;padding-bottom:2px}
+  .fj .tab .ic{width:20px;height:20px;stroke-width:1.6}
+  .fj .tab.on{color:var(--fj-ink);font-weight:600}
+  .fj .tab.on::after{content:"▲";position:absolute;bottom:0;font-size:5px;line-height:1;color:var(--fj-red)}
+  .fj .tabbar.nored .tab.on::after{content:"";bottom:4px;width:12px;height:2px;background:var(--fj-ink)}
+
+  /* sheet */
+  .fj-scrim{position:absolute;inset:0;background:rgba(18,18,18,.26);z-index:20}
+  .fj-sheet{position:absolute;left:0;right:0;top:30px;bottom:0;z-index:25;background:var(--fj-paper);border-radius:18px 18px 0 0;padding:0 20px 10px;display:flex;flex-direction:column;box-shadow:0 -12px 30px rgba(18,18,18,.16);overflow:hidden}
+  .fj-sheet.half{top:186px}
+  .fj-handle{width:36px;height:4px;border-radius:2px;background:var(--fj-hair);margin:8px auto 4px;flex:none}
+  .fj-sheet-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;flex:none}
+  .fj-sheet-title{font-size:22px;font-weight:600;line-height:1.2}
+  .fj-glabel{font-family:var(--fj-exp);font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--fj-3);margin:6px 2px 1px;flex:none}
+  .fj-grows{flex:none}
+  .fj-row{display:flex;align-items:center;gap:8px;height:30px;font-size:14px;position:relative;min-width:0;border-bottom:1px solid var(--fj-hair)}
+  .fj-row .rl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fj-row .rv{font-family:var(--fj-mono);font-size:11px;color:var(--fj-2);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .fj-row .chev{width:13px;height:13px;color:var(--fj-3)}
+  .fj-sw{width:38px;height:22px;border-radius:11px;background:var(--fj-hair);position:relative;flex:none}
+  .fj-sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .fj-sw.on{background:var(--fj-green)}
+  .fj-sw.on i{left:18px}
+  .fj-chips{display:flex;gap:6px;padding:3px 0 4px}
+  .fj-chip{flex:1;height:24px;border-radius:999px;border:1px solid var(--fj-hair);display:flex;align-items:center;justify-content:center;font-family:var(--fj-mono);font-size:11px;color:var(--fj-2)}
+  .fj-chip.on{background:var(--fj-green);border-color:var(--fj-green);color:#fff;font-weight:600}
+  .fj-del{width:22px;height:22px;border-radius:50%;background:var(--fj-paper2);color:var(--fj-2);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+  .fj-del .ic{width:10px;height:10px;stroke-width:2.2}
+  .fj-val{font-family:var(--fj-mono);font-size:11px;font-weight:600;color:var(--fj-ink);background:var(--fj-paper2);border-radius:4px;padding:2px 7px;flex:none}
+  .fj-add{flex:1;height:28px;border-radius:4px;background:var(--fj-paper2);color:var(--fj-ink);border:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600}
+  .fj-add .ic{width:12px;height:12px}
+
+  /* model sheet */
+  .fj-mrow{display:flex;align-items:center;gap:10px;height:52px;position:relative;border-bottom:1px solid var(--fj-hair);padding:0 4px}
+  .fj-mrow .fj-frame-code{font-family:var(--fj-mono);font-size:10px;font-weight:600;color:var(--fj-green);width:26px;flex:none}
+  .fj-mrow .fj-well{width:40px;height:40px;border-radius:10px;border:1px solid var(--fj-hair);background:var(--fj-paper2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--fj-ink)}
+  .fj-mrow .fj-well .ic{width:17px;height:17px}
+  .fj-mrow .fj-mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .fj-mrow .fj-mtxt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fj-mrow .fj-mtxt span{font-family:var(--fj-mono);font-size:10px;color:var(--fj-3)}
+  .fj-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--fj-hair);flex:none;display:flex;align-items:center;justify-content:center;color:transparent}
+  .fj-radio.on{background:var(--fj-green);border-color:var(--fj-green);color:#fff}
+  .fj-radio .ic{width:10px;height:10px;stroke-width:2.8}
+
+  /* library list */
+  .fj-list{display:flex;flex-direction:column}
+  .fj-lrow{display:flex;align-items:center;gap:12px;padding:10px 0;position:relative;border-bottom:1px solid var(--fj-hair);min-width:0}
+  .fj-lrow .fj-fc{position:absolute;left:0;top:6px;font-family:var(--fj-mono);font-size:9px;font-weight:600;color:var(--fj-green)}
+  .fj-licon{width:48px;height:48px;border-radius:11px;border:1px solid var(--fj-hair);background:var(--fj-paper2);display:flex;align-items:center;justify-content:center;flex:none;color:var(--fj-ink);margin-top:10px}
+  .fj-licon .ic{width:20px;height:20px}
+  .fj-ltxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;margin-top:10px}
+  .fj-ltxt b{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fj-ltxt span{font-family:var(--fj-mono);font-size:10px;color:var(--fj-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fj-lrow .fj-chev{width:14px;height:14px;color:var(--fj-3);margin-top:10px;flex:none}
+  .fj-lrow.focus{padding-left:8px;padding-right:8px}
+  .fj-lrow.focus::before,.fj-lrow.focus::after{content:"";position:absolute;width:12px;height:12px;border:1.5px solid var(--fj-green);z-index:2}
+  .fj-lrow.focus::before{left:0;top:4px;border-right:none;border-bottom:none}
+  .fj-lrow.focus::after{right:0;bottom:4px;border-left:none;border-top:none}
+
+  /* settings */
+  .fj-setlist{display:flex;flex-direction:column;margin-top:2px}
+  .fj-setrow{display:flex;align-items:center;gap:10px;height:52px;border-bottom:1px solid var(--fj-hair)}
+  .fj-setrow .k{flex:1;font-size:15px}
+  .fj-setrow .v{font-family:var(--fj-mono);font-size:11px;color:var(--fj-2);white-space:nowrap}
+  .fj-setrow .chev{width:14px;height:14px;color:var(--fj-3)}
+  .fj-conn{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .fj-conn .fj-conn-r{display:flex;align-items:center;gap:6px}
+  .fj-dot{width:6px;height:6px;border-radius:50%;background:var(--fj-green)}
+  .fj-conn .fj-mono{color:var(--fj-eng);font-size:12px}
+
+  /* gallery */
+  .fj-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fj-cell{position:relative;border-radius:3px;overflow:hidden;background:var(--fj-paper2);border:1px solid var(--fj-hair)}
+  .fj-cell .art{height:100%}
+  .fj-cell .fj-fno{position:absolute;left:6px;bottom:4px;font-family:var(--fj-mono);font-size:9px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+  .fj-cell.picked{border-color:var(--fj-green);box-shadow:0 0 0 1px var(--fj-green)}
+  .fj-cell .fj-pick{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.95);background:rgba(18,18,18,.25);display:flex;align-items:center;justify-content:center;color:#fff}
+  .fj-cell .fj-pick.on{background:var(--fj-green);border-color:var(--fj-green)}
+  .fj-cell .fj-pick .ic{width:10px;height:10px;stroke-width:2.6}
+  .fj-tray{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--fj-paper);border-top:1px solid var(--fj-hair);padding:8px 16px 8px;display:flex;flex-direction:column;gap:8px}
+  .fj-tray::before{content:"";position:absolute;left:0;right:0;top:-28px;height:28px;background:linear-gradient(180deg,rgba(244,242,236,0),var(--fj-paper))}
+  .fj-btnrow{display:flex;gap:8px}
+  .fj-btn{flex:1;height:44px;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;border:none}
+  .fj-btn .ic{width:15px;height:15px}
+  .fj-btn.green{background:var(--fj-green);color:#fff}
+  .fj-btn.paper{background:var(--fj-paper2);color:var(--fj-ink);border:1px solid var(--fj-hair)}
+
+  /* viewer */
+  .fj-vtop{position:absolute;top:40px;left:20px;right:20px;z-index:9;display:flex;align-items:center;justify-content:space-between}
+  .fj-vcount{font-family:var(--fj-mono);font-size:11px;font-weight:600;color:var(--fj-3)}
+  .fj-vcount b{color:var(--fj-ink)}
+  .fj-vstage{position:absolute;top:92px;left:20px;right:20px;height:320px;border-radius:4px;overflow:hidden}
+  .fj-vstage .art{height:100%}
+  .fj-vmeta{position:absolute;left:20px;right:20px;top:424px;z-index:9}
+  .fj-vmeta .fj-plate-inner{display:flex;flex-direction:column;gap:4px}
+  .fj-vmeta .prompt{font-family:var(--fj-exp);font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--fj-silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fj-vmeta .copy{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1px solid rgba(189,189,182,.45);background:transparent;color:var(--fj-eng);display:flex;align-items:center;justify-content:center}
+  .fj-vmeta .copy .ic{width:13px;height:13px}
+  .fj-vtray{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--fj-paper);border-top:1px solid var(--fj-hair);padding:8px 20px 12px}
+
+  /* ============ info panels ============ */
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;margin-top:44px}
+  .panel{background:#fff;border:1px solid rgba(20,20,19,.09);border-radius:18px;padding:22px 24px}
+  .panel h2{font-family:var(--cl-serif);font-size:17px;font-weight:700;margin-bottom:4px}
+  .panel .psub{font-size:11px;color:#8A8880;line-height:1.6;margin-bottom:14px}
+  .panel h3{font-family:var(--fj-exp);font-size:10.5px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#5E5D59;margin:16px 0 8px}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw-item{display:flex;flex-direction:column;gap:4px;width:74px}
+  .sw-item i{display:block;height:34px;border-radius:8px;border:1px solid rgba(20,20,19,.12)}
+  .sw-item b{font-size:10.5px;font-weight:600}
+  .sw-item span{font-size:9.5px;color:#8A8880}
+  .rule-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .rule-list li{font-size:11.5px;line-height:1.65;color:#5E5D59}
+  .rule-list li b{color:#141413;font-weight:600}
+  table.fn{width:100%;border-collapse:collapse;font-size:11.5px}
+  table.fn th,table.fn td{text-align:left;padding:7px 8px;border-bottom:1px solid #E6E3DA;vertical-align:top;line-height:1.55}
+  table.fn th{font-family:var(--fj-exp);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#8A8880;font-weight:600}
+  table.fn td:first-child{font-weight:600;color:#141413;white-space:nowrap}
+  footer{margin-top:34px;text-align:center;font-size:10.5px;color:#8A8880;line-height:1.7}
+
+  @media (max-width:820px){
+    body{padding:24px 12px 44px}
+    h1.page{font-size:24px}
+    .phone{transform:scale(.92);transform-origin:top center}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.9 19.1l1.9-1.9M17.2 6.8l1.9-1.9"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 4.6L17.4 9.4l-4.6 1.8L11 15.8l-1.8-4.6L4.6 9.4l4.6-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="M21 16l-5-4.5L7 20"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.5h8.5L19.5 7.5v13a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5v-16A1.5 1.5 0 0 1 6 2.5z"/><path d="M14.5 2.5v5h5"/><path d="M8 13h8M8 16.5h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V4h6v2M6 6l.9 14h10.2l.9-14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checksq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5.2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9c5.2-4.7 13.8-4.7 19 0M5.8 12.4c3.4-3 9-3 12.4 0M9.2 15.8c1.5-1.3 4.1-1.3 5.6 0"/><circle cx="12" cy="19" r=".9"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2.5"/><path d="M21.5 11.5v3"/><path d="M7 12.5l2.2-3v3.4h1.8L9 16v-3.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2.5"/><path d="M6.5 16.5h.01M9.5 16.5h.01"/><path d="M5.5 13l3-8h7l3 8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M4.5 20h15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="kicker"><i></i>Theme Extension · Two New UIs · Review Board</div>
+    <h1 class="page">主题扩展效果图：Claude 风格 / Fujifilm 风格</h1>
+    <p class="sub">在现有 Apple Liquid Glass 主题之外，新增两套可切换的界面语言：<b>① Claude（暖象牙纸面 + 宋体叙述 + clay 星芒）</b> 与 <b>② Fujifilm（相纸暖白 + 哑黑顶盖 + 胶片绿结构色 + 转盘刻尺）</b>。7 屏功能与现有 App 对齐：生成、更多设置、切换基座模型、工作流库、设置、相册多选、大图查看。<br>只借鉴设计语言，不使用任何 Claude / Fujifilm 商标、Logo、官方摄影或原业务素材。</p>
+    <div class="meta-strip">
+      <span>比例校准 <b>402 × 874pt → 340 × 739px</b></span>
+      <span>Claude <b>#FAF9F5 / #141413 / #D97757</b></span>
+      <span>Fujifilm <b>#F4F2EC / #161616 / #00995A / #E5002D</b></span>
+      <span>功能口径 <b>ui-reset-mockup.html v3</b></span>
+    </div>
+    <nav class="anchor-nav">
+      <a class="cl" href="#claude">Claude 风格 · 7 屏</a>
+      <a class="fj" href="#fujifilm">Fujifilm 风格 · 7 屏</a>
+      <a href="#panels">设计对照 / 功能对照</a>
+    </nav>
+  </header>
+
+  <!-- ================================================================== -->
+  <!-- =========================== CLAUDE ================================ -->
+  <!-- ================================================================== -->
+  <div class="section-head" id="claude">
+    <h2>Claude 风格 · 暖象牙纸面，像一封写给你的回答</h2>
+    <span>宋体只用于「Claude 在说话」：标题、导语、回答；苹方用于界面、按钮、标签。clay 只出现在 spark 与它指向的那一个数字/柱上。</span>
+  </div>
+
+  <div class="board">
+
+    <!-- C1 生成 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>ComfyUI · 已连接</div>
+          <div class="cl-head">
+            <h1 class="cl-display">生成</h1>
+            <button class="cl-circle"><svg class="ic"><use href="#i-refresh"/></svg></button>
+          </div>
+          <div class="cl-card">
+            <div class="cl-label">最近生成 · 12 张</div>
+            <div class="cl-art"><div class="art a1"><i class="s"></i><i class="m"></i></div></div>
+            <div class="cl-meta"><span>12:32 · 1024 × 1024 · 4 张</span><span>seed 88201734</span></div>
+          </div>
+          <p class="cl-lead">今天已生成 24 张，最近一批 4 张在 12:32 完成，<em>正在等待你的下一句描述。</em></p>
+          <div class="cl-tags"><span>8 步</span><span>CFG 1.0</span><span>euler</span></div>
+        </div>
+        <div class="cl-dock">
+          <div class="cl-composer">
+            <button class="cl-round"><svg class="ic"><use href="#i-clip"/></svg></button>
+            <div class="cl-input">输入提示词…</div>
+            <button class="cl-round"><svg class="ic"><use href="#i-gear"/></svg></button>
+            <button class="cl-send"><svg class="ic"><use href="#i-spark"/></svg></button>
+          </div>
+          <nav class="tabbar" data-on="0"></nav>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>① 生成页</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>页眉：<b>spark + 「ComfyUI · 已连接」</b>作 kicker，紧接宋体 34 大标题「生成」</li>
+          <li>预览是唯一白底 <b>artifact 卡（r18、发丝边、无阴影）</b>，meta 行在卡内底部</li>
+          <li>底部白色胶囊 composer：<b>+ 粘贴 / 输入 / 齿轮 / 墨黑圆形生成</b>；一屏只有一个墨黑实心块</li>
+          <li>Tab 栏只有图标 + 顶部发丝线，选中 = 墨色 + 小圆点</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C2 更多设置 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll" style="filter:blur(1px)">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>ComfyUI · 已连接</div>
+          <div class="cl-head"><h1 class="cl-display">生成</h1></div>
+          <div class="cl-card"><div class="cl-art" style="height:300px"><div class="art a1"><i class="s"></i><i class="m"></i></div></div></div>
+        </div>
+        <div class="cl-scrim"></div>
+        <div class="cl-sheet">
+          <div class="cl-handle"></div>
+          <div class="cl-sheet-head">
+            <span class="cl-title">更多设置</span>
+            <button class="cl-circle sm"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="cl-group-label">即时预览</div>
+          <div class="cl-group"><div class="cl-row"><span class="rl">即时预览</span><span class="cl-sw on"><i></i></span></div></div>
+
+          <div class="cl-group-label">模型</div>
+          <div class="cl-group">
+            <div class="cl-row"><span class="rl">扩散模型</span><span class="rv">flux1-dev.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-row"><span class="rl">文本编码器</span><span class="rv">clip_l.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-row"><span class="rl">VAE</span><span class="rv">ae.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-row"><span class="rl">LoRA 开关</span><span class="cl-sw on"><i></i></span></div>
+          </div>
+
+          <div class="cl-group-label">LoRA 栈</div>
+          <div class="cl-group">
+            <div class="cl-row"><span class="rl">LoraManager 节点</span><span class="cl-cur">2 个</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-row"><span class="rl" style="font-size:13px">style/add_detail.safetensors</span><span class="cl-val">0.60</span><button class="cl-del"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div class="cl-row"><span class="rl" style="font-size:13px">film/grain.safetensors</span><span class="cl-val">0.35</span><button class="cl-del"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div class="cl-row"><button class="cl-add"><svg class="ic"><use href="#i-plus"/></svg>添加 LoRA · 目录树 / 搜索</button></div>
+          </div>
+
+          <div class="cl-group-label">尺寸和张数</div>
+          <div class="cl-group">
+            <div class="cl-row"><span class="rl">尺寸</span><span class="rv" style="color:#141413;font-weight:600">1024 × 1024</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-chips"><span class="cl-chip">1</span><span class="cl-chip on">4</span><span class="cl-chip">6</span><span class="cl-chip">8</span></div>
+          </div>
+
+          <div class="cl-group-label">其他内容</div>
+          <div class="cl-group">
+            <div class="cl-row"><span class="rl">采样参数</span><span class="rv">steps 8 · cfg 1.0 · euler</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="cl-row"><span class="rl">种子</span><span class="rv">随机</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="cl-row"><span class="rl">高级参数</span><span class="rv">4 项</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="cl-row"><span class="rl">恢复默认</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+          </div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>② 更多设置弹层</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>顺序不变：<b>即时预览 → 模型 → LoRA 栈 → 尺寸和张数 → 其他内容</b></li>
+          <li>分组 = 白色 r18 设置组 + 发丝线，组标签用苹方 13 三级灰</li>
+          <li>开关选中 = 墨色；分段选中 = 下沉面胶囊 + 墨色 Semibold，不用黑底</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C3 切换基座模型 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll" style="filter:blur(1px)">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>ComfyUI · 已连接</div>
+          <div class="cl-head"><h1 class="cl-display">生成</h1></div>
+          <div class="cl-card"><div class="cl-art" style="height:300px"><div class="art a1"><i class="s"></i><i class="m"></i></div></div></div>
+        </div>
+        <div class="cl-scrim"></div>
+        <div class="cl-sheet half">
+          <div class="cl-handle"></div>
+          <div class="cl-sheet-head">
+            <span class="cl-title">切换基座模型</span>
+            <button class="cl-circle sm"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="cl-group-label" style="margin-top:2px">服务器可用扩散模型 · 4 个</div>
+          <div class="cl-group">
+            <div class="cl-mrow">
+              <div class="cl-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+              <div class="cl-mtxt"><b>flux1-dev.safetensors</b><span>当前使用 · UNET</span></div>
+              <span class="cl-radio on"><svg class="ic"><use href="#i-check"/></svg></span>
+            </div>
+            <div class="cl-mrow">
+              <div class="cl-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+              <div class="cl-mtxt"><b>flux1-schnell.safetensors</b><span>快速 4 步 · UNET</span></div>
+              <span class="cl-radio"></span>
+            </div>
+            <div class="cl-mrow">
+              <div class="cl-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+              <div class="cl-mtxt"><b>sdxl-base-1.0.safetensors</b><span>SDXL · UNET</span></div>
+              <span class="cl-radio"></span>
+            </div>
+            <div class="cl-mrow">
+              <div class="cl-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+              <div class="cl-mtxt"><b>sd3.5-large.safetensors</b><span>SD3.5 · MMDiT</span></div>
+              <span class="cl-radio"></span>
+            </div>
+          </div>
+          <div class="cl-hint" style="margin-top:10px">点一行立即切换当前工作流的扩散模型</div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>③ 切换基座模型</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>半屏弹层 + 白色设置组；当前项用<b>墨色勾选圆</b></li>
+          <li>模型名 = 苹方 15 Semibold，说明 = 苹方 12 三级灰</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C4 工作流库 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>已导入 3 个</div>
+          <div class="cl-head">
+            <h1 class="cl-display">工作流</h1>
+            <button class="cl-circle"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="cl-list">
+            <div class="cl-lrow">
+              <div class="cl-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="cl-ltxt"><b>MOSS大师8步工作流</b><span>当前使用 · 8 步</span></div>
+              <span class="cl-cur">当前</span>
+            </div>
+            <div class="cl-lrow">
+              <div class="cl-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="cl-ltxt"><b>我的文生图 · 512</b><span>12 月 10 日导入</span></div>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="cl-lrow">
+              <div class="cl-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="cl-ltxt"><b>产品海报 v3</b><span>12 月 08 日导入</span></div>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+          <div class="cl-hint">长按可重命名 / 删除</div>
+        </div>
+        <div class="cl-dock"><nav class="tabbar" data-on="1"></nav></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>④ 工作流 / 库页</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>单张白色设置组：<b>导入列表 + 当前项</b>；无卡片堆叠</li>
+          <li>图标 40pt r10 带发丝描边，防止白底图标溶进象牙纸</li>
+          <li>「当前」用下沉面胶囊，不抢主操作</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C5 设置 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>Comfy Workbench · 1.3.0</div>
+          <div class="cl-head"><h1 class="cl-display">设置</h1></div>
+          <div class="cl-list">
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-wifi"/></svg>
+              <div class="cl-stxt">连接</div>
+              <span class="cl-sv">192.168.1.20:8188</span>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-battery"/></svg>
+              <div class="cl-stxt">电池优化</div>
+              <span class="cl-sv">已允许后台运行</span>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+          <div class="cl-list">
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-sun"/></svg>
+              <div class="cl-stxt">外观</div>
+              <span class="cl-sv">Apple</span>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-drive"/></svg>
+              <div class="cl-stxt">存储与缓存</div>
+              <span class="cl-sv">128 MB</span>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-msg"/></svg>
+              <div class="cl-stxt">反馈</div>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="cl-srow">
+              <svg class="ic"><use href="#i-info"/></svg>
+              <div class="cl-stxt">关于</div>
+              <span class="cl-sv">1.3.0</span>
+              <svg class="ic cl-chev"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+          <div class="cl-colophon">
+            <span class="spark" data-n="12"></span>
+            <b>Comfy Workbench</b>
+            <span>Stringers · 1.3.0</span>
+          </div>
+        </div>
+        <div class="cl-dock"><nav class="tabbar" data-on="2"></nav></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑤ 设置页</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>条目、分组、顺序保持：连接 / 电池优化 / 外观 / 存储与缓存 / 反馈 / 关于</li>
+          <li>每行前 17pt 三级灰线条图标，缩进对齐文字；行高 54</li>
+          <li>落款（colophon）居中填掉下半屏：spark + 宋体 + 苹方版本号</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C6 相册多选 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-scroll">
+          <div class="cl-kicker"><span class="spark" data-n="12"></span>ComfyUI · output</div>
+          <div class="cl-head">
+            <h1 class="cl-display">相册</h1>
+            <div style="display:flex;gap:8px">
+              <button class="cl-circle"><svg class="ic"><use href="#i-checksq"/></svg></button>
+              <button class="cl-circle"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            </div>
+          </div>
+          <div class="cl-waterfall">
+            <div class="cl-wcol">
+              <div class="cl-wimg" style="height:104px"><div class="art a1"><i class="s"></i><i class="m"></i></div><span class="cl-sel"></span></div>
+              <div class="cl-wimg picked" style="height:84px"><div class="art a3"><i class="s"></i><i class="m"></i></div><span class="cl-sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="cl-wimg" style="height:118px"><div class="art a4"><i class="s"></i><i class="m"></i></div><span class="cl-sel"></span></div>
+              <div class="cl-wimg" style="height:88px"><div class="art a2"><i class="s"></i><i class="m"></i></div></div>
+            </div>
+            <div class="cl-wcol">
+              <div class="cl-wimg picked" style="height:82px"><div class="art a5"><i class="s"></i><i class="m"></i></div><span class="cl-sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="cl-wimg" style="height:112px"><div class="art a1"><i class="s"></i><i class="m"></i></div><span class="cl-sel"></span></div>
+              <div class="cl-wimg picked" style="height:96px"><div class="art a3"><i class="s"></i><i class="m"></i></div><span class="cl-sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="cl-wimg" style="height:92px"><div class="art a4"><i class="s"></i><i class="m"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="cl-dock">
+          <div class="cl-actions">
+            <button class="cl-act"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+            <button class="cl-act"><svg class="ic"><use href="#i-trash"/></svg>移入待删除 · 3</button>
+          </div>
+          <nav class="tabbar" data-on="3"></nav>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑥ 相册 · 多选态</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>多选阶段点图 = 勾选 / 取消；选中项墨色描边 + 墨色勾选圆</li>
+          <li>底部工具条：左「下载到手机」/ 右「移入待删除 · 3」，白色 r18 双段条</li>
+          <li>缩略图 r10、发丝边，和整屏的纸面/墨色一致</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C7 大图 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen cl">
+        <div class="sb"></div>
+        <div class="cl-vtop">
+          <button class="cl-circle"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+          <div class="cl-vcount"><b>3</b> / 898</div>
+          <span style="width:40px"></span>
+        </div>
+        <div class="cl-vstage"><div class="art a1"><i class="s"></i><i class="m"></i></div></div>
+        <div class="cl-vmeta">
+          <span class="cl-vchip">flux1-dev</span>
+          <span class="cl-vsep"></span>
+          <span class="cl-vchip">LoRA × 2</span>
+          <span class="cl-vsep"></span>
+          <span class="cl-vprompt">雪山脚下的橘猫，清晨柔光…</span>
+          <button class="cl-vcopy"><svg class="ic"><use href="#i-copy"/></svg></button>
+        </div>
+        <div class="cl-vactions">
+          <button class="cl-act"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+          <button class="cl-act"><svg class="ic"><use href="#i-trash"/></svg>移入待删除</button>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑦ 相册 · 大图查看</b><span class="tag cl">Claude</span></div>
+        <ul class="cap-list">
+          <li>顶栏返回圆 + 页码；参数条 = 白色胶囊 + 复制圆</li>
+          <li>底部左「下载到手机」/ 右「移入待删除」，与多选态共用同一套按钮</li>
+          <li>图片放在 r18 白卡 stage 里，四周 13pt 留白</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- =========================== FUJIFILM ============================== -->
+  <!-- ================================================================== -->
+  <div class="section-head fj" id="fujifilm">
+    <h2>Fujifilm 风格 · 纸是底，黑是机身，绿是胶片盒，红是指示标</h2>
+    <span>每屏最多一块黑色实面 + 一块绿色实面 + 一处红色指示标。四个签名动作：盒面刊头 / 转盘刻尺 + 红 ▲ / 绿色对焦框 / 负片帧号。</span>
+  </div>
+
+  <div class="board">
+
+    <!-- F1 生成 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll">
+          <div class="fj-head">
+            <h1 class="fj-mast">生成</h1>
+            <span class="fj-exp">12 EXP</span>
+          </div>
+          <div class="fj-kicker">01A · COMFYUI · 已连接</div>
+          <div class="fj-frame">
+            <div class="fj-shot" style="height:250px">
+              <div class="art a1"><i class="s"></i><i class="m"></i></div>
+              <span class="af tl"></span><span class="af tr"></span><span class="af bl"></span><span class="af br"></span>
+            </div>
+            <div class="fj-rebate-row">
+              <span class="fj-mono">12:32 · 1024×1024 · 4 张</span>
+              <span class="fj-mono">SEED 88201734</span>
+            </div>
+          </div>
+          <div class="fj-spec">
+            <div class="fj-srow"><span class="k">Workflow</span><span class="v">MOSS 大师 8 步</span></div>
+            <div class="fj-srow"><span class="k">Sampler</span><span class="v">8 步 · CFG 1.0 · euler</span></div>
+          </div>
+        </div>
+        <div class="fj-dock">
+          <div class="fj-plate fj-composer">
+            <div class="knurl"></div>
+            <div class="fj-crow">
+              <div class="fj-cinput">输入提示词…</div>
+              <button class="fj-cbtn"><svg class="ic"><use href="#i-clip"/></svg></button>
+              <button class="fj-cbtn"><svg class="ic"><use href="#i-gear"/></svg></button>
+              <button class="fj-shutter"><svg class="ic"><use href="#i-spark"/></svg></button>
+            </div>
+          </div>
+          <nav class="tabbar" data-on="0"></nav>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>① 生成页</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>刊头「生成」+ 右侧 <b>12 EXP</b>；帧号行 <b>01A · COMFYUI · 已连接</b></li>
+          <li>预览 = 3:2 胶片帧 + 绿色对焦框；meta 走 Mono 片边小字</li>
+          <li>底部黑色顶盖 = 输入条：<b>滚花 + 输入 + 粘贴 / 齿轮 + 快门键（银圈黑芯）</b></li>
+          <li>本屏黑色实面 = 顶盖；红色只出现在 tab 当前项的 ▲</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F2 更多设置 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll" style="filter:blur(1px)">
+          <div class="fj-head"><h1 class="fj-mast">生成</h1><span class="fj-exp">12 EXP</span></div>
+          <div class="fj-kicker">01A · COMFYUI · 已连接</div>
+          <div class="fj-frame"><div class="fj-shot" style="height:250px"><div class="art a1"><i class="s"></i><i class="m"></i></div></div></div>
+        </div>
+        <div class="fj-scrim"></div>
+        <div class="fj-sheet">
+          <div class="fj-handle"></div>
+          <div class="fj-sheet-head">
+            <span class="fj-sheet-title">更多设置</span>
+            <button class="fj-sqbtn" style="width:32px;height:32px"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+
+          <div class="fj-glabel">Live Preview</div>
+          <div class="fj-grows"><div class="fj-row"><span class="rl">即时预览</span><span class="fj-sw on"><i></i></span></div></div>
+
+          <div class="fj-glabel">Model</div>
+          <div class="fj-grows">
+            <div class="fj-row"><span class="rl">扩散模型</span><span class="rv">flux1-dev.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-row"><span class="rl">文本编码器</span><span class="rv">clip_l.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-row"><span class="rl">VAE</span><span class="rv">ae.safetensors</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-row"><span class="rl">LoRA 开关</span><span class="fj-sw on"><i></i></span></div>
+          </div>
+
+          <div class="fj-glabel">LoRA Stack</div>
+          <div class="fj-grows">
+            <div class="fj-row"><span class="rl">LoraManager 节点</span><span class="fj-val">2 个</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-row"><span class="rl" style="font-size:12px;font-family:var(--fj-mono)">style/add_detail.safetensors</span><span class="fj-val">0.60</span><button class="fj-del"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div class="fj-row"><span class="rl" style="font-size:12px;font-family:var(--fj-mono)">film/grain.safetensors</span><span class="fj-val">0.35</span><button class="fj-del"><svg class="ic"><use href="#i-x"/></svg></button></div>
+            <div class="fj-row"><button class="fj-add"><svg class="ic"><use href="#i-plus"/></svg>添加 LoRA · 目录树 / 搜索</button></div>
+          </div>
+
+          <div class="fj-glabel">Size &amp; Batch</div>
+          <div class="fj-grows">
+            <div class="fj-row"><span class="rl">尺寸</span><span class="rv" style="color:#121212">1024 × 1024</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-chips"><span class="fj-chip">1</span><span class="fj-chip on">4</span><span class="fj-chip">6</span><span class="fj-chip">8</span></div>
+          </div>
+
+          <div class="fj-glabel">Other</div>
+          <div class="fj-grows">
+            <div class="fj-row"><span class="rl">采样参数</span><span class="rv">steps 8 · cfg 1.0 · euler</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-row"><span class="rl">种子</span><span class="rv">随机</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-row"><span class="rl">高级参数</span><span class="rv">4 项</span><svg class="ic chev"><use href="#i-chev-d"/></svg></div>
+            <div class="fj-row"><span class="rl">恢复默认</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+          </div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>② 更多设置弹层</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>分组标签 = 刻字小号大写（LIVE PREVIEW / MODEL / LORA STACK…）</li>
+          <li>行 = 发丝线分隔，值走 Mono；开关/选中芯片 = 胶片绿</li>
+          <li>顺序与功能同 Apple 版：即时预览 → 模型 → LoRA 栈 → 尺寸和张数 → 其他内容</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F3 切换基座模型 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll" style="filter:blur(1px)">
+          <div class="fj-head"><h1 class="fj-mast">生成</h1><span class="fj-exp">12 EXP</span></div>
+          <div class="fj-kicker">01A · COMFYUI · 已连接</div>
+          <div class="fj-frame"><div class="fj-shot" style="height:250px"><div class="art a1"><i class="s"></i><i class="m"></i></div></div></div>
+        </div>
+        <div class="fj-scrim"></div>
+        <div class="fj-sheet half">
+          <div class="fj-handle"></div>
+          <div class="fj-sheet-head">
+            <span class="fj-sheet-title">切换基座模型</span>
+            <button class="fj-sqbtn" style="width:32px;height:32px"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="fj-glabel" style="margin-top:2px">4 Models · Diffusion</div>
+          <div class="fj-mrow">
+            <span class="fj-frame-code">01A</span>
+            <div class="fj-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+            <div class="fj-mtxt"><b>flux1-dev.safetensors</b><span>当前使用 · UNET</span></div>
+            <span class="fj-radio on"><svg class="ic"><use href="#i-check"/></svg></span>
+          </div>
+          <div class="fj-mrow">
+            <span class="fj-frame-code">02A</span>
+            <div class="fj-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+            <div class="fj-mtxt"><b>flux1-schnell.safetensors</b><span>快速 4 步 · UNET</span></div>
+            <span class="fj-radio"></span>
+          </div>
+          <div class="fj-mrow">
+            <span class="fj-frame-code">03A</span>
+            <div class="fj-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+            <div class="fj-mtxt"><b>sdxl-base-1.0.safetensors</b><span>SDXL · UNET</span></div>
+            <span class="fj-radio"></span>
+          </div>
+          <div class="fj-mrow">
+            <span class="fj-frame-code">04A</span>
+            <div class="fj-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+            <div class="fj-mtxt"><b>sd3.5-large.safetensors</b><span>SD3.5 · MMDiT</span></div>
+            <span class="fj-radio"></span>
+          </div>
+          <div class="fj-kicker gray" style="margin-top:10px;font-size:10px">点一行立即切换当前工作流的扩散模型</div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>③ 切换基座模型</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>每行左侧 <b>帧号 01A–04A</b>（Mono 绿），当前项绿色勾选圆</li>
+          <li>模型名苹方 15 Semibold，说明 Mono 10</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F4 工作流库 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll">
+          <div class="fj-head">
+            <h1 class="fj-mast">工作流</h1>
+            <button class="fj-sqbtn"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="fj-kicker">3 WORKFLOWS · 01A</div>
+          <div class="fj-dial-wrap">
+            <div class="fj-dial">
+              <div class="d on">全部</div><div class="d">当前</div><div class="d">导入</div>
+            </div>
+            <div class="fj-ruler"></div>
+          </div>
+          <div class="fj-list">
+            <div class="fj-lrow focus">
+              <span class="fj-fc">01A · IMPORTED</span>
+              <div class="fj-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="fj-ltxt"><b>MOSS大师8步工作流</b><span>8 步 · 当前使用</span></div>
+              <svg class="ic fj-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="fj-lrow">
+              <span class="fj-fc">02A · IMPORTED</span>
+              <div class="fj-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="fj-ltxt"><b>我的文生图 · 512</b><span>12-10 导入</span></div>
+              <svg class="ic fj-chev"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="fj-lrow">
+              <span class="fj-fc">03A · IMPORTED</span>
+              <div class="fj-licon"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="fj-ltxt"><b>产品海报 v3</b><span>12-08 导入</span></div>
+              <svg class="ic fj-chev"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+          <div class="fj-kicker gray" style="font-size:10px;text-align:center">长按可重命名 / 删除</div>
+        </div>
+        <div class="fj-dock"><nav class="tabbar" data-on="1" data-nored="1"></nav></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>④ 工作流 / 库页</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>转盘刻尺做分类（全部 / 当前 / 导入）：<b>长刻度 + 红 ▲</b>；本屏红 ▲ 归转盘，tab 改用墨色短横</li>
+          <li>列表行：帧号在品名上方说明行（01A · IMPORTED），图标 48 r11 带发丝边</li>
+          <li>当前项套<b>绿色对焦框</b></li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F5 设置 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll">
+          <div class="fj-head"><h1 class="fj-mast">设置</h1><span class="fj-exp">01A</span></div>
+          <div class="fj-plate">
+            <div class="fj-plate-inner">
+              <div class="fj-conn">
+                <span class="fj-eng dim">Server</span>
+                <div class="fj-conn-r"><span class="fj-dot"></span><span class="fj-mono">192.168.1.20:8188</span></div>
+              </div>
+              <div style="height:6px"></div>
+              <div class="fj-conn">
+                <span class="fj-eng dim">Status</span>
+                <span class="fj-mono">已连接 · 8188</span>
+              </div>
+            </div>
+          </div>
+          <div class="fj-setlist">
+            <div class="fj-setrow"><span class="k">电池优化</span><span class="v">已允许后台</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-setrow"><span class="k">外观</span><span class="v">Apple</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-setrow"><span class="k">存储与缓存</span><span class="v">128 MB</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-setrow"><span class="k">反馈</span><span class="v"></span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+            <div class="fj-setrow"><span class="k">关于</span><span class="v">1.3.0</span><svg class="ic chev"><use href="#i-chev-r"/></svg></div>
+          </div>
+          <div style="flex:1"></div>
+          <div class="fj-kicker gray" style="font-size:10px;text-align:center;margin-bottom:6px">COMFY WORKBENCH · 1.3.0</div>
+        </div>
+        <div class="fj-dock"><nav class="tabbar" data-on="2"></nav></div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑤ 设置页</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>连接状态放进<b>黑色顶盖</b>（内描边 0.5pt silver 20%，不加滚花）；绿色只做状态点</li>
+          <li>设置项像机身菜单：左标签、右 Mono 值、发丝线分隔</li>
+          <li>条目与顺序与 Apple 版一致</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F6 相册多选 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-scroll">
+          <div class="fj-head">
+            <h1 class="fj-mast">相册</h1>
+            <div style="display:flex;gap:8px">
+              <button class="fj-sqbtn"><svg class="ic"><use href="#i-checksq"/></svg></button>
+              <button class="fj-sqbtn"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            </div>
+          </div>
+          <div class="fj-kicker">COMFYUI · OUTPUT · 6 张</div>
+          <div class="fj-grid">
+            <div class="fj-cell" style="height:128px"><div class="art a1"><i class="s"></i><i class="m"></i></div><span class="fj-fno">01A</span><span class="fj-pick"></span></div>
+            <div class="fj-cell picked" style="height:128px"><div class="art a3"><i class="s"></i><i class="m"></i></div><span class="fj-fno">02A</span><span class="fj-pick on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="fj-cell picked" style="height:112px"><div class="art a2"><i class="s"></i><i class="m"></i></div><span class="fj-fno">03A</span><span class="fj-pick on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+            <div class="fj-cell" style="height:112px"><div class="art a4"><i class="s"></i><i class="m"></i></div><span class="fj-fno">04A</span><span class="fj-pick"></span></div>
+            <div class="fj-cell" style="height:112px"><div class="art a5"><i class="s"></i><i class="m"></i></div><span class="fj-fno">05A</span></div>
+            <div class="fj-cell picked" style="height:112px"><div class="art a1"><i class="s"></i><i class="m"></i></div><span class="fj-fno">06A</span><span class="fj-pick on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+          </div>
+        </div>
+        <div class="fj-tray">
+          <div class="fj-btnrow">
+            <button class="fj-btn green"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+            <button class="fj-btn paper"><svg class="ic"><use href="#i-trash"/></svg>移入待删除 · 3</button>
+          </div>
+          <nav class="tabbar" data-on="3"></nav>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑥ 相册 · 多选态</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>缩略图是<b>负片帧</b>：硬边 r3、帧号 01A–06A、选中绿描边 + 绿色勾</li>
+          <li>底部托盘：左「下载到手机」= 本屏<b>绿色实面</b>（盒面按钮），右「移入待删除」= 纸面按钮</li>
+          <li>多选/浏览逻辑同 Apple 版</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- F7 大图 -->
+    <figure class="ph">
+      <div class="phone"><div class="screen fj">
+        <div class="sb"></div>
+        <div class="fj-vtop">
+          <button class="fj-sqbtn"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+          <div class="fj-vcount"><b>03A</b> / 898</div>
+          <span style="width:40px"></span>
+        </div>
+        <div class="fj-vstage">
+          <div class="art a1"><i class="s"></i><i class="m"></i></div>
+          <span class="af tl"></span><span class="af tr"></span><span class="af bl"></span><span class="af br"></span>
+        </div>
+        <div class="fj-vmeta">
+          <div class="fj-plate">
+            <div class="fj-plate-inner">
+              <span class="fj-eng dim">Model · Flux1-Dev · LoRA ×2</span>
+              <span class="prompt">雪山脚下的橘猫，清晨柔光，胶片质感…</span>
+              <button class="copy"><svg class="ic"><use href="#i-copy"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="fj-vtray">
+          <div class="fj-btnrow">
+            <button class="fj-btn green"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+            <button class="fj-btn paper"><svg class="ic"><use href="#i-trash"/></svg>移入待删除</button>
+          </div>
+        </div>
+      </div></div>
+      <figcaption>
+        <div class="cap-head"><b>⑦ 相册 · 大图查看</b><span class="tag fj">Fujifilm</span></div>
+        <ul class="cap-list">
+          <li>顶栏：方形返回 + 帧号页码 <b>03A / 898</b>；画面套绿色对焦框</li>
+          <li>参数走<b>黑色 EVF 数据板</b>（无滚花、内描边）：模型刻字 + 提示词 + 复制</li>
+          <li>底部托盘：绿「下载到手机」+ 纸「移入待删除」</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- =========================== PANELS ================================ -->
+  <!-- ================================================================== -->
+  <div class="info-grid" id="panels">
+
+    <div class="panel">
+      <h2>Claude 风格 · 色彩与规则</h2>
+      <p class="psub">inspired by Claude（DESIGN.md v2 / iter3），只取设计语言；不含商标、Logo 与原业务素材。</p>
+      <h3>Color Tokens</h3>
+      <div class="swatches">
+        <div class="sw-item"><i style="background:#FAF9F5"></i><b>canvas</b><span>#FAF9F5</span></div>
+        <div class="sw-item"><i style="background:#FFFFFF"></i><b>surface</b><span>#FFFFFF</span></div>
+        <div class="sw-item"><i style="background:#F0EEE6"></i><b>sunk</b><span>#F0EEE6</span></div>
+        <div class="sw-item"><i style="background:#141413"></i><b>ink</b><span>#141413</span></div>
+        <div class="sw-item"><i style="background:#5E5D59"></i><b>secondary</b><span>#5E5D59</span></div>
+        <div class="sw-item"><i style="background:#8A8880"></i><b>tertiary</b><span>#8A8880</span></div>
+        <div class="sw-item"><i style="background:#E6E3DA"></i><b>hairline</b><span>#E6E3DA</span></div>
+        <div class="sw-item"><i style="background:#D97757"></i><b>clay</b><span>#D97757</span></div>
+      </div>
+      <h3>Rules</h3>
+      <ul class="rule-list">
+        <li><b>宋体 = Claude 在说话</b>：标题 / 导语 / 回答用 Noto Serif SC（正式包内置思源宋体）；按钮、标签、数据单位用苹方。</li>
+        <li><b>一颗 spark，一处 clay</b>：clay 只属于星芒和它指向的那一个数字/柱，不作按钮底、链接色、分类色。</li>
+        <li><b>一屏一个墨黑实心块</b>：composer 的发送圆钮（或登录按钮）；分段选中 = 下沉面胶囊 + 墨色 Semibold。</li>
+        <li><b>层级靠字号、字体切换与留白</b>：白色表面只给可交互的东西（输入框、artifact 卡、设置组）。</li>
+        <li>圆角：图标 10 / 卡片 18 / composer 28 / 胶囊 9999；边距 20、段间 32、行间 22。</li>
+        <li>不用蓝绿红表示涨跌；不画渐变背景、彩色卡、饱和底色。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Fujifilm 风格 · 色彩与规则</h2>
+      <p class="psub">inspired by Fujifilm（Film Simulation v3.1），只取设计语言；不含商标、Logo、官方摄影、胶片型号名或商业字体文件。</p>
+      <h3>Color Tokens</h3>
+      <div class="swatches">
+        <div class="sw-item"><i style="background:#F4F2EC"></i><b>paper</b><span>#F4F2EC</span></div>
+        <div class="sw-item"><i style="background:#EAE7DF"></i><b>paper-2</b><span>#EAE7DF</span></div>
+        <div class="sw-item"><i style="background:#161616"></i><b>body</b><span>#161616</span></div>
+        <div class="sw-item"><i style="background:#121212"></i><b>ink</b><span>#121212</span></div>
+        <div class="sw-item"><i style="background:#4A4A47"></i><b>ink-2</b><span>#4A4A47</span></div>
+        <div class="sw-item"><i style="background:#D6D2C8"></i><b>hairline</b><span>#D6D2C8</span></div>
+        <div class="sw-item"><i style="background:#00995A"></i><b>green</b><span>#00995A</span></div>
+        <div class="sw-item"><i style="background:#E5002D"></i><b>red</b><span>#E5002D</span></div>
+      </div>
+      <h3>Rules</h3>
+      <ul class="rule-list">
+        <li><b>材质配额</b>：每屏最多一块绿色实面（胶片盒面）+ 一块黑色实面（机身/片边）；其余全是纸与墨。</li>
+        <li><b>红色只出现一次</b>：转盘 / tab 当前项的 ▲；同屏共存时以转盘为准，tab 改用墨色短横。</li>
+        <li><b>四个签名动作</b>：盒面刊头 / 转盘刻尺 + 红 ▲ / 绿色对焦框 / 负片帧号。</li>
+        <li><b>字</b>：中文永远苹方；拉丁标签用 Expanded 大写 + 字距 1.2（刻字）；帧号/规格数字用 Mono；不捆字体文件。</li>
+        <li>圆角：顶盖 14 / 图标 10 / 盒面 4 / 按钮胶囊；边距 20、行 16。</li>
+        <li>禁止渐变背景、玻璃、彩色阴影、第三种强调色；只用业务数据 + 界面标签，不写营销副标语。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>功能对照：7 屏 × 两套主题</h2>
+      <p class="psub">功能清单以 ui-reset-mockup.html v3 与 README v1.3.0 为准；两套主题只换视觉语言，不动功能与信息架构。</p>
+      <table class="fn">
+        <thead><tr><th>屏</th><th>Claude 版</th><th>Fujifilm 版</th></tr></thead>
+        <tbody>
+          <tr><td>① 生成</td><td>宋体标题 + 白色 artifact 预览卡 + 白色胶囊 composer（+ / 齿轮 / 墨黑发送）</td><td>刊头 + 12 EXP + 3:2 胶片帧对焦框 + 黑色顶盖输入条 + 快门键</td></tr>
+          <tr><td>② 更多设置</td><td>白色 r18 设置组 ×5，组标签苹方 13 三级灰</td><td>刻字分组标签 + 发丝线行 + 绿开关 / 绿芯片</td></tr>
+          <tr><td>③ 切换基座模型</td><td>白色设置组 + 墨色勾选圆</td><td>帧号 01A–04A + 绿色勾选圆</td></tr>
+          <tr><td>④ 工作流库</td><td>单张设置组 + 当前胶囊</td><td>转盘刻尺分类 + 帧号列表 + 绿色对焦框</td></tr>
+          <tr><td>⑤ 设置</td><td>两组设置组 + 落款 colophon</td><td>黑色顶盖连接状态 + 机身菜单列表</td></tr>
+          <tr><td>⑥ 相册多选</td><td>墨色描边选中 + 白色双段工具条</td><td>负片帧 + 绿色选中 + 绿色盒面下载按钮</td></tr>
+          <tr><td>⑦ 大图</td><td>白卡 stage + 白色参数胶囊 + 双段操作条</td><td>对焦框画面 + 黑色 EVF 数据板 + 托盘双按钮</td></tr>
+        </tbody>
+      </table>
+      <h3>落到代码时</h3>
+      <ul class="rule-list">
+        <li>主题枚举：<b>ThemeKind</b> 增补 <b>CLAUDE</b> / <b>FUJIFILM</b>（存储 id <b>claude</b> / <b>fujifilm</b>），Apple 仍为 <b>glass</b> 默认；外观页「界面风格」由单 chip 改为 3 chip。</li>
+        <li>先建 token 层（颜色 / 字体 / 圆角 / 间距），再按 7 屏逐个替换组件皮肤；功能、状态、数据流不动。</li>
+        <li>Claude 正式包需内置思源宋体（Noto Serif SC）；Fujifilm 不捆字体文件，拉丁标签用系统 Expanded / 等宽回退。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>两套主题差异速览</h2>
+      <p class="psub">与现有 Apple Liquid Glass 的差异点，方便对比选择。</p>
+      <table class="fn">
+        <thead><tr><th></th><th>Apple（现有）</th><th>Claude</th><th>Fujifilm</th></tr></thead>
+        <tbody>
+          <tr><td>底</td><td>冷灰空气网 + 白卡</td><td>暖象牙 #FAF9F5</td><td>相纸暖白 #F4F2EC</td></tr>
+          <tr><td>材质</td><td>Liquid Glass 浮层</td><td>纸面 + 发丝线</td><td>纸 + 哑黑顶盖 + 银刻度</td></tr>
+          <tr><td>强调色</td><td>jade（仅正向）</td><td>clay（仅 spark）</td><td>绿（结构）+ 红（指示标）</td></tr>
+          <tr><td>字体</td><td>SF Pro / PingFang</td><td>宋体 + 苹方 + New York</td><td>苹方 + Expanded 刻字 + Mono</td></tr>
+          <tr><td>圆角</td><td>26 / 12 / 9</td><td>18 / 10 / 28</td><td>14 / 10 / 4 / 胶囊</td></tr>
+          <tr><td>主操作</td><td>墨色玻璃胶囊</td><td>墨黑圆形发送钮</td><td>快门键 / 绿色盒面按钮</td></tr>
+          <tr><td>导航</td><td>悬浮玻璃胶囊</td><td>实底画布 + 发丝线 + 图标</td><td>纸底 + 发丝线 + 红 ▲</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <footer>
+    规范来源：stringers.io/brands/md/claude.md · fujifilm.md（已存为 design-claude.md / design-fujifilm.md）<br>
+    参考图：refs-claude.jpg / refs-fujifilm.jpg · 比例 402 × 874pt → 340 × 739px<br>
+    只借鉴设计语言，不使用任何 Claude / Fujifilm 商标、Logo、官方摄影或原业务素材 · 待确认后实施
+  </footer>
+</div>
+
+<script>
+(function(){
+  var SB = '<span>9:41</span><span class="sb-r">' +
+    '<svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>' +
+    '<svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>' +
+    '<svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>' +
+    '</span>';
+  document.querySelectorAll('.sb').forEach(function(el){ el.innerHTML = SB; });
+
+  var TABS = [['#i-spark','生成'],['#i-folder','库'],['#i-gear','设置'],['#i-image','相册']];
+  document.querySelectorAll('.tabbar').forEach(function(el){
+    var on = parseInt(el.dataset.on || '0', 10);
+    el.innerHTML = TABS.map(function(t,i){
+      return '<div class="tab' + (i === on ? ' on' : '') + '"><svg class="ic"><use href="' + t[0] + '"/></svg><span>' + t[1] + '</span></div>';
+    }).join('');
+    if (el.dataset.nored) el.classList.add('nored');
+  });
+
+  document.querySelectorAll('.spark').forEach(function(el){
+    var n = parseInt(el.dataset.n || '12', 10), s = '';
+    for (var i = 0; i < n; i++) {
+      var a = i * Math.PI * 2 / n;
+      var x1 = 12 + Math.cos(a) * 4, y1 = 12 + Math.sin(a) * 4;
+      var x2 = 12 + Math.cos(a) * 10.5, y2 = 12 + Math.sin(a) * 10.5;
+      s += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '"/>';
+    }
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' + s + '</svg>';
+  });
+})();
+</script>
+</body>
+</html>

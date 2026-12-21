@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base href="/gallery/">
+<title>相册架 · ComfyUI Album Shelf</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="相册架">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">◈</div>
+    <h1>相册架<small>COMFYUI ALBUM SHELF</small></h1>
+  </div>
+  <div class="spacer"></div>
+
+  <!-- Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416 -->
+  <div class="seg-nav ux u416" id="segNav">
+    <div class="u416-tl" role="tablist" aria-label="视图切换">
+      <span class="u416-th" aria-hidden="true"></span>
+      <button class="u416-tab" type="button" role="tab" aria-selected="true" data-view="shelf">书架</button>
+      <button class="u416-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-view="trash">回收站</button>
+    </div>
+  </div>
+
+  <div class="status-pill" title="连接状态"><i class="dot" id="dot"></i><span id="statusTxt">连接中…</span></div>
+  <button class="icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
+  <button class="icon-btn" id="btnRefresh" type="button" aria-label="刷新" title="刷新">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4.5V11h-6.5"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">COMFYUI · ALBUM SHELF</p>
+      <h2>按天装订的作品书架</h2>
+      <p class="intro">每本是一天的作品，册厚随图片数量变化；点开书脊，左右翻页看片。数据与 ComfyUI 相册及 App 实时互通。</p>
+    </div>
+    <div class="hero-meta" id="heroMeta"></div>
+  </section>
+  <div class="progress hidden" id="progress"><i id="progressBar"></i></div>
+  <div id="shelfArea"></div>
+</main>
+
+<!-- 摊开书册 -->
+<div class="bookview hidden" id="bookview">
+  <div class="bv-head">
+    <button class="pill-btn" id="bvBack" type="button">← 书架</button>
+    <button class="pill-btn hidden" id="bvGroupBack" type="button">← 返回相册</button>
+    <div class="bv-title" id="bvTitle">—<span></span></div>
+    <div class="spacer"></div>
+    <div class="bv-stat" id="bvStat"></div>
+    <button class="pill-btn accent" id="btnMulti" type="button" title="勾选 ≥2 张合并为一个版本组">⊞ 多选合并</button>
+  </div>
+  <div class="bv-stage" id="bvStage">
+    <button class="nav-arrow prev" id="navPrev" type="button" aria-label="上一页">‹</button>
+    <div class="spread-book" id="book">
+      <section class="page page-left" id="pageLeft">
+        <div class="page-inner" id="pageLeftInner"></div>
+        <div class="page-num" id="pageNumLeft"></div>
+      </section>
+      <div class="crease" id="spine"></div>
+      <section class="page page-right" id="pageRight">
+        <div class="page-inner" id="pageRightInner"></div>
+        <div class="page-num" id="pageNumRight"></div>
+      </section>
+    </div>
+    <button class="nav-arrow next" id="navNext" type="button" aria-label="下一页">›</button>
+    <div class="page-indicator" id="pageIndicator"></div>
+  </div>
+</div>
+
+<!-- 大图查看器 -->
+<!-- Lucian UX/UI Prompt #061 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#061 -->
+<div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+  <div class="lb-top">
+    <span class="lb-count" id="lbCount"></span>
+    <button class="lb-close" id="lbClose" type="button" aria-label="关闭">×</button>
+  </div>
+  <button class="lb-nav prev" id="lbPrev" type="button" aria-label="上一张">‹</button>
+  <figure class="lb-figure">
+    <img id="lbImg" src="" alt="">
+    <div class="lb-panel">
+      <figcaption id="lbCap"></figcaption>
+      <div class="lb-stars" id="lbStars"></div>
+      <div class="lb-ops hidden" id="lbOps"></div>
+    </div>
+  </figure>
+  <button class="lb-nav next" id="lbNext" type="button" aria-label="下一张">›</button>
+</div>
+
+<!-- 多选合并工具条 -->
+<div class="multi-bar" id="multiBar">
+  <span class="cnt" id="multiCnt">已选 0 张</span>
+  <button class="mbtn" id="btnMultiAll" type="button">全选本册</button>
+  <button class="mbtn merge" id="btnMerge" type="button" disabled>合并成组</button>
+  <button class="mbtn" id="btnMultiCancel" type="button">退出多选</button>
+</div>
+
+<!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
+<nav class="ux u041 bottom-nav" id="bottomNav" aria-label="主导航">
+  <span class="u041-shadow" aria-hidden="true"></span>
+  <div class="u041-bar" aria-hidden="true"></div>
+  <span class="u041-bub" aria-hidden="true"></span>
+  <ul class="u041-tabs" role="tablist" aria-label="主导航">
+    <li role="none"><button class="u041-tab" type="button" role="tab" aria-selected="true" data-nav="shelf"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h6.5v13H4zM13.5 5.5H20v13h-6.5z"/><path d="M4 18.5h16"/></svg></span><span class="u041-lab">书架</span></button></li>
+    <li role="none"><button class="u041-tab" type="button" role="tab" aria-selected="false" data-nav="trash"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5h5v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"/></svg></span><span class="u041-lab">回收站</span></button></li>
+  </ul>
+</nav>
+
+<!-- Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435 -->
+<div class="ux u435 toast-dock" id="toastDock">
+  <div class="u435-rg" id="toastRg"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="starGold" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFD66B"/><stop offset=".6" stop-color="#FFAA2C"/><stop offset="1" stop-color="#FF7A45"/></linearGradient>
+</defs></svg>
+
+
+
+<script src="./app.js"></script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

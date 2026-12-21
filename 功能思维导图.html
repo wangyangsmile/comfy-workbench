@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comfy 工作台 · 功能全景思维导图</title>
+<style>
+:root{
+  --bg:#f4f2ec; --ink:#1e1e1b; --muted:#6f6d64; --card:#fffefb;
+  --hair:#e6e2d7; --wire:#c8c4b7; --root-bg:#1e1e1b; --root-ink:#f7f5ef;
+  --hit:#c27803; --panel:rgba(255,254,251,.9);
+}
+body.dark{
+  --bg:#141412; --ink:#e9e7df; --muted:#9a978c; --card:#1c1b19;
+  --hair:#2a2925; --wire:#3f3c34; --root-bg:#e9e7df; --root-ink:#171715;
+  --hit:#f0b100; --panel:rgba(24,23,21,.88);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
+}
+header{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  padding:10px 18px; border-bottom:1px solid var(--hair); background:var(--bg); z-index:5;
+}
+.brand{display:flex; flex-direction:column; gap:2px; margin-right:auto}
+.brand h1{font-size:15px; font-weight:600; margin:0; letter-spacing:.01em}
+.brand p{margin:0; font-size:11.5px; color:var(--muted); letter-spacing:.04em}
+.controls{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+#q{
+  height:30px; padding:0 10px; font-size:12px; border:1px solid var(--hair);
+  border-radius:8px; background:var(--card); color:var(--ink); width:150px; outline:none;
+}
+#q:focus{border-color:var(--muted)}
+button{
+  height:30px; padding:0 11px; font-size:12px; border:1px solid var(--hair);
+  border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; font-family:inherit;
+}
+button:hover{background:var(--hair)}
+#viewport{
+  position:relative; flex:1; overflow:hidden; cursor:grab;
+  background-image:radial-gradient(var(--hair) 1px, transparent 1px);
+  background-size:22px 22px;
+}
+#viewport.dragging{cursor:grabbing}
+#canvas{position:absolute; left:0; top:0; padding:44px; transform-origin:0 0; width:max-content}
+.tree{display:flex; align-items:center}
+ul{
+  list-style:none; margin:0; padding:0 0 0 30px;
+  display:flex; flex-direction:column; justify-content:center; position:relative;
+}
+li{position:relative; display:flex; align-items:center; padding:4px 0}
+li::before{
+  content:""; position:absolute; left:-30px; top:50%; width:30px;
+  border-top:1px solid var(--wire);
+}
+li::after{
+  content:""; position:absolute; left:-30px; top:0; bottom:0;
+  border-left:1px solid var(--wire);
+}
+li:first-child::after{top:50%}
+li:last-child::after{bottom:50%}
+li:only-child::after{display:none}
+li.closed > ul{display:none}
+.node{position:relative; display:flex; align-items:center; gap:6px; user-select:none}
+.node.has-kids{cursor:pointer}
+.node.l1{
+  background:var(--cs); border:1px solid color-mix(in srgb,var(--c) 38%,transparent);
+  border-left:3px solid var(--c); color:var(--ink); border-radius:9px;
+  padding:8px 12px; font-size:13px; font-weight:600; white-space:nowrap;
+}
+.node.l2{
+  background:var(--card); border:1px solid var(--hair); color:var(--ink);
+  border-radius:7px; padding:5px 10px; font-size:12.5px; font-weight:500; white-space:nowrap;
+}
+.node.leaf{
+  color:var(--ink); font-size:12.5px; line-height:1.45;
+  padding:2px 4px 2px 0; max-width:430px;
+}
+.node.leaf::before{
+  content:""; width:5px; height:5px; border-radius:50%;
+  background:var(--c); flex:none; opacity:.7;
+}
+.node.root{
+  background:var(--root-bg); color:var(--root-ink); border-radius:14px;
+  padding:14px 20px; flex-direction:column; align-items:flex-start; gap:2px;
+  white-space:nowrap; cursor:pointer; box-shadow:0 1px 0 rgba(0,0,0,.06);
+}
+.node.root .rt{font-size:17px; font-weight:600; letter-spacing:.01em}
+.node.root .rs{font-size:11.5px; opacity:.7; font-weight:400; letter-spacing:.03em}
+.tog{
+  width:15px; height:15px; border-radius:50%; flex:none; text-align:center;
+  border:1px solid color-mix(in srgb,var(--c) 45%,transparent);
+  background:var(--card); color:var(--c);
+  font-size:11px; line-height:13px; font-weight:600;
+}
+.badge{
+  font-size:11px; font-weight:500; padding:1px 6px; border-radius:99px; margin-left:2px;
+  background:color-mix(in srgb,var(--c) 16%,transparent); color:var(--ink);
+}
+.branches > li:not(.closed) > .node.l1 .badge{display:none}
+.node.hit{outline:2px solid var(--hit); outline-offset:2px; border-radius:6px}
+.hint{
+  position:absolute; left:16px; bottom:14px; font-size:11.5px; color:var(--muted);
+  background:var(--panel); border:1px solid var(--hair); border-radius:8px;
+  padding:6px 10px; pointer-events:none;
+}
+.branches > li.c1{--c:#3b6ea8; --cs:#e8f0fa}
+.branches > li.c2{--c:#1f8a7a; --cs:#e2f3f0}
+.branches > li.c3{--c:#6b4fa3; --cs:#eee9f9}
+.branches > li.c4{--c:#c2543c; --cs:#fbece7}
+.branches > li.c5{--c:#b0761d; --cs:#fbf0dd}
+.branches > li.c6{--c:#b34b7a; --cs:#f9e8ef}
+.branches > li.c7{--c:#3d8b4f; --cs:#e7f3e9}
+.branches > li.c8{--c:#4c5fb0; --cs:#eceefa}
+.branches > li.c9{--c:#4e6a80; --cs:#e9f0f4}
+.branches > li.c10{--c:#7c7a70; --cs:#eceae4}
+body.dark .branches > li.c1{--cs:#1c2a3a}
+body.dark .branches > li.c2{--cs:#16302c}
+body.dark .branches > li.c3{--cs:#272038}
+body.dark .branches > li.c4{--cs:#39221c}
+body.dark .branches > li.c5{--cs:#352a17}
+body.dark .branches > li.c6{--cs:#37202a}
+body.dark .branches > li.c7{--cs:#1c3123}
+body.dark .branches > li.c8{--cs:#222840}
+body.dark .branches > li.c9{--cs:#1e2a32}
+body.dark .branches > li.c10{--cs:#262521}
+.branches > li.c10 > .node.l1{border-style:dashed; border-left-style:dashed}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Comfy 工作台 · 功能全景思维导图</h1>
+    <p>Android v1.4.1 时点梳理（最新 v2.2.0 / versionCode 220，以 README.md 为准）</p>
+  </div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="搜索功能节点…" autocomplete="off">
+    <button id="btnExpand" type="button">全部展开</button>
+    <button id="btnFold" type="button">只看分支</button>
+    <button id="btnFit" type="button">适合屏幕</button>
+    <button id="btnTheme" type="button">深色</button>
+  </div>
+</header>
+<div id="viewport">
+  <div id="canvas"><div id="tree" class="tree"></div></div>
+  <div class="hint">点击节点展开 / 收起 · 点击根节点切换全部 · 拖拽平移 · 滚轮缩放 · 双击空白适合屏幕</div>
+</div>
+<script>
+const DATA = [
+  { n: "入口与导航", c: "c1", k: [
+    { n: "底部 Dock 三 Tab", k: [
+      { n: "图库（远程相册）/ 生成 / 设置" },
+      { n: "三种主题各自形态：Apple / Claude / Fuji" }
+    ]},
+    { n: "生成页顶部「工作流」键", k: [
+      { n: "78×38 胶囊 / 方键，替代原刷新钮" },
+      { n: "进入工作流页，底栏保持「生成」高亮" }
+    ]},
+    { n: "全屏覆盖层", k: [
+      { n: "本地查看器（生成预览卡点击进入）" },
+      { n: "远程大图页（相册封面点击进入）" },
+      { n: "工作流导入 / 参数定制页" },
+      { n: "设置子页 / 关于 / 首次引导" }
+    ]},
+    { n: "转场", k: [
+      { n: "按底栏视觉顺序左右推入" },
+      { n: "生成 ↔ 工作流 同位置淡入淡出" }
+    ]}
+  ]},
+  { n: "生成页", c: "c2", k: [
+    { n: "预览舞台 GenStage", k: [
+      { n: "最近 12 张成品左右翻页（1/N 角标）" },
+      { n: "实时预览帧（即时预览开关；点击背景显隐界面）" },
+      { n: "进度条 · meta 行（时间 / 尺寸 / 张数 / seed）" },
+      { n: "参考图 / 参考视频槽（图生图、视频工作流）" },
+      { n: "输出：图片 / 视频缩略 / 文本结果卡 / 负向词折叠" }
+    ]},
+    { n: "提示词输入", k: [
+      { n: "主提示词胶囊 + 全屏编辑" },
+      { n: "多个提示词槽（「其他提示词 N」弹层）" },
+      { n: "粘贴钮：清空主槽并写入剪贴板" }
+    ]},
+    { n: "生成与任务", k: [
+      { n: "生成胶囊：状态 / 副行 / 百分比" },
+      { n: "长按或排队中点按 → 取消确认" },
+      { n: "队列卡住 → 强制清空（连同服务器队列）" },
+      { n: "失败重试 / 错误详情原文" }
+    ]},
+    { n: "更多设置（齿轮弹层）", k: [
+      { n: "即时预览开关" },
+      { n: "模型：扩散 / CLIP / VAE / LoRA 开关与选项缓存" },
+      { n: "缺模型提示 / 选项缓存陈旧提示" },
+      { n: "LoRA 栈：AusBoss / LoraManager 两种方言" },
+      { n: "LoRA 行：开关 · 强度(含 clip) · 增删 · 调序 · 目录树搜索选择" },
+      { n: "LoRA 只读保护（字段被连线时不覆盖）· 提交整串回写" },
+      { n: "尺寸与张数：预设 / 自定义宽高 · 批量张数 · 超限提示" },
+      { n: "视频参数：帧数 / fps / 跳过首帧 / 每 N 帧 / 强制帧率 / 起始秒" },
+      { n: "采样参数：步数 / CFG / 采样器 / 调度器 / 高级折叠" },
+      { n: "种子：随机或固定 · 恢复默认（确认）" }
+    ]},
+    { n: "空态引导", k: [
+      { n: "未配置服务器 → 去连接" },
+      { n: "未导入工作流 → 去导入" }
+    ]}
+  ]},
+  { n: "工作流", c: "c3", k: [
+    { n: "列表", k: [
+      { n: "当前工作流标记（三主题样式）" },
+      { n: "排序：名称 / 导入时间 / 分组" },
+      { n: "分组折叠 + 设置分组弹窗" },
+      { n: "长按菜单：编辑参数 / 重命名 / 分组 / 分享导出 / 删除" }
+    ]},
+    { n: "导入", k: [
+      { n: "系统多选 JSON 工作流文件" },
+      { n: "解析为参数表单（文本 / 数值 / 开关 / 选择 / 图片 / 视频）" },
+      { n: "自动识别输出类型（图 / 视频 / 文本）" },
+      { n: "缺失节点检测 · 置信提示 · 导入摘要 · 失败原因" },
+      { n: "来源：导入库；内置模板与提示词库已下线" }
+    ]},
+    { n: "参数定制页", k: [
+      { n: "基础 / 高级分组 · 当前值 / 手改标记" },
+      { n: "必填校验 · 保持字段 · 重置" },
+      { n: "节点字段 / 链接引用 / 列表分隔符" }
+    ]},
+    { n: "持久化", k: [
+      { n: "workflows/index.json（元数据 + group）" },
+      { n: "lastValues：每工作流的参数 / 模型开关 / LoRA 栈" },
+      { n: "分享导出工作流" }
+    ]}
+  ]},
+  { n: "图库 / 相册", c: "c4", k: [
+    { n: "头部与工具条", k: [
+      { n: "标题 + 待删除 / 多选 / 刷新" },
+      { n: "评分筛选：全部 → 5..1 星 → 未评分（服务端 ≥N 星）" },
+      { n: "搜索：文件名 / 分组" }
+    ]},
+    { n: "瀑布流", k: [
+      { n: "按日期分组：今天 / 昨天 / 日期 / 更早" },
+      { n: "两列错落网格 · 分页 60 · 滚动加载" },
+      { n: "本地缩略图缓存（360px JPEG）" },
+      { n: "版本组只显示封面 + 绿色「多版本 · N」" }
+    ]},
+    { n: "多选操作", k: [
+      { n: "下载到手机（Pictures/ComfyWorkbench）" },
+      { n: "移入待删除（确认弹窗）" },
+      { n: "评分 1★ / 3★ / 5★" },
+      { n: "合并版本：选 ≥2 张即成组，无命名无确认，首张为封面" }
+    ]},
+    { n: "待删除抽屉", k: [
+      { n: "output/_trash 列表（分页 200）" },
+      { n: "逐张移回：优先原目录；外部移入回 output 根" }
+    ]},
+    { n: "服务端行为", k: [
+      { n: "query 默认折叠版本组，返回 is_cover / group_count" },
+      { n: "移入 _trash 自动摘组：封面补位 / 不足 2 张解散" }
+    ]}
+  ]},
+  { n: "远程大图页", c: "c5", k: [
+    { n: "浏览", k: [
+      { n: "HorizontalPager 左右滑" },
+      { n: "双指缩放 / 放大拖动 / 双击" },
+      { n: "邻页 ±1 预取参数 + 磁盘预缓存" },
+      { n: "顶栏：返回 · 页码 · 评分星" }
+    ]},
+    { n: "参数条 MetaStrip", k: [
+      { n: "基座模型 / LoRA 数 / 提示词摘要 / 一键复制" }
+    ]},
+    { n: "参数面板 MetaSheet", k: [
+      { n: "提示词 · 负向 · 基座" },
+      { n: "LoRA 列表与强度" },
+      { n: "seed / steps / cfg / sampler / scheduler / 尺寸" }
+    ]},
+    { n: "操作", k: [
+      { n: "下载到手机" },
+      { n: "移入待删除（无二次确认）" }
+    ]},
+    { n: "版本组模式", k: [
+      { n: "下方版本缩略图条（封面角标 / 当前高亮）" },
+      { n: "点缩略图或左右滑切换" },
+      { n: "心型按钮设为封面（红实心 = 当前封面）" },
+      { n: "删除单张后自动补位 / 不足 2 张解散" }
+    ]}
+  ]},
+  { n: "本地查看器", c: "c6", k: [
+    { n: "浏览", k: [ { n: "左右翻页 · 双指缩放" } ]},
+    { n: "收藏", k: [ { n: "收藏 / 取消收藏（本地 SQLite）" } ]},
+    { n: "再生成", k: [
+      { n: "图生图：带入当前图" },
+      { n: "重新生成：同提示词换种子" }
+    ]},
+    { n: "输出", k: [
+      { n: "保存到相册 / 图库 · 分享 · 复制提示词" },
+      { n: "删除本地缓存（已保存不受影响）" },
+      { n: "文本结果 / 视频播放" }
+    ]},
+    { n: "遗留", k: [ { n: "旧「本地图库」GalleryScreen 已无入口" } ]}
+  ]},
+  { n: "设置", c: "c7", k: [
+    { n: "服务器与连接", k: [
+      { n: "当前服务器卡：名称 / 延迟 / 版本" },
+      { n: "服务器历史 · 保存 · 删除" },
+      { n: "手动地址 + 测试连接" },
+      { n: "局域网自动发现：权限引导 / 扫描清单 / VPN 检测" },
+      { n: "ComfyUI 认证（可选用户名 / 密码）" },
+      { n: "强制取消全部任务（本地 + 服务器队列）" }
+    ]},
+    { n: "后台运行", k: [
+      { n: "忽略电池优化" },
+      { n: "出图完成通知开关" },
+      { n: "前台服务保活 + 进度通知" }
+    ]},
+    { n: "外观与语言", k: [
+      { n: "界面风格：Apple / Claude / Fujifilm" },
+      { n: "语言：跟随系统 / 中文 / English（重启确认）" }
+    ]},
+    { n: "缓存管理", k: [
+      { n: "用量统计 / 上限 / 清空（保留收藏与已保存）" }
+    ]},
+    { n: "反馈与建议", k: [
+      { n: "GitHub / Gitee / 酷安链接 · 复制诊断信息" }
+    ]},
+    { n: "关于与更新", k: [
+      { n: "版本号 · 快捷开始 · GPL 说明" },
+      { n: "更新源：自动 / 国内 / 海外" },
+      { n: "下载 APK → 安装权限 → 忽略此版本" }
+    ]},
+    { n: "首次引导 Onboarding", k: [ { n: "品牌版式（Claude / Fuji / Apple）" } ]}
+  ]},
+  { n: "主题与本地化", c: "c8", k: [
+    { n: "主题枚举", k: [ { n: "GLASS(Apple) / CLAUDE / FUJIFILM / CLASSIC 兼容旧值" } ]},
+    { n: "Apple", k: [ { n: "玻璃拟态 · 白卡 · 墨黑胶囊" } ]},
+    { n: "Claude", k: [ { n: "纸感 · 宋体标题 · clay 星芒" } ]},
+    { n: "Fujifilm", k: [ { n: "相纸 · 哑黑机身 · 绿盒面 + 对焦框" } ]},
+    { n: "实现分层", k: [
+      { n: "Kit token 层 + KitUi 组件层" },
+      { n: "逐屏皮肤分支：底栏 / 生成页 / 相册 / 大图 / 弹层 / 引导" }
+    ]},
+    { n: "本地化", k: [ { n: "中文 / English（values-zh + strings，重启生效）" } ]}
+  ]},
+  { n: "数据 / 后台 / 电脑端", c: "c9", k: [
+    { n: "App 本地存储", k: [
+      { n: "DataStore：服务器 / 外观 / 开关项" },
+      { n: "SQLite GalleryDb：作业 / 图片 / 收藏" },
+      { n: "文件：workflows / objinfo / gallery_thumbs / images" },
+      { n: "缓存淘汰与清理策略" }
+    ]},
+    { n: "网络与诊断", k: [
+      { n: "OkHttp + 可选 Basic Auth" },
+      { n: "错误分类：超时 / 拒绝 / 无路由 / TLS / 非 ComfyUI / WS 认证" },
+      { n: "局域网权限与扫描器" }
+    ]},
+    { n: "生成后台", k: [
+      { n: "GenerationEngine：提交 → 轮询 / WS 进度 → 下载" },
+      { n: "断网暂停 → 恢复续跑 · 卡死判定" },
+      { n: "GenerationService 前台服务 + 通知渠道" },
+      { n: "ResumeWorker 每 15 分钟续跑" }
+    ]},
+    { n: "电脑端插件 comfyui-WYGZT（2026-12-20 统一，v2.0.0）", k: [
+      { n: "/houtai/assets：query / meta / folders / move / rating" },
+      { n: "/houtai/groups：create / update / members / cover / add / remove" },
+      { n: "旧 comfyui-WYGZT-houtai + comfyui-album-shelf 已合并归档" },
+      { n: "PC 相册架：/gallery 静态页 + /houtai API 同源" },
+      { n: "comfyui.db 只读 + houtai.db 读写（meta / groups）" },
+      { n: "PNG tEXt 解析：UNETLoader / LoraManager / 文本拼接 / 条件透传" },
+      { n: "输出：基座 / LoRA 强度 / 正负提示词 / 采样参数" }
+    ]},
+    { n: "构建发布", k: [
+      { n: "单模块 Gradle · Compose · 当时 versionCode 138 / 1.4.1（最新 220 / 2.2.0）" }
+    ]}
+  ]},
+  { n: "规划提示 · 遗留与机会", c: "c10", note: true, k: [
+    { n: "两套看图页", k: [ { n: "本地 Viewer 与远程 AssetViewer 交互重叠" } ]},
+    { n: "无入口旧代码", k: [
+      { n: "本地图库 GalleryScreen / 提示词库 / 高级抽卡" },
+      { n: "设置页仍保留抽卡服务卡与相关字段（半下线）" }
+    ]},
+    { n: "服务端残留能力", k: [ { n: "folders 与 groups 部分接口仍在，UI 已简化" } ]},
+    { n: "主题维护成本", k: [ { n: "三套皮肤逐屏 if 分支，新功能需 ×3" } ]},
+    { n: "参数解析边界", k: [
+      { n: "只读 PNG tEXt：JPEG / WebP 无参数" },
+      { n: "个别工作流缺宽高；尺寸/参数解析依赖连线" }
+    ]},
+    { n: "相册分页", k: [ { n: "折叠版本组后页内条数不稳，total 未按过滤口径" } ]},
+    { n: "工作流耦合", k: [ { n: "spec 与生成页、导入解析耦合较深" } ]}
+  ]}
+];
+
+const viewport = document.getElementById("viewport");
+const canvas = document.getElementById("canvas");
+const tree = document.getElementById("tree");
+
+let scale = 1, tx = 0, ty = 0;
+
+function apply(){
+  canvas.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+}
+
+let lockFit = false;
+function fit(force){
+  if(lockFit && !force) return;
+  lockFit = false;
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const cw = canvas.offsetWidth, ch = canvas.offsetHeight;
+  if(!cw || !ch) return;
+  const s = Math.min((vw - 20) / cw, (vh - 20) / ch);
+  scale = Math.max(0.18, Math.min(1.32, s));
+  tx = (vw - cw * scale) / 2;
+  ty = (vh - ch * scale) / 2;
+  apply();
+}
+
+function setOpen(li, open){
+  li.classList.toggle("closed", !open);
+  const node = li.querySelector(":scope > .node");
+  if(!node) return;
+  node.setAttribute("aria-expanded", String(open));
+  const tog = node.querySelector(".tog");
+  if(tog) tog.textContent = open ? "\u2212" : "+";
+}
+
+function makeList(items, depth){
+  const ul = document.createElement("ul");
+  if(depth === 1) ul.className = "branches";
+  items.forEach(function(it){
+    const li = document.createElement("li");
+    if(depth === 1){
+      li.className = it.c + (it.note ? " note" : "");
+    }
+    const kids = it.k && it.k.length ? it.k : null;
+    const node = document.createElement("div");
+    node.className = "node " + (depth === 1 ? "l1" : (kids ? "l2" : "leaf")) + (kids ? " has-kids" : "");
+    if(kids){
+      const tog = document.createElement("span");
+      tog.className = "tog";
+      tog.textContent = depth === 1 ? "+" : "\u2212";
+      node.appendChild(tog);
+    }
+    const lab = document.createElement("span");
+    lab.className = "label";
+    lab.textContent = it.n;
+    node.appendChild(lab);
+    if(depth === 1 && kids){
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = kids.length;
+      node.appendChild(badge);
+    }
+    li.appendChild(node);
+    if(kids){
+      if(depth === 1) li.classList.add("closed");
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+      node.setAttribute("aria-expanded", String(depth !== 1));
+      node.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        if(ev.target.closest(".tog")){
+          setOpen(li, li.classList.contains("closed"));
+          if(depth === 1) fit(true);
+          return;
+        }
+        setOpen(li, li.classList.contains("closed"));
+        if(depth === 1) fit(true);
+      });
+      node.addEventListener("keydown", function(ev){
+        if(ev.key === "Enter" || ev.key === " "){
+          ev.preventDefault();
+          node.click();
+        }
+      });
+      li.appendChild(makeList(it.k, depth + 1));
+    }
+    ul.appendChild(li);
+  });
+  return ul;
+}
+
+const rootNode = document.createElement("div");
+rootNode.className = "node root";
+rootNode.setAttribute("role", "button");
+rootNode.setAttribute("tabindex", "0");
+const rt = document.createElement("span");
+rt.className = "rt";
+rt.textContent = "Comfy 工作台 · 功能全景";
+const rs = document.createElement("span");
+rs.className = "rs";
+rs.textContent = "Android v1.4.1 时点梳理 · 点击展开 / 收起全部分支";
+rootNode.appendChild(rt);
+rootNode.appendChild(rs);
+tree.appendChild(rootNode);
+const branches = makeList(DATA, 1);
+tree.appendChild(branches);
+
+function toggleRoot(){
+  const items = Array.prototype.slice.call(branches.children);
+  const anyOpen = items.some(function(li){ return !li.classList.contains("closed"); });
+  items.forEach(function(li){ setOpen(li, !anyOpen); });
+  fit(true);
+}
+rootNode.addEventListener("click", toggleRoot);
+rootNode.addEventListener("keydown", function(ev){
+  if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggleRoot(); }
+});
+
+function expandAll(){
+  Array.prototype.forEach.call(tree.querySelectorAll("li.closed"), function(li){ setOpen(li, true); });
+  const vw = viewport.clientWidth, cw = canvas.offsetWidth;
+  if(!cw) return;
+  lockFit = true;
+  scale = Math.max(0.55, Math.min(1.0, (vw - 20) / cw));
+  tx = (vw - cw * scale) / 2;
+  ty = 10;
+  apply();
+}
+function foldAll(){
+  Array.prototype.forEach.call(tree.querySelectorAll("li.closed"), function(li){ setOpen(li, true); });
+  Array.prototype.forEach.call(branches.children, function(li){ setOpen(li, false); });
+  fit(true);
+}
+
+document.getElementById("btnExpand").addEventListener("click", expandAll);
+document.getElementById("btnFold").addEventListener("click", foldAll);
+document.getElementById("btnFit").addEventListener("click", function(){ fit(true); });
+
+const themeBtn = document.getElementById("btnTheme");
+function syncThemeLabel(){
+  themeBtn.textContent = document.body.classList.contains("dark") ? "浅色" : "深色";
+}
+try{
+  if(localStorage.getItem("mm-theme") === "dark") document.body.classList.add("dark");
+}catch(_){}
+syncThemeLabel();
+themeBtn.addEventListener("click", function(){
+  document.body.classList.toggle("dark");
+  try{ localStorage.setItem("mm-theme", document.body.classList.contains("dark") ? "dark" : "light"); }catch(_){}
+  syncThemeLabel();
+});
+
+const searchBox = document.getElementById("q");
+searchBox.addEventListener("input", function(){
+  const q = searchBox.value.trim().toLowerCase();
+  Array.prototype.forEach.call(tree.querySelectorAll(".node.hit"), function(n){ n.classList.remove("hit"); });
+  if(!q) return;
+  Array.prototype.forEach.call(tree.querySelectorAll(".node"), function(n){
+    if(n === rootNode) return;
+    const lab = n.querySelector(".label");
+    if(!lab || lab.textContent.toLowerCase().indexOf(q) === -1) return;
+    n.classList.add("hit");
+    let p = n.parentElement;
+    while(p && p !== tree){
+      if(p.tagName === "LI" && p.classList.contains("closed")) setOpen(p, true);
+      p = p.parentElement;
+    }
+  });
+  fit(true);
+});
+
+let dragging = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
+viewport.addEventListener("pointerdown", function(ev){
+  if(ev.target.closest(".node")) return;
+  dragging = true;
+  startX = ev.clientX; startY = ev.clientY;
+  startTx = tx; startTy = ty;
+  viewport.classList.add("dragging");
+  try{ viewport.setPointerCapture(ev.pointerId); }catch(_){}
+});
+viewport.addEventListener("pointermove", function(ev){
+  if(!dragging) return;
+  tx = startTx + (ev.clientX - startX);
+  ty = startTy + (ev.clientY - startY);
+  apply();
+});
+function endDrag(){
+  if(!dragging) return;
+  dragging = false;
+  viewport.classList.remove("dragging");
+}
+viewport.addEventListener("pointerup", endDrag);
+viewport.addEventListener("pointercancel", endDrag);
+viewport.addEventListener("wheel", function(ev){
+  ev.preventDefault();
+  const r = viewport.getBoundingClientRect();
+  const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  const ns = Math.max(0.15, Math.min(2.6, scale * Math.exp(-ev.deltaY * 0.0014)));
+  tx = mx - (mx - tx) * (ns / scale);
+  ty = my - (my - ty) * (ns / scale);
+  scale = ns;
+  apply();
+}, { passive: false });
+viewport.addEventListener("dblclick", function(ev){
+  if(!ev.target.closest(".node")) fit(true);
+});
+
+window.addEventListener("resize", function(){ fit(); });
+if(location.hash === "#all"){ expandAll(); }
+else {
+  if(/^#b\d+$/.test(location.hash)){ const i = parseInt(location.hash.slice(2), 10) - 1; if(branches.children[i]) setOpen(branches.children[i], true); }
+  fit(true);
+}
+window.addEventListener("load", function(){ fit(); });
+</script>
+</body>
+</html>

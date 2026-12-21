@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 重置效果图 v3 · Apple 灵感 Liquid Glass 语言</title>
+<style>
+  :root{
+    --air:#F3F4F6; --air-ice:#E4ECF4; --air-silver:#F1EEEA; --air-mint:#E3F0EA;
+    --surface:rgba(255,255,255,.90); --tile:#F1F2F5;
+    --ink:#111114; --titanium:#63636A; --t2:#9C9CA3;
+    --hair:rgba(17,17,20,.07);
+    --jade:#1A9E6F; --jade-wash:rgba(26,158,111,.11);
+    --ember:#D9480F; --ember-wash:rgba(217,72,15,.09);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:#E9ECF1}
+  body{
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(900px 520px at 10% -5%, var(--air-ice) 0%, rgba(228,236,244,0) 62%),
+      radial-gradient(780px 480px at 96% 2%, var(--air-silver) 0%, rgba(241,238,234,0) 58%),
+      radial-gradient(820px 520px at 12% 100%, var(--air-mint) 0%, rgba(227,240,234,0) 58%),
+      #EEF1F5;
+    padding:40px 26px 64px;
+  }
+  .wrap{max-width:1260px;margin:0 auto}
+
+  /* ============ board header ============ */
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--titanium);font-weight:700;margin-bottom:12px}
+  .kicker i{display:inline-block;width:16px;height:2px;border-radius:2px;background:var(--ink)}
+  h1{font-size:31px;font-weight:700;letter-spacing:-.02em}
+  header.top p.sub{color:var(--titanium);font-size:13px;line-height:1.75;margin-top:10px;max-width:800px}
+  header.top p.sub b{color:var(--ink);font-weight:600}
+  .meta-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .meta-strip span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--titanium);background:rgba(255,255,255,.72);border-radius:999px;padding:5px 12px;box-shadow:inset 0 1px 0 #fff, 0 0 0 .5px rgba(17,17,20,.07)}
+  .meta-strip b{color:var(--ink);font-weight:600}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0 26px;font-size:12px;color:var(--titanium)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.ink{background:var(--ink)}
+  .dot.gray{background:#C4C7CE}
+  .dot.ember{background:var(--ember)}
+  .dot.jade{background:var(--jade)}
+  .dot.new{background:#3B6CF6}
+
+  /* ============ board grid ============ */
+  .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(372px,1fr));gap:34px 26px;align-items:start;justify-items:center}
+  figure.ph{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
+  figcaption{width:100%;max-width:354px}
+  .cap-head{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+  .cap-head b{font-size:14.5px;font-weight:700}
+  .tag{font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .tag.new{color:#fff;background:var(--ink)}
+  .tag.upd{color:#fff;background:#3B6CF6}
+  .tag.same{color:var(--titanium);background:rgba(255,255,255,.7);box-shadow:0 0 0 .5px rgba(17,17,20,.12)}
+  .cap-list{list-style:none;display:flex;flex-direction:column;gap:4px}
+  .cap-list li{font-size:11.5px;line-height:1.62;color:var(--titanium);padding-left:11px;position:relative}
+  .cap-list li::before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:#C0C4CB}
+  .cap-list li b{color:var(--ink);font-weight:600}
+  .cap-list li em{font-style:normal;color:var(--ember)}
+  .cap-list li u{text-decoration:none;color:#2D5BE0;font-weight:600}
+
+  /* ============ phone frame ============ */
+  .phone{width:354px;padding:7px;border-radius:54px;background:linear-gradient(170deg,#34363c,#0d0e11 40%);box-shadow:0 34px 60px -24px rgba(17,17,20,.42), inset 0 1px 0 rgba(255,255,255,.28);flex:none}
+  .screen{
+    position:relative;width:340px;height:739px;border-radius:47px;overflow:hidden;color:var(--ink);
+    background:
+      radial-gradient(110% 62% at 8% 0%, var(--air-ice) 0%, rgba(228,236,244,0) 62%),
+      radial-gradient(85% 55% at 100% 4%, var(--air-silver) 0%, rgba(241,238,234,0) 58%),
+      radial-gradient(85% 55% at 6% 100%, var(--air-mint) 0%, rgba(227,240,234,0) 58%),
+      var(--air);
+    font-variant-numeric:tabular-nums;
+  }
+  .statusbar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;justify-content:space-between;padding:8px 26px 0;z-index:20;font-size:11px;font-weight:600;color:var(--ink)}
+  .sb-r{display:flex;align-items:center;gap:5px;opacity:.88}
+  .sb-r svg{height:10px;width:auto;display:block}
+
+  .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+
+  /* glass & ink */
+  .glass{
+    background:linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.60));
+    -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:0 10px 22px -8px rgba(17,17,20,.20), inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 .5px rgba(17,17,20,.07);
+    border-radius:999px;
+  }
+  .inkbtn{
+    background:linear-gradient(180deg, rgba(34,34,40,.93), rgba(17,17,20,.90));
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 12px 24px -8px rgba(17,17,20,.46), inset 0 1px 0 rgba(255,255,255,.22);
+    border-radius:999px; color:#fff;
+  }
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.86));
+    border-radius:22px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.95), inset 0 -.5px 0 rgba(17,17,20,.05), 0 12px 26px -14px rgba(17,17,20,.24), 0 0 0 .5px rgba(17,17,20,.07);
+    padding:11px;
+  }
+  .card.list{padding:2px 12px}
+  .card.tight{padding:5px 12px}
+  .tile{background:var(--tile);border-radius:10px}
+
+  /* header */
+  .scroll{position:absolute;inset:0;padding:0 13px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-end;padding:36px 2px 4px;flex:none}
+  .cap{font-size:10.5px;color:var(--titanium);font-weight:500;margin-bottom:2px;line-height:1.3}
+  .hdr h1{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.08}
+  .hdr-r{display:flex;gap:6px;padding-bottom:1px}
+  .cbtn{display:flex;align-items:center;justify-content:center;flex:none;color:var(--ink);cursor:default}
+  .cbtn.sm{width:30px;height:30px}
+  .cbtn.md{width:40px;height:40px}
+  .cbtn.lg{width:50px;height:50px}
+  .cbtn.md .ic{width:17px;height:17px}
+  .cbtn.lg .ic{width:20px;height:20px}
+  .cbtn.sm .ic{width:13px;height:13px}
+
+  /* tab bar */
+  .tabbar{display:flex;align-items:center;gap:2px;height:54px;padding:4px;border-radius:27px;position:relative;z-index:6}
+  .tab{flex:1;height:46px;border-radius:23px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--titanium)}
+  .tab .ic{width:19px;height:19px;stroke-width:1.6}
+  .tab span{font-size:9.5px;font-weight:600;line-height:1}
+  .tab.on{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 5px 12px -5px rgba(17,17,20,.26), inset 0 1px 0 #fff}
+  .dock-simple{position:absolute;left:13px;right:13px;bottom:10px;z-index:8}
+
+  /* ============ generate screen ============ */
+  .art{position:relative;height:372px;border-radius:12px;overflow:hidden;
+    background:
+      radial-gradient(170px 120px at 20% 26%, #DDE8F2 0%, rgba(221,232,242,0) 70%),
+      radial-gradient(220px 160px at 82% 80%, #D9EAE2 0%, rgba(217,234,226,0) 72%),
+      radial-gradient(140px 110px at 10% 92%, #EFE7DE 0%, rgba(239,231,222,0) 70%),
+      linear-gradient(162deg, #EBF0F6 0%, #D5DFE8 56%, #E3EBE7 100%);
+  }
+  .art::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-8%;height:64%;
+    background:linear-gradient(180deg, rgba(17,17,20,.05), rgba(17,17,20,.20));
+    clip-path:polygon(0 100%,0 66%,16% 40%,32% 62%,50% 24%,68% 56%,84% 36%,100% 64%,100% 100%);}
+  .art::after{content:"";position:absolute;right:20%;top:13%;width:46px;height:46px;border-radius:50%;
+    background:rgba(255,255,255,.9);box-shadow:0 0 34px 6px rgba(255,255,255,.75);}
+  .meta-row{display:flex;justify-content:space-between;align-items:center;padding:8px 3px 0;font-size:10px;color:var(--t2);font-weight:500}
+  .gen-dock{position:absolute;left:0;right:0;bottom:0;padding:0 13px 10px;display:flex;flex-direction:column;gap:8px;z-index:8}
+  .prompt-row{display:flex;gap:7px;align-items:stretch}
+  .input{flex:1;height:46px;border-radius:23px;display:flex;align-items:center;padding:0 16px;font-size:12.5px;color:var(--t2);min-width:0}
+  .input span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .paste-btn{height:46px;border-radius:23px;display:flex;align-items:center;gap:5px;padding:0 12px;font-size:11px;font-weight:600;color:var(--ink);flex:none}
+  .paste-btn .ic{width:14px;height:14px;stroke-width:1.8}
+  .gen-row{display:flex;gap:7px;align-items:center}
+  .gen-btn{flex:1;height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:600;letter-spacing:.03em}
+  .gen-btn .ic{width:16px;height:16px}
+  .model-line{display:flex;align-items:center;justify-content:center;height:32px}
+  .model-chip{height:32px;border-radius:16px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;font-size:10.5px;color:var(--titanium);font-weight:500;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 14px -8px rgba(17,17,20,.22), inset 0 1px 0 #fff, 0 0 0 .5px rgba(17,17,20,.06);max-width:100%}
+  .model-chip b{color:var(--ink);font-weight:600;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:152px}
+  .model-chip .ic{width:13px;height:13px;color:var(--ink)}
+  .model-chip .ic.last{width:11px;height:11px;color:var(--t2)}
+
+  /* ============ sheet / dim ============ */
+  .scrim{position:absolute;inset:0;background:rgba(17,17,20,.20);z-index:3}
+  .sheet{position:absolute;left:0;right:0;top:42px;bottom:0;z-index:5;border-radius:30px 30px 0 0;
+    background:linear-gradient(180deg, rgba(248,249,251,.94), rgba(243,244,247,.97));
+    -webkit-backdrop-filter:blur(26px) saturate(1.4); backdrop-filter:blur(26px) saturate(1.4);
+    box-shadow:0 -20px 50px -12px rgba(17,17,20,.26), inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 .5px rgba(17,17,20,.08);
+    display:flex;flex-direction:column;padding:0 13px 10px;overflow:hidden}
+  .sheet.model-sheet{top:208px}
+  .handle{width:36px;height:4px;border-radius:2px;background:rgba(17,17,20,.18);margin:8px auto 4px;flex:none}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 6px;flex:none}
+  .sh-title{font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .sheet-body{flex:1;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .g{display:flex;flex-direction:column;gap:4px}
+  .g-label{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--titanium);padding:0 3px}
+  .anum{width:15px;height:15px;border-radius:50%;background:var(--ink);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .lrow{display:flex;align-items:center;gap:8px;height:30px;font-size:11.5px;color:var(--ink);position:relative;min-width:0}
+  .lrow + .lrow::before{content:"";position:absolute;left:0;right:0;top:0;height:.5px;background:var(--hair)}
+  .rl{color:var(--ink);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rv{color:var(--titanium);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:158px;font-weight:500}
+  .lrow .chev-r,.lrow .chev-d{width:12px;height:12px;color:var(--t2)}
+  .chev-d{width:12px;height:12px;color:var(--t2)}
+  .sw{width:38px;height:22px;border-radius:11px;background:#E1E3E8;position:relative;flex:none;box-shadow:inset 0 0 0 .5px rgba(17,17,20,.08)}
+  .sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(17,17,20,.28)}
+  .sw.on{background:#2E9E6B}
+  .sw.on i{left:18px}
+  .node-row{height:32px}
+  .node-t{font-size:11.5px;font-weight:700;flex:1}
+  .jade-chip{font-size:9.5px;font-weight:700;color:var(--jade);background:var(--jade-wash);border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .lrow.lora{height:28px}
+  .lname{flex:1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .val-chip{background:var(--tile);border-radius:999px;padding:3px 8px;font-size:10px;font-weight:700;color:var(--ink);flex:none}
+  .del-btn{width:22px;height:22px;border-radius:50%;background:var(--ember-wash);color:var(--ember);display:flex;align-items:center;justify-content:center;flex:none;border:none}
+  .del-btn .ic{width:10px;height:10px;stroke-width:2.2}
+  .add-row{height:34px}
+  .add-btn{flex:1;height:27px;border-radius:14px;background:var(--tile);color:var(--ink);border:none;display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;font-weight:600}
+  .add-btn .ic{width:12px;height:12px}
+  .chips-row{display:flex;gap:5px;margin:3px 0 3px}
+  .chip{flex:1;height:26px;border-radius:13px;background:var(--tile);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:600;color:var(--ink)}
+  .chip.on{background:var(--ink);color:#fff}
+  .cap2{font-size:10px;color:var(--t2);font-weight:500}
+  .sizes-cap{padding:0 1px 3px}
+
+  /* model switch list */
+  .mrow{display:flex;align-items:center;gap:9px;height:52px;position:relative;min-width:0}
+  .mrow + .mrow::before{content:"";position:absolute;left:41px;right:0;top:0;height:.5px;background:var(--hair)}
+  .icon-well{width:32px;height:32px;border-radius:9px;background:var(--tile);display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+  .icon-well .ic{width:15px;height:15px}
+  .mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .mtxt b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtxt span{font-size:10px;color:var(--t2);font-weight:500}
+  .radio{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.3px #C6C9D0;flex:none}
+  .radio.on{background:var(--ink);box-shadow:none;color:#fff;display:flex;align-items:center;justify-content:center}
+  .radio.on .ic{width:10px;height:10px;stroke-width:2.8}
+  .hint-line{font-size:10px;color:var(--t2);text-align:center;padding:2px 0}
+
+  /* ============ library ============ */
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 6px}
+  .ch-t{font-size:14px;font-weight:700}
+  .ch-a{font-size:11px;font-weight:600;color:var(--ink);opacity:.85}
+  .wf-row{display:flex;align-items:center;gap:9px;height:54px;position:relative}
+  .wf-row + .wf-row::before{content:"";position:absolute;left:41px;right:0;top:0;height:.5px;background:var(--hair)}
+  .wf-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .wf-txt b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wf-txt span{font-size:10px;color:var(--t2);font-weight:500}
+  .cur-chip{font-size:9px;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:3px 8px;flex:none}
+  .wf-row .chev-r{width:12px;height:12px}
+
+  /* ============ settings ============ */
+  .srow{display:flex;align-items:center;gap:9px;height:50px;position:relative}
+  .srow + .srow::before{content:"";position:absolute;left:41px;right:0;top:0;height:.5px;background:var(--hair)}
+  .stxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .stxt b{font-size:12.5px;font-weight:500;color:var(--ink)}
+  .stxt span{font-size:10px;color:var(--t2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sv{font-size:11px;color:var(--titanium);font-weight:500;white-space:nowrap}
+
+  /* ============ gallery ============ */
+  .waterfall{display:flex;gap:8px;padding-top:2px}
+  .wcol{flex:1;display:flex;flex-direction:column;gap:8px}
+  .wimg{position:relative;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(17,17,20,.07)}
+  .wimg::before{content:"";position:absolute;inset:0;background:radial-gradient(70px 46px at 72% 22%, rgba(255,255,255,.72), rgba(255,255,255,0) 72%)}
+  .wa{background:linear-gradient(160deg,#DCE8F4,#C9D9E7)}
+  .wb{background:linear-gradient(160deg,#E7EEE7,#CFE0D4)}
+  .wc{background:linear-gradient(160deg,#F0EAE2,#E0D5C8)}
+  .wd{background:linear-gradient(160deg,#E3E3EE,#D0D2E2)}
+  .we{background:linear-gradient(160deg,#DCE9EC,#C7DAE0)}
+  .sel{position:absolute;top:7px;right:7px;width:18px;height:18px;border-radius:50%;border:1.3px solid rgba(255,255,255,.95);background:rgba(17,17,20,.16);display:flex;align-items:center;justify-content:center;color:#fff}
+  .sel .ic{width:10px;height:10px;stroke-width:2.4}
+  .sel.on{background:var(--ink);border-color:var(--ink)}
+  .sel-bar{position:absolute;left:13px;right:13px;bottom:76px;z-index:9;display:flex;gap:8px}
+  .act-btn{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap;padding:0 10px;min-width:0}
+  .act-btn .ic{width:15px;height:15px;stroke-width:1.8}
+  .act-btn.danger{color:var(--ember)}
+  .act-btn.danger .ic{color:var(--ember)}
+
+  /* ============ viewer (large image) ============ */
+  .v-top{position:absolute;top:40px;left:13px;right:13px;z-index:9;display:flex;align-items:center;justify-content:space-between}
+  .v-count{font-size:11.5px;font-weight:600;color:var(--titanium);letter-spacing:.02em}
+  .v-count b{color:var(--ink)}
+  .v-stage{position:absolute;top:92px;left:13px;right:13px;bottom:118px;border-radius:22px;overflow:hidden;
+    box-shadow:0 16px 36px -18px rgba(17,17,20,.32), inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 .5px rgba(17,17,20,.08);
+    background:
+      radial-gradient(200px 150px at 24% 26%, #DCE7F3 0%, rgba(220,231,243,0) 70%),
+      radial-gradient(240px 190px at 82% 78%, #D6E7DF 0%, rgba(214,231,223,0) 72%),
+      linear-gradient(160deg,#E9EEF4,#D3DEE8 60%,#E0E8E3);
+  }
+  .v-stage::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-6%;height:58%;
+    background:linear-gradient(180deg, rgba(17,17,20,.05), rgba(17,17,20,.20));
+    clip-path:polygon(0 100%,0 66%,16% 40%,32% 62%,50% 24%,68% 56%,84% 36%,100% 64%,100% 100%);}
+  .v-stage::after{content:"";position:absolute;right:18%;top:12%;width:52px;height:52px;border-radius:50%;
+    background:rgba(255,255,255,.9);box-shadow:0 0 36px 6px rgba(255,255,255,.75);}
+  .v-meta{position:absolute;left:13px;right:13px;bottom:64px;z-index:9;height:42px;border-radius:21px;display:flex;align-items:center;gap:5px;padding:0 5px 0 11px}
+  .vm-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--ink);white-space:nowrap;flex:none}
+  .vm-chip .ic{width:12px;height:12px;color:var(--titanium)}
+  .vm-sep{width:.5px;height:14px;background:var(--hair);flex:none}
+  .vm-prompt{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:5px}
+  .vm-txt{font-size:10px;color:var(--t2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vm-copy{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+  .vm-copy .ic{width:13px;height:13px}
+  .v-actions{position:absolute;left:13px;right:13px;bottom:10px;z-index:9;display:flex;gap:8px}
+
+  /* ============ panels ============ */
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;margin-top:40px}
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.82));
+    border-radius:26px;padding:22px 24px;
+    box-shadow:inset 0 1px 0 #fff, 0 16px 34px -24px rgba(17,17,20,.30), 0 0 0 .5px rgba(17,17,20,.07);
+  }
+  .panel h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
+  .panel .psub{font-size:11px;color:var(--t2);line-height:1.6;margin-bottom:14px}
+  .panel h3{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--titanium);margin:16px 0 8px}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw-item{display:flex;flex-direction:column;gap:4px;width:74px}
+  .sw-item i{display:block;height:34px;border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 .5px rgba(17,17,20,.12)}
+  .sw-item b{font-size:10.5px;font-weight:600}
+  .sw-item span{font-size:9.5px;color:var(--t2)}
+  .rule-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .rule-list li{font-size:11.5px;line-height:1.65;color:var(--titanium)}
+  .rule-list li b{color:var(--ink);font-weight:600}
+  .navbar-demo{display:flex;align-items:center;gap:2px;border-radius:27px;padding:4px;height:54px}
+  .nb{flex:1;height:46px;border-radius:23px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--titanium);font-size:9.5px;font-weight:600;position:relative}
+  .nb .ic{width:19px;height:19px;stroke-width:1.6}
+  .nb.on{background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 5px 12px -5px rgba(17,17,20,.26), inset 0 1px 0 #fff}
+  .nb.gone{color:#B4B8C0}
+  .nb.gone::after{content:"→ 齿轮";position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);font-size:8.5px;color:var(--ember);white-space:nowrap;font-weight:700}
+  .cmp-cap{font-size:10.5px;color:var(--t2);line-height:1.6;margin:8px 2px 0}
+  .cmp-wrap{padding-bottom:14px}
+  .check{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .check li{display:flex;gap:9px;font-size:11.5px;color:var(--titanium);line-height:1.6}
+  .check li b{color:var(--ink);font-weight:600}
+  .ok{flex:none;width:15px;height:15px;border-radius:50%;background:var(--ink);color:#fff;font-size:8.5px;display:flex;align-items:center;justify-content:center;margin-top:2px;font-weight:700}
+  .ok.new{background:#3B6CF6}
+  .ok.stay{background:transparent;box-shadow:inset 0 0 0 .8px #C4C7CE;color:var(--titanium)}
+  .q-list{list-style:none;display:flex;flex-direction:column;gap:11px}
+  .q-list li{font-size:11.5px;line-height:1.65;color:var(--titanium)}
+  .q-list li b{color:var(--ink);font-weight:600}
+  .rec{display:inline-block;margin-left:3px;font-size:9.5px;color:#fff;background:var(--ink);border-radius:999px;padding:1px 8px;font-weight:600;white-space:nowrap}
+  .rec.blue{background:#3B6CF6}
+  /* img2img mini demo */
+  .mini-frame{position:relative;height:132px;border-radius:18px;overflow:hidden;
+    background:
+      radial-gradient(120px 90px at 18% 24%, #DDE8F2 0%, rgba(221,232,242,0) 70%),
+      linear-gradient(160deg,#EBF0F6,#D5DFE8 60%,#E3EBE7);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), 0 0 0 .5px rgba(17,17,20,.08)}
+  .mini-slot{position:absolute;left:10px;bottom:10px;height:44px;border-radius:22px;display:flex;align-items:center;gap:6px;padding:0 8px 0 6px}
+  .mini-thumb{width:32px;height:32px;border-radius:10px;background:linear-gradient(150deg,#C9D7E5,#DDE5EE);display:flex;align-items:center;justify-content:center;color:var(--ink);box-shadow:inset 0 0 0 .5px rgba(17,17,20,.08)}
+  .mini-thumb .ic{width:14px;height:14px;opacity:.75}
+  .mini-add{width:32px;height:32px;border-radius:10px;background:var(--tile);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .mini-add .ic{width:13px;height:13px}
+  .mini-slot .mlab{font-size:10.5px;font-weight:600;color:var(--ink);padding:0 2px}
+  .mini-slot .mx{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--titanium)}
+  .mini-slot .mx .ic{width:11px;height:11px}
+  .mini-frame.plain{height:64px;display:flex;align-items:center;justify-content:center;background:var(--tile);box-shadow:none}
+  .mini-none{font-size:11px;color:var(--t2);font-weight:500}
+
+  footer{margin-top:34px;text-align:center;font-size:10.5px;color:var(--t2);line-height:1.7}
+
+  @media (max-width:820px){
+    body{padding:26px 14px 44px}
+    h1{font-size:24px}
+    .phone{transform:scale(.92);transform-origin:top center}
+  }
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M2.8 12h2.6M18.6 12h2.6M4.9 19.1l1.9-1.9M17.2 6.8l1.9-1.9"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.8 4.6L17.4 9.4l-4.6 1.8L11 15.8l-1.8-4.6L4.6 9.4l4.6-1.8z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="M21 16l-5-4.5L7 20"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.5h8.5L19.5 7.5v13a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5v-16A1.5 1.5 0 0 1 6 2.5z"/><path d="M14.5 2.5v5h5"/><path d="M8 13h8M8 16.5h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V4h6v2M6 6l.9 14h10.2l.9-14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checksq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5.2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9c5.2-4.7 13.8-4.7 19 0M5.8 12.4c3.4-3 9-3 12.4 0M9.2 15.8c1.5-1.3 4.1-1.3 5.6 0"/><circle cx="12" cy="19" r=".9"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2.5"/><path d="M21.5 11.5v3"/><path d="M7 12.5l2.2-3v3.4h1.8L9 16v-3.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2.5"/><path d="M6.5 16.5h.01M9.5 16.5h.01"/><path d="M5.5 13l3-8h7l3 8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M4.5 20h15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="kicker"><i></i>UI Reset · Liquid Glass · Review Board v3</div>
+    <h1>UI 重置效果图（待确认 · v3）</h1>
+    <p class="sub">按 <b>DESIGN.md「iOS 26 Liquid Glass」</b> 设计语言；本版更新：<b>相册多选新增「下载到手机」、大图页左下载/右删除、生成页预览图放大、参考图口仅图生图显示、基座模型可快捷切换</b>。仍只画版式，确认后再改代码；只借鉴设计语言，不使用任何 Apple 商标、Logo 或素材。</p>
+    <div class="meta-strip">
+      <span>比例校准 <b>402 × 874pt → 340 × 739px</b></span>
+      <span>卡片圆角 <b>26pt → 22px</b></span>
+      <span>大标题 <b>32pt → 26px</b></span>
+      <span>预览图 <b>292 → 372px</b></span>
+      <span>字体 <b>SF Pro / PingFang</b></span>
+    </div>
+  </header>
+
+  <div class="legend">
+    <span><i class="dot ink"></i>已有改版</span>
+    <span><i class="dot new"></i>本轮新增 / 更新</span>
+    <span><i class="dot gray"></i>保留 · 不动</span>
+    <span><i class="dot ember"></i>破坏性操作入口</span>
+    <span>序号 ①–⑦ 为审阅标注，非界面元素</span>
+  </div>
+
+  <div class="board">
+
+    <!-- ================= ① 生成页 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll">
+          <header class="hdr">
+            <div>
+              <div class="cap">ComfyUI · 已连接</div>
+              <h1>生成</h1>
+            </div>
+            <div class="hdr-r">
+              <button class="glass cbtn md"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            </div>
+          </header>
+
+          <div class="card">
+            <div class="art"></div>
+            <div class="meta-row"><span>12:32 · 1024 × 1024 · 4 张</span><span>seed 88201734</span></div>
+          </div>
+        </div>
+
+        <div class="gen-dock">
+          <div class="prompt-row">
+            <div class="glass input"><span>输入提示词…</span></div>
+            <button class="glass paste-btn">
+              <svg class="ic"><use href="#i-clip"/></svg>
+              <span>清空粘贴</span>
+            </button>
+          </div>
+          <div class="gen-row">
+            <div class="inkbtn gen-btn"><svg class="ic"><use href="#i-spark"/></svg><span>生成</span></div>
+            <button class="glass cbtn lg"><svg class="ic"><use href="#i-gear"/></svg></button>
+          </div>
+          <div class="model-line">
+            <button class="model-chip">
+              <svg class="ic"><use href="#i-cpu"/></svg>
+              <span>基座模型</span>
+              <b>flux1-dev.safetensors</b>
+              <svg class="ic last"><use href="#i-chev-d"/></svg>
+            </button>
+          </div>
+          <nav class="glass tabbar">
+            <div class="tab on"><svg class="ic"><use href="#i-spark"/></svg><span>生成</span></div>
+            <div class="tab"><svg class="ic"><use href="#i-folder"/></svg><span>库</span></div>
+            <div class="tab"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></div>
+            <div class="tab"><svg class="ic"><use href="#i-image"/></svg><span>相册</span></div>
+          </nav>
+        </div>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>① 生成页</b><span class="tag upd">预览图放大</span><span class="tag upd">模型可切换</span></div>
+        <ul class="cap-list">
+          <li><u>更新</u>：预览图放大 <b>292 → 372px</b>（约 +27%），去掉参考图卡后图片区更完整</li>
+          <li><u>更新</u>：基座模型行改为<b>可点胶囊</b>（玻璃小胶囊 + cpu 图标 + ▾）→ 点开 ③ 快捷切换</li>
+          <li><b>提示词输入（玻璃胶囊）＋ 右侧独立「清空并粘贴」按钮</b> → 墨色胶囊「生成」＋ 玻璃圆齿轮</li>
+          <li><b>文生图不出现参考图输入口</b>；图生图时才出现（见下方「参考图输入口 · 仅图生图显示」）</li>
+          <li><em>已去掉</em>：提示词上方相册入口、抽取（骰子）条、提示词库条、高级抽卡条</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ② 齿轮弹层 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll" style="filter:blur(1px)">
+          <header class="hdr">
+            <div><div class="cap">ComfyUI · 已连接</div><h1>生成</h1></div>
+          </header>
+          <div class="card"><div class="art" style="height:300px"></div></div>
+        </div>
+        <div class="scrim"></div>
+
+        <div class="sheet">
+          <div class="handle"></div>
+          <div class="sheet-head">
+            <span class="sh-title">更多设置</span>
+            <button class="glass cbtn sm"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="sheet-body">
+
+            <div class="g">
+              <div class="g-label"><span class="anum">1</span>即时预览</div>
+              <div class="card tight">
+                <div class="lrow"><span class="rl">即时预览</span><span class="sw on"><i></i></span></div>
+              </div>
+            </div>
+
+            <div class="g">
+              <div class="g-label"><span class="anum">2</span>模型</div>
+              <div class="card list">
+                <div class="lrow"><span class="rl">扩散模型</span><span class="rv">flux1-dev.safetensors</span><svg class="ic chev-d"><use href="#i-chev-d"/></svg></div>
+                <div class="lrow"><span class="rl">文本编码器</span><span class="rv">clip_l.safetensors</span><svg class="ic chev-d"><use href="#i-chev-d"/></svg></div>
+                <div class="lrow"><span class="rl">VAE</span><span class="rv">ae.safetensors</span><svg class="ic chev-d"><use href="#i-chev-d"/></svg></div>
+                <div class="lrow"><span class="rl">LoRA 开关</span><span class="sw on"><i></i></span></div>
+              </div>
+            </div>
+
+            <div class="g">
+              <div class="g-label"><span class="anum">3</span>LoRA 栈</div>
+              <div class="card list">
+                <div class="lrow node-row">
+                  <span class="node-t">LoraManager 节点</span>
+                  <span class="jade-chip">2 个</span>
+                  <svg class="ic chev-d"><use href="#i-chev-d"/></svg>
+                </div>
+                <div class="lrow lora">
+                  <span class="lname">style/add_detail.safetensors</span>
+                  <span class="val-chip">0.60</span>
+                  <button class="del-btn"><svg class="ic"><use href="#i-x"/></svg></button>
+                </div>
+                <div class="lrow lora">
+                  <span class="lname">film/grain.safetensors</span>
+                  <span class="val-chip">0.35</span>
+                  <button class="del-btn"><svg class="ic"><use href="#i-x"/></svg></button>
+                </div>
+                <div class="lrow add-row">
+                  <button class="add-btn"><svg class="ic"><use href="#i-plus"/></svg>添加 LoRA · 目录树 / 搜索</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="g">
+              <div class="g-label"><span class="anum">4</span>尺寸和张数</div>
+              <div class="card tight">
+                <div class="lrow"><span class="rl">尺寸</span><span class="rv" style="color:var(--ink);font-weight:600;font-size:11.5px">1024 × 1024</span><svg class="ic chev-d"><use href="#i-chev-d"/></svg></div>
+                <div class="chips-row">
+                  <span class="chip">1</span><span class="chip on">4</span><span class="chip">6</span><span class="chip">8</span>
+                </div>
+                <div class="cap2 sizes-cap">共 4 张</div>
+              </div>
+            </div>
+
+            <div class="g">
+              <div class="g-label"><span class="anum">5</span>其他内容</div>
+              <div class="card list">
+                <div class="lrow"><span class="rl">采样参数</span><span class="rv">steps 8 · cfg 1.0 · euler</span><svg class="ic chev-r"><use href="#i-chev-r"/></svg></div>
+                <div class="lrow"><span class="rl">种子</span><span class="rv">随机</span><svg class="ic chev-r"><use href="#i-chev-r"/></svg></div>
+                <div class="lrow"><span class="rl">高级参数</span><span class="rv">4 项</span><svg class="ic chev-d"><use href="#i-chev-d"/></svg></div>
+                <div class="lrow"><span class="rl">恢复默认</span><svg class="ic chev-r"><use href="#i-chev-r"/></svg></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>② 齿轮弹层「更多设置」</b><span class="tag new">改版</span></div>
+        <ul class="cap-list">
+          <li>顺序固定：<b>① 即时预览 → ② 模型 → ③ LoRA 栈 → ④ 尺寸和张数 → ⑤ 其他内容</b></li>
+          <li>「模型和采样」页整体并入；LoRA 删除用 ember，仅破坏性操作</li>
+          <li>⑤ 其他内容：采样参数 → 种子 → 高级参数（折叠）→ 恢复默认</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ③ 切换基座模型 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll" style="filter:blur(1px)">
+          <header class="hdr">
+            <div><div class="cap">ComfyUI · 已连接</div><h1>生成</h1></div>
+          </header>
+          <div class="card"><div class="art" style="height:300px"></div></div>
+        </div>
+        <div class="scrim"></div>
+
+        <div class="sheet model-sheet">
+          <div class="handle"></div>
+          <div class="sheet-head">
+            <span class="sh-title">切换基座模型</span>
+            <button class="glass cbtn sm"><svg class="ic"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="sheet-body">
+            <div class="cap" style="padding:0 3px">服务器可用扩散模型 · 4 个</div>
+            <div class="card list">
+              <div class="mrow">
+                <div class="icon-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                <div class="mtxt"><b>flux1-dev.safetensors</b><span>当前使用 · UNET</span></div>
+                <span class="radio on"><svg class="ic"><use href="#i-check"/></svg></span>
+              </div>
+              <div class="mrow">
+                <div class="icon-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                <div class="mtxt"><b>flux1-schnell.safetensors</b><span>快速 4 步 · UNET</span></div>
+                <span class="radio"></span>
+              </div>
+              <div class="mrow">
+                <div class="icon-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                <div class="mtxt"><b>sdxl-base-1.0.safetensors</b><span>SDXL · UNET</span></div>
+                <span class="radio"></span>
+              </div>
+              <div class="mrow">
+                <div class="icon-well"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                <div class="mtxt"><b>sd3.5-large.safetensors</b><span>SD3.5 · MMDiT</span></div>
+                <span class="radio"></span>
+              </div>
+            </div>
+            <div class="hint-line">点一行立即切换当前工作流的扩散模型；列表随服务器模型刷新</div>
+          </div>
+        </div>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>③ 切换基座模型</b><span class="tag upd">本轮新增</span></div>
+        <ul class="cap-list">
+          <li>点生成页的<b>基座模型胶囊</b>打开半屏弹层：模型列表 + 当前项墨色勾选圆</li>
+          <li>点一行即切换；当前的基座模型名同步回生成页的胶囊显示</li>
+          <li>与 ② 齿轮弹层的「模型 · 扩散模型」指向同一个值，两处保持一致</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ④ 工作流页 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll">
+          <header class="hdr">
+            <div>
+              <div class="cap">已导入 3 个</div>
+              <h1>工作流</h1>
+            </div>
+            <div class="hdr-r">
+              <button class="glass cbtn md"><svg class="ic"><use href="#i-plus"/></svg></button>
+            </div>
+          </header>
+
+          <div class="card list">
+            <div class="card-head"><span class="ch-t">工作流</span><span class="ch-a">导入工作流</span></div>
+
+            <div class="wf-row">
+              <div class="icon-well"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="wf-txt"><b>MOSS大师8步工作流</b><span>当前使用 · 8 步</span></div>
+              <span class="cur-chip">当前</span>
+            </div>
+            <div class="wf-row">
+              <div class="icon-well"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="wf-txt"><b>我的文生图 · 512</b><span>12 月 10 日导入</span></div>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="wf-row">
+              <div class="icon-well"><svg class="ic"><use href="#i-file"/></svg></div>
+              <div class="wf-txt"><b>产品海报 v3</b><span>12 月 08 日导入</span></div>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+
+          <div class="hint-line">长按可重命名 / 删除</div>
+        </div>
+
+        <nav class="glass tabbar dock-simple">
+          <div class="tab"><svg class="ic"><use href="#i-spark"/></svg><span>生成</span></div>
+          <div class="tab on"><svg class="ic"><use href="#i-folder"/></svg><span>库</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-image"/></svg><span>相册</span></div>
+        </nav>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>④ 工作流 / 库页</b><span class="tag new">改版</span></div>
+        <ul class="cap-list">
+          <li>只保留一张「工作流」白卡：<b>导入工作流 + 导入列表</b>，当前项用墨色「当前」胶囊</li>
+          <li><em>已删除</em>：内置工作流分组、已删除内置墓碑行、整个「提示词库」卡片</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ⑤ 设置页 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll">
+          <header class="hdr">
+            <div><h1>设置</h1></div>
+          </header>
+
+          <div class="card list">
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-wifi"/></svg></div>
+              <div class="stxt"><b>连接</b><span>服务器 · 已连接</span></div>
+              <span class="sv">192.168.1.20:8188</span>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-battery"/></svg></div>
+              <div class="stxt"><b>电池优化</b><span>已允许后台运行</span></div>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+
+          <div class="card list">
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-sun"/></svg></div>
+              <div class="stxt"><b>外观</b></div>
+              <span class="sv">跟随系统</span>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-drive"/></svg></div>
+              <div class="stxt"><b>存储与缓存</b></div>
+              <span class="sv">128 MB</span>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-msg"/></svg></div>
+              <div class="stxt"><b>反馈</b></div>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+            <div class="srow">
+              <div class="icon-well"><svg class="ic"><use href="#i-info"/></svg></div>
+              <div class="stxt"><b>关于</b></div>
+              <span class="sv">1.0</span>
+              <svg class="ic chev-r"><use href="#i-chev-r"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <nav class="glass tabbar dock-simple">
+          <div class="tab"><svg class="ic"><use href="#i-spark"/></svg><span>生成</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-folder"/></svg><span>库</span></div>
+          <div class="tab on"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-image"/></svg><span>相册</span></div>
+        </nav>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>⑤ 设置页</b><span class="tag same">结构与条目不动</span></div>
+        <ul class="cap-list">
+          <li>条目、分组、顺序完全保持：连接 / 电池优化 / 外观 / 存储与缓存 / 反馈 / 关于</li>
+          <li>仅跟随全局视觉语言换成 air + 白卡 + 玻璃圆按钮</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ⑥ 相册 · 多选 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="scroll">
+          <header class="hdr">
+            <div>
+              <div class="cap">ComfyUI · output</div>
+              <h1>相册</h1>
+            </div>
+            <div class="hdr-r">
+              <button class="glass cbtn md"><svg class="ic"><use href="#i-checksq"/></svg></button>
+              <button class="glass cbtn md"><svg class="ic"><use href="#i-refresh"/></svg></button>
+            </div>
+          </header>
+
+          <div class="waterfall">
+            <div class="wcol">
+              <div class="wimg wa" style="height:112px"><span class="sel"></span></div>
+              <div class="wimg wb" style="height:84px"><span class="sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="wimg wc" style="height:126px"><span class="sel"></span></div>
+              <div class="wimg wd" style="height:78px"></div>
+              <div class="wimg we" style="height:104px"><span class="sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="wimg wa" style="height:86px"><span class="sel"></span></div>
+            </div>
+            <div class="wcol">
+              <div class="wimg we" style="height:82px"><span class="sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="wimg wd" style="height:118px"><span class="sel"></span></div>
+              <div class="wimg wa" style="height:96px"><span class="sel on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+              <div class="wimg wb" style="height:92px"></div>
+              <div class="wimg wc" style="height:100px"><span class="sel"></span></div>
+              <div class="wimg wd" style="height:96px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sel-bar">
+          <button class="glass act-btn"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+          <button class="glass act-btn danger"><svg class="ic"><use href="#i-trash"/></svg>移入待删除 · 3</button>
+        </div>
+
+        <nav class="glass tabbar dock-simple">
+          <div class="tab"><svg class="ic"><use href="#i-spark"/></svg><span>生成</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-folder"/></svg><span>库</span></div>
+          <div class="tab"><svg class="ic"><use href="#i-gear"/></svg><span>设置</span></div>
+          <div class="tab on"><svg class="ic"><use href="#i-image"/></svg><span>相册</span></div>
+        </nav>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>⑥ 相册 · 多选态</b><span class="tag upd">本轮更新</span></div>
+        <ul class="cap-list">
+          <li><u>更新</u>：<b>多选阶段点图片＝勾选 / 取消</b>，不再进入大图</li>
+          <li><u>更新</u>：工具栏两个胶囊——左 <b>「下载到手机」</b>（保存选中图片到手机相册）、右 <b>「移入待删除」</b></li>
+          <li>未进入多选时（浏览态）点缩略图仍进大图，多选由右上按钮进入</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- ================= ⑦ 相册 · 大图 ================= -->
+    <figure class="ph">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="sb-r">
+            <svg viewBox="0 0 18 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg>
+            <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2C5.2 1 10.8 1 14.5 4.2M4 7c2.4-2 5.6-2 8 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg viewBox="0 0 27 12" fill="none"><rect x=".8" y=".8" width="22" height="10.4" rx="3.2" stroke="currentColor" stroke-opacity=".4" stroke-width="1.1"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8" fill="currentColor"/><path d="M24.6 4.2v3.6" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+
+        <div class="v-top">
+          <button class="glass cbtn md"><svg class="ic"><use href="#i-chev-l"/></svg></button>
+          <div class="v-count"><b>3</b> / 898</div>
+          <span style="width:40px"></span>
+        </div>
+
+        <div class="v-stage"></div>
+
+        <div class="glass v-meta">
+          <span class="vm-chip"><svg class="ic"><use href="#i-cpu"/></svg>flux1-dev</span>
+          <span class="vm-sep"></span>
+          <span class="vm-chip">LoRA × 2</span>
+          <span class="vm-sep"></span>
+          <div class="vm-prompt">
+            <span class="vm-txt">雪山脚下的橘猫，清晨柔光…</span>
+            <button class="glass vm-copy"><svg class="ic"><use href="#i-copy"/></svg></button>
+          </div>
+        </div>
+
+        <div class="v-actions">
+          <button class="glass act-btn"><svg class="ic"><use href="#i-download"/></svg>下载到手机</button>
+          <button class="glass act-btn danger"><svg class="ic"><use href="#i-trash"/></svg>移入待删除</button>
+        </div>
+      </div></div>
+
+      <figcaption>
+        <div class="cap-head"><b>⑦ 相册 · 大图查看</b><span class="tag upd">本轮更新</span></div>
+        <ul class="cap-list">
+          <li><u>更新</u>：底部新操作条——<b>左「下载到手机」、右「移入待删除」</b>；原有顶栏删除按钮移到这里</li>
+          <li>保留：顶栏返回圆 + 页码、左右滑翻页、双指缩放</li>
+          <li>保留参数条：基座 / LoRA 数 / 提示词（一键复制）</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+  </div>
+
+  <!-- ================= 说明面板 ================= -->
+  <div class="info-grid">
+
+    <div class="panel">
+      <h2>本轮 UI 更新清单（v2 → v3）</h2>
+      <p class="psub">仍只改版式示意，未动任何代码；确认后先落 UI 再补功能。</p>
+      <ul class="check">
+        <li><span class="ok new">1</span><span><b>相册 · 多选</b>：点图片＝勾选（不进入大图）；工具栏新增「下载到手机」，与「移入待删除」并排（左下载 / 右删除）</span></li>
+        <li><span class="ok new">2</span><span><b>相册 · 大图</b>：新增下载；操作条改为左「下载到手机」右「移入待删除」（ember）</span></li>
+        <li><span class="ok new">3</span><span><b>生成页</b>：预览图放大 292 → 372px</span></li>
+        <li><span class="ok new">4</span><span><b>参考图输入口</b>：仅图生图工作流出现；文生图整行不出现（见下图）</span></li>
+        <li><span class="ok new">5</span><span><b>基座模型</b>：从纯展示文字变为可点胶囊，点开「切换基座模型」半屏列表（③）</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>参考图输入口 · 仅图生图显示</h2>
+      <p class="psub">判定条件：当前工作流存在图像 / 参考图输入。文生图工作流下整行不渲染、不占位。</p>
+      <h3>图生图工作流 · 图片区左下角</h3>
+      <div class="mini-frame">
+        <div class="glass mini-slot">
+          <div class="mini-thumb"><svg class="ic"><use href="#i-image"/></svg></div>
+          <div class="mini-add"><svg class="ic"><use href="#i-plus"/></svg></div>
+          <span class="mlab">参考图</span>
+          <span class="mx"><svg class="ic"><use href="#i-x"/></svg></span>
+        </div>
+      </div>
+      <p class="cmp-cap">槽：缩略图（点开换图）+ 加号（相册 / 图库）+ 标题 + 清除。为空或文生图时不显示。</p>
+      <h3>文生图工作流</h3>
+      <div class="mini-frame plain"><span class="mini-none">不出现参考图输入口 —— 同 ① 生成页</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>设计语言校准</h2>
+      <p class="psub">来自 stringers.io 的 Apple 灵感 DESIGN.md（iOS 26 Liquid Glass），仅取设计语言；不含 Apple 商标、Logo 与原业务素材。</p>
+
+      <h3>色彩 TOKENS</h3>
+      <div class="swatches">
+        <div class="sw-item"><i style="background:#F3F4F6"></i><b>air</b><span>#F3F4F6</span></div>
+        <div class="sw-item"><i style="background:#E4ECF4"></i><b>air-ice</b><span>#E4ECF4</span></div>
+        <div class="sw-item"><i style="background:#111114"></i><b>ink</b><span>#111114</span></div>
+        <div class="sw-item"><i style="background:#63636A"></i><b>titanium</b><span>#63636A</span></div>
+        <div class="sw-item"><i style="background:#1A9E6F"></i><b>jade</b><span>#1A9E6F</span></div>
+        <div class="sw-item"><i style="background:#D9480F"></i><b>ember</b><span>#D9480F</span></div>
+      </div>
+
+      <h3>规则摘要</h3>
+      <ul class="rule-list">
+        <li><b>两层结构</b>：air 网底 + 近不透明白卡；玻璃只做控件（圆钮 / 胶囊 / 输入条 / Tab），不做玻璃卡。</li>
+        <li><b>色彩</b>：文字只用 ink / titanium；jade 仅正向数值 / 计数；ember 仅破坏性操作（移入待删除）；无 #0071E3 / #007AFF。</li>
+        <li><b>字体</b>：SF Pro / PingFang；大标题 32 Bold、卡标题 17 semibold、正文 15、说明 13；数字等宽。</li>
+        <li><b>圆角</b>：卡片 26 → 内嵌 tile 12 → 图标井 9；按钮为胶囊 / 44 圆。同心：内半径 = 外半径 − 内边距。</li>
+        <li><b>主操作</b>：每屏唯一一个墨色玻璃胶囊（「生成」）；下载 / 删除等次要操作走玻璃胶囊。</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>底部导航：5 个 Tab → 4 个 Tab</h2>
+      <p class="psub">「模型和采样」功能搬进齿轮弹层后，这个 Tab 重复；按推荐删掉。</p>
+      <h3>现状 · 5 个</h3>
+      <div class="cmp-wrap">
+        <div class="glass navbar-demo">
+          <div class="nb on"><svg class="ic"><use href="#i-spark"/></svg>生成</div>
+          <div class="nb"><svg class="ic"><use href="#i-folder"/></svg>库</div>
+          <div class="nb gone"><svg class="ic"><use href="#i-gear"/></svg>模型</div>
+          <div class="nb"><svg class="ic"><use href="#i-gear"/></svg>设置</div>
+          <div class="nb"><svg class="ic"><use href="#i-image"/></svg>相册</div>
+        </div>
+      </div>
+      <h3>改后 · 4 个</h3>
+      <div class="cmp-wrap">
+        <div class="glass navbar-demo">
+          <div class="nb on"><svg class="ic"><use href="#i-spark"/></svg>生成</div>
+          <div class="nb"><svg class="ic"><use href="#i-folder"/></svg>库</div>
+          <div class="nb"><svg class="ic"><use href="#i-gear"/></svg>设置</div>
+          <div class="nb"><svg class="ic"><use href="#i-image"/></svg>相册</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>确认点（v3 更新后）</h2>
+      <ol class="q-list">
+        <li><b>A. 底栏 4 个 Tab</b>（生成 / 库 / 设置 / 相册）：沿用上版推荐，删除「模型」Tab；如保留请说。</li>
+        <li><b>B. 相册「下载到手机」</b>：保存到系统相册（Pictures/ComfyWorkbench，原图 PNG/JPEG），多选与单张大图共用同一逻辑。<span class="rec blue">待确认</span></li>
+        <li><b>C. 大图页按钮位置</b>：按「底部左右双按钮：左下载、右删除」画；若要放顶栏（右上左下载 / 右删除）也可改。</li>
+        <li><b>D. 参考图输入口位置</b>：按现状放在图片区左下角（槽胶囊）；如想做成输入框上方固定一行也可改。</li>
+        <li><b>E. 齿轮弹层「其他内容」</b>：采样参数 → 种子 → 高级（折叠）→ 恢复默认；骰子条与提示词预览条沿用上版决定移除。</li>
+      </ol>
+      <p class="cmp-cap">确认后顺序：先落 UI（新视觉、版式、顺序、移除入口、下载 / 切换入口的界面）→ 再落功能（高级抽卡、内置工作流、提示词库数据删除；保存到相册与模型切换逻辑）。</p>
+    </div>
+
+  </div>
+
+  <footer>
+    参考规范：stringers.io/brands/md/apple.md · 参考图：stringers.io/brands/refs-zh/apple.jpg<br>
+    UI Reset 效果图 v3 · 只借鉴设计语言，不使用任何 Apple 商标、Logo 与原业务素材 · 待确认后实施
+  </footer>
+</div>
+</body>
+</html>

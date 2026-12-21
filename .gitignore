@@ -1,0 +1,30 @@
+# 运行时产物
+_logs/
+.workbuddy/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.miora
+
+# Android 构建产物与本地配置（源码由 git subtree 导入）
+comfy-workbench-android/.gradle/
+comfy-workbench-android/.kotlin/
+comfy-workbench-android/.cxx/
+comfy-workbench-android/build/
+comfy-workbench-android/app/build/
+comfy-workbench-android/local.properties
+comfy-workbench-android/keystore.properties
+comfy-workbench-android/keystore/
+comfy-workbench-android/.idea/
+comfy-workbench-android/captures/
+comfy-workbench-android/_emu/
+comfy-workbench-android/_grok_logs/
+*.jks
+*.keystore
+*.iml
+local.properties
+
+# 系统文件
+.DS_Store
+Thumbs.db
