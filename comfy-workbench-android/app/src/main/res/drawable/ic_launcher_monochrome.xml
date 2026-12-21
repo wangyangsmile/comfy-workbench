@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Comfy 1.0 mark, monochrome variant: the same C ring and spark as the
+         foreground, without the tile, so the launcher can tint a clean silhouette. -->
+    <path
+        android:pathData="M63.64,65.49 A15,15 0 1 1 63.64,42.51"
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.5" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,44 Q56.2,51.8 64,54 Q56.2,56.2 54,64 Q51.8,56.2 44,54 Q51.8,51.8 54,44Z" />
+</vector>
