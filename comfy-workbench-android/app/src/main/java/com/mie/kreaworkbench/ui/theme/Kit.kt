@@ -1,7 +1,6 @@
 package com.mie.kreaworkbench.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -10,194 +9,136 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 三套正式界面语言（r1.3.2 主题重做）：
- * - APPLE  默认：air 底 + 白卡 + 墨色胶囊（原 GLASS / 旧 CLASSIC 兼容都走它）。
- * - CLAUDE 暖象牙纸面：宋体标题/导语、发丝线、衬线数字、clay 星芒、每屏一个墨黑实心块。
- * - FUJI   相纸底 + 哑黑机身 + 胶片盒绿实面 + 红色指示标，硬边小圆角、拉丁刻字/等宽读数。
+ * 单一设计令牌层（v2.4.0）：全 App 只剩一套简洁实心浅色——
+ * 暖纸底、白卡、沉底、墨绿主色、暖陶次点缀、墨字、发丝描边；
+ * 无透明玻璃、无蓝色、不分深浅（强制浅色）。
  *
- * 只读 token 都从这里取，别在页面里散落写死色值。
+ * 公开 API 名字（kitPaper/kitCard/isClaude 等）全部保留，以免页面编译断裂；
+ * 内部恒返回 demo 令牌。isClaude/isFuji/isBrandKit 恒 false，
+ * 页面里的品牌分支因此永不命中，可在后续清理时整段删除。
  */
 enum class KitKind { APPLE, CLAUDE, FUJI }
 
-/** 纯映射（可单测）：CLAUDE → CLAUDE，FUJIFILM → FUJI，Apple / 旧 classic 兼容 → APPLE。 */
-fun kitKindOf(kind: ThemeKind): KitKind = when (kind) {
-    ThemeKind.CLAUDE -> KitKind.CLAUDE
-    ThemeKind.FUJIFILM -> KitKind.FUJI
-    else -> KitKind.APPLE
-}
+/** 纯映射（兼容保留）：恒 APPLE，与 [resolveThemeKind] 的单一回落一致。 */
+@Suppress("UNUSED_PARAMETER")
+fun kitKindOf(kind: ThemeKind): KitKind = KitKind.APPLE
 
 @Composable
 @ReadOnlyComposable
-fun kitKind(): KitKind = kitKindOf(LocalThemeKind.current)
+fun kitKind(): KitKind = KitKind.APPLE
 
 @Composable
 @ReadOnlyComposable
-fun isClaude(): Boolean = kitKind() == KitKind.CLAUDE
+fun isClaude(): Boolean = false
 
 @Composable
 @ReadOnlyComposable
-fun isFuji(): Boolean = kitKind() == KitKind.FUJI
+fun isFuji(): Boolean = false
 
-/** 是否是新做的两套品牌主题之一（需要走新组件版式的分支）。 */
+/** 品牌主题已砍，恒 false。 */
 @Composable
 @ReadOnlyComposable
-fun isBrandKit(): Boolean = kitKind() != KitKind.APPLE
+fun isBrandKit(): Boolean = false
 
-@Composable
-@ReadOnlyComposable
-private fun dark(): Boolean = LocalIsDark.current
+// ---- demo 令牌（唯一来源；GalleryPalette 与之对齐） ----
+val DemoPaper = Color(0xFFF6F3EC)
+val DemoCard = Color(0xFFFFFFFF)
+val DemoSunk = Color(0xFFEFEBE3)
+val DemoAccent = Color(0xFF1F4D3A)
+val DemoWarm = Color(0xFFC4622D)
+val DemoInk = Color(0xFF23201B)
+val DemoInk2 = Color(0xFF7A7468)
+val DemoHairline = Color(0xFFE7E0D2)
+val DemoDanger = Color(0xFFB33A2B)
+/** 墨绿浅底（选中芯片/徽标底）。 */
+val DemoAccentWash = Color(0xFFE2EFE7)
+/** 暖陶浅底（次点缀徽标底）。 */
+val DemoWarmWash = Color(0xFFF7E8DE)
 
 // ---- 纸 / 面 ----
 @Composable
 @ReadOnlyComposable
-fun kitPaper(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) ClaudeCanvasDark else ClaudeCanvas
-    KitKind.FUJI -> if (dark()) Color(0xFF141413) else FujiPaper
-    KitKind.APPLE -> MaterialTheme.colorScheme.background
-}
-
-/** 卡片 / 分组面：Claude 白纸卡；Fuji 比相纸深一档的哑光面。 */
-@Composable
-@ReadOnlyComposable
-fun kitCard(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFF22201C) else ClaudeSurface
-    KitKind.FUJI -> if (dark()) Color(0xFF1F1F1D) else FujiPaper2
-    KitKind.APPLE -> MaterialTheme.colorScheme.surface
-}
-
-/** 下沉面：Claude 浅米灰（芯片/图标井）；Fuji 相纸再深一档。 */
-@Composable
-@ReadOnlyComposable
-fun kitSunk(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFF2C2A26) else ClaudeSunk
-    KitKind.FUJI -> if (dark()) Color(0xFF282825) else Color(0xFFE0DDD4)
-    KitKind.APPLE -> MaterialTheme.colorScheme.surfaceVariant
-}
-
-// ---- 墨色三级 ----
-@Composable
-@ReadOnlyComposable
-fun kitInk(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFFF5F0E8) else ClaudeInk
-    KitKind.FUJI -> if (dark()) FujiEngraving else FujiInk
-    KitKind.APPLE -> MaterialTheme.colorScheme.onSurface
-}
+fun kitPaper(): Color = DemoPaper
 
 @Composable
 @ReadOnlyComposable
-fun kitInk2(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFFC9C5BD) else ClaudeSecondary
-    KitKind.FUJI -> if (dark()) Color(0xFFB8B7B0) else FujiInk2
-    KitKind.APPLE -> MaterialTheme.colorScheme.onSurfaceVariant
-}
+fun kitCard(): Color = DemoCard
+
+/** 下沉面：搜索框、未选中分段、参数格。 */
+@Composable
+@ReadOnlyComposable
+fun kitSunk(): Color = DemoSunk
+
+// ---- 墨色 ----
+@Composable
+@ReadOnlyComposable
+fun kitInk(): Color = DemoInk
 
 @Composable
 @ReadOnlyComposable
-fun kitInk3(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFF9C978D) else ClaudeTertiary
-    KitKind.FUJI -> if (dark()) Color(0xFF8A8883) else FujiInk3
-    KitKind.APPLE -> MaterialTheme.colorScheme.outline
-}
+fun kitInk2(): Color = DemoInk2
+
+/** 三级文字与次要同色（demo 只有两档墨色）。 */
+@Composable
+@ReadOnlyComposable
+fun kitInk3(): Color = DemoInk2
 
 @Composable
 @ReadOnlyComposable
-fun kitHairline(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) Color(0xFF34322D) else ClaudeHairline
-    KitKind.FUJI -> if (dark()) Color(0xFF34342F) else FujiHairline
-    KitKind.APPLE -> MaterialTheme.colorScheme.outlineVariant
-}
+fun kitHairline(): Color = DemoHairline
 
 // ---- 强调 / 危险 ----
-/** Claude = clay 陶土（只做星芒/选中）；Fuji = 胶片绿（盒面实底与正向）。 */
+/** 主色墨绿。 */
 @Composable
 @ReadOnlyComposable
-fun kitAccent(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) ClaudeClayLight else ClaudeClay
-    KitKind.FUJI -> if (dark()) FujiGreenLight else FujiGreen
-    KitKind.APPLE -> MaterialTheme.colorScheme.primary
-}
+fun kitAccent(): Color = DemoAccent
 
 @Composable
 @ReadOnlyComposable
-fun kitDanger(): Color = when (kitKind()) {
-    KitKind.CLAUDE -> if (dark()) ClaudeClayLight else Color(0xFFB5573D)
-    KitKind.FUJI -> if (dark()) Color(0xFFFF5C6E) else FujiRed
-    KitKind.APPLE -> MaterialTheme.colorScheme.error
-}
-
-/** 图库删除提示的语义色（与旧 GlassDanger 兼容）。 */
-@Composable
-@ReadOnlyComposable
-fun kitOnAccent(): Color = when (kitKind()) {
-    KitKind.FUJI -> FujiEngraving
-    KitKind.CLAUDE -> if (dark()) ClaudeInk else ClaudeCanvas
-    KitKind.APPLE -> MaterialTheme.colorScheme.onPrimary
-}
-
-/** Fuji 哑黑机身面（顶盖 / EVF 板 / 片边 / 黑键）。Claude 用它做每屏唯一墨黑实面。 */
-@Composable
-@ReadOnlyComposable
-fun kitBody(): Color = when (kitKind()) {
-    KitKind.FUJI -> Color(0xFF161616)
-    KitKind.CLAUDE -> if (dark()) Color(0xFFF5F0E8) else ClaudeInk
-    KitKind.APPLE -> MaterialTheme.colorScheme.primary
-}
+fun kitDanger(): Color = DemoDanger
 
 @Composable
 @ReadOnlyComposable
-fun kitBodyOn(): Color = when (kitKind()) {
-    KitKind.FUJI -> FujiEngraving
-    KitKind.CLAUDE -> if (dark()) ClaudeInk else ClaudeCanvas
-    KitKind.APPLE -> MaterialTheme.colorScheme.onPrimary
-}
+fun kitOnAccent(): Color = Color.White
 
-// ---- 形状 ----
-/** 卡片圆角：Claude 14（大卡 16）、Fuji 3 硬边；Apple 维持 Material large。 */
+/** 实心主操作面：墨绿。 */
 @Composable
 @ReadOnlyComposable
-fun kitCardShape(): RoundedCornerShape = when (kitKind()) {
-    KitKind.CLAUDE -> RoundedCornerShape(16.dp)
-    KitKind.FUJI -> RoundedCornerShape(3.dp)
-    KitKind.APPLE -> RoundedCornerShape(20.dp)
-}
-
-/** 控件圆角：Claude 14、Fuji 3；Apple 胶囊由调用方自己给。 */
-@Composable
-@ReadOnlyComposable
-fun kitControlShape(): RoundedCornerShape = when (kitKind()) {
-    KitKind.CLAUDE -> RoundedCornerShape(14.dp)
-    KitKind.FUJI -> RoundedCornerShape(3.dp)
-    KitKind.APPLE -> RoundedCornerShape(22.dp)
-}
+fun kitBody(): Color = DemoAccent
 
 @Composable
 @ReadOnlyComposable
-fun kitSheetShape(): RoundedCornerShape = when (kitKind()) {
-    KitKind.CLAUDE -> RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-    KitKind.FUJI -> RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-    KitKind.APPLE -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-}
+fun kitBodyOn(): Color = Color.White
 
-// ---- 字体 ----
-/** Claude 的「说话声」：宋体；其余走系统黑体。 */
+// ---- 形状（demo：卡片 16 / 按钮 12 / 小控件 10 / 抽屉顶角 20） ----
 @Composable
 @ReadOnlyComposable
-fun kitSerif(): FontFamily = if (kitKind() == KitKind.CLAUDE) FontFamily.Serif else FontFamily.Default
+fun kitCardShape(): RoundedCornerShape = RoundedCornerShape(16.dp)
 
-/** 计量/读数：Claude 衬线数字（Georgia 不可用，回落 Serif）；Fuji 等宽拉丁。 */
+/** 按钮圆角 12。 */
 @Composable
 @ReadOnlyComposable
-fun kitNumeric(): FontFamily = when (kitKind()) {
-    KitKind.CLAUDE -> FontFamily.Serif
-    KitKind.FUJI -> FontFamily.Monospace
-    KitKind.APPLE -> FontFamily.Default
-}
-
-/** 刻字/大写标签字体（Fuji 用等宽拉丁；中文不进此字体）。 */
-@Composable
-@ReadOnlyComposable
-fun kitEngrave(): FontFamily = if (kitKind() == KitKind.FUJI) FontFamily.SansSerif else FontFamily.Default
+fun kitControlShape(): RoundedCornerShape = RoundedCornerShape(12.dp)
 
 @Composable
 @ReadOnlyComposable
-fun kitHeaderSize(): Dp = if (kitKind() == KitKind.CLAUDE) 29.dp else 27.dp
+fun kitSheetShape(): RoundedCornerShape =
+    RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+
+// ---- 字体（恒系统默认） ----
+@Composable
+@ReadOnlyComposable
+fun kitSerif(): FontFamily = FontFamily.Default
+
+@Composable
+@ReadOnlyComposable
+fun kitNumeric(): FontFamily = FontFamily.Default
+
+@Composable
+@ReadOnlyComposable
+fun kitEngrave(): FontFamily = FontFamily.Default
+
+/** 页标题字号档 22（demo 字号 22/17/15/13/11）。 */
+@Composable
+@ReadOnlyComposable
+fun kitHeaderSize(): Dp = 22.dp

@@ -38,11 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +75,8 @@ import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.locale.str
 import com.mie.kreaworkbench.ui.theme.SystemBarAppearance
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * 大图页：左右滑动翻页 + 缩放 + 星级评分 + 生图参数 + 移入待删除。
@@ -253,7 +253,7 @@ fun AssetViewerScreen(
             }
 
             // 图片 stage：信息区展开时占上半屏，隐藏 chrome / 放大时占满
-            val stageShape = RoundedCornerShape(22.dp)
+            val stageShape = RoundedCornerShape(16.dp)
             Box(
                 Modifier
                     .weight(if (showInfo) 1.05f else 1f)
@@ -286,7 +286,7 @@ fun AssetViewerScreen(
                             .align(Alignment.TopStart)
                             .padding(10.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(kindBg.copy(alpha = 0.92f))
+                            .background(kindBg)
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                     ) {
                         Text(
@@ -296,7 +296,7 @@ fun AssetViewerScreen(
                                 kind.label
                             },
                             color = kindFg,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -433,23 +433,22 @@ private fun ViewerActionPill(
     onClick: () -> Unit,
 ) {
     val pill = RoundedCornerShape(50)
-    val alpha = if (enabled) 1f else 0.5f
     Row(
         modifier
             .height(46.dp)
             .clip(pill)
-            .background(bg.copy(alpha = alpha), pill)
-            .border(1.dp, border.copy(alpha = alpha), pill)
+            .background(if (enabled) bg else GalleryPalette.Sunk, pill)
+            .border(1.dp, if (enabled) border else GalleryPalette.Hairline, pill)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = fg.copy(alpha = alpha), modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = null, tint = if (enabled) fg else GalleryPalette.Ink2, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             text,
-            color = fg.copy(alpha = alpha),
-            fontSize = 12.5.sp,
+            color = if (enabled) fg else GalleryPalette.Ink2,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -462,7 +461,7 @@ private fun ViewerActionPill(
  */
 @Composable
 private fun RatingStrip(rating: Int, onRate: (Int) -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -475,7 +474,7 @@ private fun RatingStrip(rating: Int, onRate: (Int) -> Unit) {
         Text(
             stringResource(R.string.gal_rating),
             color = GalleryPalette.Ink2,
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.width(6.dp))
@@ -494,7 +493,7 @@ private fun RatingStrip(rating: Int, onRate: (Int) -> Unit) {
                 Icon(
                     Lucide.Star,
                     contentDescription = stringResource(R.string.gallery_rate_star, i),
-                    tint = if (lit) GalleryPalette.Star else GalleryPalette.Ink3.copy(alpha = 0.45f),
+                    tint = if (lit) GalleryPalette.Star else GalleryPalette.Ink3,
                     modifier = Modifier.size(21.dp),
                 )
             }
@@ -503,7 +502,7 @@ private fun RatingStrip(rating: Int, onRate: (Int) -> Unit) {
         Text(
             if (rating > 0) "$rating / 5" else stringResource(R.string.gal_rating_unrated),
             color = if (rating > 0) GalleryPalette.Terracotta else GalleryPalette.Ink3,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -520,7 +519,7 @@ private fun GenerationInfoCard(
     asset: RemoteAsset,
     onCopy: (String, Int) -> Unit,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     var negativeExpanded by remember(asset.id) { mutableStateOf(false) }
     Column(
         Modifier
@@ -544,7 +543,7 @@ private fun GenerationInfoCard(
                 Text(
                     stringResource(R.string.viewer_meta_loading),
                     color = GalleryPalette.Ink3,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                 )
             }
             meta.isEmpty -> {
@@ -552,7 +551,7 @@ private fun GenerationInfoCard(
                 Text(
                     stringResource(R.string.viewer_meta_empty),
                     color = GalleryPalette.Ink3,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     lineHeight = 18.sp,
                 )
             }
@@ -563,7 +562,7 @@ private fun GenerationInfoCard(
                     Text(
                         stringResource(R.string.viewer_meta_no_checkpoint),
                         color = GalleryPalette.Ink3,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                     )
                 } else {
                     meta.checkpoints.forEach { checkpoint ->
@@ -579,7 +578,7 @@ private fun GenerationInfoCard(
                                 Text(
                                     checkpoint.name,
                                     color = GalleryPalette.DeepGreen,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     fontFamily = FontFamily.Monospace,
                                     lineHeight = 17.sp,
@@ -595,7 +594,7 @@ private fun GenerationInfoCard(
                     Text(
                         stringResource(R.string.viewer_meta_no_lora),
                         color = GalleryPalette.Ink3,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                     )
                 } else {
                     meta.loras.forEachIndexed { index, lora ->
@@ -617,7 +616,7 @@ private fun GenerationInfoCard(
                                 Text(
                                     lora.displayName,
                                     color = GalleryPalette.Ink,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -626,7 +625,7 @@ private fun GenerationInfoCard(
                                     Text(
                                         lora.name,
                                         color = GalleryPalette.Ink3,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -692,7 +691,7 @@ private fun GenerationInfoCard(
                                     Text(
                                         label,
                                         color = GalleryPalette.Ink3,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                     )
@@ -700,7 +699,7 @@ private fun GenerationInfoCard(
                                     Text(
                                         value,
                                         color = GalleryPalette.Ink,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -726,7 +725,7 @@ private fun GenerationInfoCard(
                             Text(
                                 text,
                                 color = GalleryPalette.Ink,
-                                fontSize = 12.5.sp,
+                                fontSize = 13.sp,
                                 lineHeight = 19.sp,
                             )
                         }
@@ -783,7 +782,7 @@ private fun GenerationInfoCard(
                                     Text(
                                         text,
                                         color = GalleryPalette.Ink2,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 13.sp,
                                         lineHeight = 19.sp,
                                     )
                                 }
@@ -834,7 +833,7 @@ private fun CopyPill(label: String, onClick: () -> Unit) {
         Text(
             label,
             color = GalleryPalette.DeepGreen,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
@@ -894,7 +893,7 @@ private fun VersionStrip(
                         Text(
                             stringResource(R.string.gal_versions_cover),
                             color = Color.White,
-                            fontSize = 8.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )

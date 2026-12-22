@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,11 +52,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -66,6 +63,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.core.view.WindowCompat
@@ -96,14 +94,10 @@ import com.mie.kreaworkbench.data.db.JobRow
 import com.mie.kreaworkbench.data.regenerateBody
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
-import com.mie.kreaworkbench.ui.components.GlassDanger
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.LocalGlassDismiss
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.SaveToLibrarySheet
-import com.mie.kreaworkbench.ui.components.glass
-import com.mie.kreaworkbench.ui.components.hazeSourceIfEnabled
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.theme.PhotoBackdrop
 import com.mie.kreaworkbench.ui.theme.PhotoOnBackdrop
@@ -121,6 +115,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.math.abs
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitDanger
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -181,7 +180,7 @@ fun ViewerScreen(
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
     CompositionLocalProvider(LocalContentColor provides PhotoOnBackdrop) {
-        // r46：看图页整页压在照片上，经典主题里页内文字/图标仍保持白字。
+        // 看图页保留黑底沉浸；操作栏为实心白条（见下方顶/底栏）。
         CompositionLocalProvider(LocalOverPhoto provides true) {
         Box(Modifier.fillMaxSize().background(PhotoBackdrop.copy(alpha = bgAlpha))) {
             HorizontalPager(
@@ -189,7 +188,6 @@ fun ViewerScreen(
                 userScrollEnabled = !zoomed && pull == 0f,
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSourceIfEnabled()
                     .graphicsLayer { translationY = pull },
             ) { page ->
                 val row = rows[page]
@@ -232,18 +230,18 @@ fun ViewerScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .glass(Color.Black.copy(alpha = 0.45f), tint = Color.Black.copy(alpha = 0.35f))
-                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)))
+                        .background(kitCard())
+                        .border(1.dp, kitHairline())
                         .statusBarsPadding()
                         .padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) { Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = PhotoOnBackdrop) }
+                    IconButton(onClick = onBack) { Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = kitInk()) }
                     Box(Modifier.weight(1f))
                     IconButton(onClick = { shareRow(context, current) }) {
-                        Icon(Lucide.Share2, stringResource(R.string.action_share), tint = PhotoOnBackdrop)
+                        Icon(Lucide.Share2, stringResource(R.string.action_share), tint = kitInk())
                     }
-                    IconButton(onClick = { info = true }) { Icon(Lucide.Info, stringResource(R.string.cd_info), tint = PhotoOnBackdrop) }
+                    IconButton(onClick = { info = true }) { Icon(Lucide.Info, stringResource(R.string.cd_info), tint = kitInk()) }
                 }
             }
             AnimatedVisibility(
@@ -255,8 +253,8 @@ fun ViewerScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .glass(Color.Black.copy(alpha = 0.45f), tint = Color.Black.copy(alpha = 0.35f))
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))))
+                        .background(kitCard())
+                        .border(1.dp, kitHairline())
                         .navigationBarsPadding()
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -282,7 +280,7 @@ fun ViewerScreen(
                             Icon(
                                 if (saved) Lucide.CircleCheck else Lucide.Download,
                                 if (saved) stringResource(R.string.saved_check) else stringResource(R.string.action_save_album),
-                                tint = PhotoOnBackdrop,
+                                tint = kitInk(),
                             )
                         }
                         // 收藏爱心（round34）：图和视频都能收藏；单行写完后 bump 一次 revision，
@@ -306,21 +304,21 @@ fun ViewerScreen(
                             Icon(
                                 Lucide.Heart,
                                 stringResource(if (current.favorite) R.string.gallery_fav_remove else R.string.gallery_fav_add),
-                                tint = if (current.favorite) GlassDanger else PhotoOnBackdrop,
+                                tint = if (current.favorite) kitDanger() else kitInk(),
                             )
                         }
                         if (canI2i && current.kind == "image") {
                             IconButton(onClick = { onUseForI2i(current.localPath) }) {
-                                Icon(Lucide.Palette, stringResource(R.string.viewer_to_i2i), tint = PhotoOnBackdrop)
+                                Icon(Lucide.Palette, stringResource(R.string.viewer_to_i2i), tint = kitInk())
                             }
                         }
                     }
                     if (canRegen) {
                         IconButton(onClick = { regenAsk = true }) {
-                            Icon(Lucide.RefreshCw, stringResource(R.string.viewer_regen), tint = PhotoOnBackdrop)
+                            Icon(Lucide.RefreshCw, stringResource(R.string.viewer_regen), tint = kitInk())
                         }
                     }
-                    IconButton(onClick = { confirm = true }) { Icon(Lucide.Trash2, stringResource(R.string.action_delete), tint = PhotoOnBackdrop) }
+                    IconButton(onClick = { confirm = true }) { Icon(Lucide.Trash2, stringResource(R.string.action_delete), tint = kitInk()) }
                 }
             }
         }
@@ -394,7 +392,7 @@ fun ViewerScreen(
                         rows = next
                         if (next.isEmpty()) onBack()
                     }
-                }) { Text(stringResource(R.string.action_delete), color = GlassDanger) }
+                }) { Text(stringResource(R.string.action_delete), color = kitDanger()) }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -445,12 +443,12 @@ private fun InfoSheet(row: ImageRow, onClose: () -> Unit) {
     var showSave by remember { mutableStateOf(false) }
     val maxPrompt = LocalConfiguration.current.screenHeightDp.dp * 0.45f
     // r27：弹层在玻璃层里，墨色固定白（不再跟主题色，否则浅色主题下深字压深底看不见）
-    val ink = ImmersiveInk
+    val ink = kitInk()
     val emptyPrompt = stringResource(R.string.prompt_empty)
     GlassBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             if (row.kind == "text") {
-                Text(stringResource(R.string.text_result), style = MaterialTheme.typography.titleSmall, color = ink)
+                Text(stringResource(R.string.text_result), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = ink)
                 Spacer(Modifier.height(8.dp))
                 SelectionContainer {
                     Column(Modifier.heightIn(max = maxPrompt).verticalScroll(rememberScrollState())) {
@@ -459,7 +457,7 @@ private fun InfoSheet(row: ImageRow, onClose: () -> Unit) {
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.label_prompt), style = MaterialTheme.typography.titleSmall, color = ink, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.label_prompt), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.weight(1f))
                     if (row.prompt.isNotBlank()) {
                         PromptAction(Lucide.Library, stringResource(R.string.action_library_add)) {
                             showSave = true
@@ -547,7 +545,7 @@ private fun PromptAction(icon: ImageVector, label: String, onClick: () -> Unit) 
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(label, fontSize = 13.sp)
     }
 }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -38,23 +35,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +51,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -86,22 +73,13 @@ import com.mie.kreaworkbench.ui.locale.AppLocale
 import com.mie.kreaworkbench.ui.components.CardGroup
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassCard
-import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.GlassDropdownMenu
 import com.mie.kreaworkbench.ui.components.GlassMenuItem
 import com.mie.kreaworkbench.ui.components.GroupedItem
-import com.mie.kreaworkbench.ui.components.ImmersiveHairline
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
-import com.mie.kreaworkbench.ui.components.LocalGlassChrome
 import com.mie.kreaworkbench.ui.components.LocalNetworkGuard
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.PrimaryButton
-import com.mie.kreaworkbench.ui.components.KitCard
-import com.mie.kreaworkbench.ui.components.KitKicker
-import com.mie.kreaworkbench.ui.components.KitSectionLabel
 import com.mie.kreaworkbench.ui.components.LargeBarScaffold
-import com.mie.kreaworkbench.ui.components.kitBoxRule
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.service.ForceClearOutcome
 import com.mie.kreaworkbench.ui.components.glassCheckboxColors
@@ -111,37 +89,19 @@ import com.mie.kreaworkbench.ui.components.glassTextFieldColors
 import com.mie.kreaworkbench.ui.components.rememberLocalNetworkGuard
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import com.mie.kreaworkbench.ui.theme.AppearanceRow
-import com.mie.kreaworkbench.ui.theme.ClaudeClay
-import com.mie.kreaworkbench.ui.theme.ClaudeHairline
-import com.mie.kreaworkbench.ui.theme.ClaudeInk
-import com.mie.kreaworkbench.ui.theme.FujiEngraving
-import com.mie.kreaworkbench.ui.theme.FujiGreen
-import com.mie.kreaworkbench.ui.theme.FujiHairline
-import com.mie.kreaworkbench.ui.theme.FujiRed
-import com.mie.kreaworkbench.ui.theme.LocalIsDark
-import com.mie.kreaworkbench.ui.theme.ThemeKind
-import com.mie.kreaworkbench.ui.theme.StyleChoices
 import com.mie.kreaworkbench.ui.theme.appearanceRows
-import com.mie.kreaworkbench.ui.theme.isBrandKit
-import com.mie.kreaworkbench.ui.theme.isClaude
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.isFuji
-import com.mie.kreaworkbench.ui.theme.kitAccent
-import com.mie.kreaworkbench.ui.theme.kitBody
-import com.mie.kreaworkbench.ui.theme.kitCard
 import com.mie.kreaworkbench.ui.theme.kitHairline
 import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitPaper
 import com.mie.kreaworkbench.ui.theme.kitInk2
-import com.mie.kreaworkbench.ui.theme.kitInk3
-import com.mie.kreaworkbench.ui.theme.kitNumeric
-import com.mie.kreaworkbench.ui.theme.kitSerif
-import com.mie.kreaworkbench.ui.theme.kitSunk
-import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.theme.resolveThemeKind
 import com.mie.kreaworkbench.util.BatteryKeep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.mie.kreaworkbench.ui.theme.kitDanger
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * 设置页二级页（round13 5.2）：连接 / 后台运行 / 外观与语言。
@@ -149,39 +109,22 @@ import kotlinx.coroutines.withContext
  * 后台页 = 简短说明 + 电池优化跳转（r13fix 去掉厂商专属入口）+ 出图通知；
  * 外观页 = 主题/语言/动态色/纯黑/模糊（语言切换的重启确认一并搬入）。
  *
- * r29：这几页压在共享背景上，铺一层和设置 tab 同档的薄纱（不是实心深底），
- * 顶栏走沉浸白字，卡片/列表换玻璃。主题、语言、开关的业务逻辑一行没动。
+ * v2.4.0：暖纸实心底 + 白卡分组，统一顶栏；语言、开关的业务逻辑一行没动。
  */
 
-/**
- * 设置二级页的薄纱：与设置 tab 的薄遮罩同一档（深色 0.48 / 浅色 0.52）。
- * 这一层**故意不是 hazeSource**——玻璃卡要模糊 AppNav 根那张共享背景，才看得出通透；
- * 若把深色底注册成模糊源，卡里只会糊出一块均匀的暗色，看着又变回素皮。
- */
-@Composable
-internal fun SettingsPageVeil(): Color =
-    if (isClassic()) {
-        pageBackground()
-    } else if (LocalIsDark.current) Color.Black.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.82f)
-
-/** 设置二级页共用外壳：薄纱 + 透明沉浸顶栏 + 玻璃语境（列表/分组标题走白字）。 */
+/** 设置二级页共用外壳：暖纸实心底 + 统一顶栏（返回钮 + 标题），无薄纱/玻璃。 */
 @Composable
 internal fun SettingsPageScaffold(
     title: String,
     onBack: () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(SettingsPageVeil()))
-        CompositionLocalProvider(LocalGlassChrome provides !isClassic()) {
-            LargeBarScaffold(
-                title = title,
-                onBack = onBack,
-                blur = true,
-                immersive = true,
-                content = content,
-            )
-        }
+    Box(Modifier.fillMaxSize().background(kitPaper())) {
+        LargeBarScaffold(
+            title = title,
+            onBack = onBack,
+            content = content,
+        )
     }
 }
 
@@ -261,7 +204,7 @@ fun ConnectionPage(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
         ) {
             // —— 当前连接 ——
             GlassCard {
@@ -288,7 +231,7 @@ fun ConnectionPage(
                         onDelete = { confirmDelete = it },
                     )
                     if (vm.ping.value.isNotBlank() && vm.ping.value != serverStatus) {
-                        Text(vm.ping.value, color = ImmersiveInkMuted, fontSize = 13.sp)
+                        Text(vm.ping.value, color = kitInk2(), fontSize = 13.sp)
                     }
                     LanBlockedRow(vm)
                     PingDetailBlock(vm)
@@ -325,8 +268,8 @@ fun ConnectionPage(
                 ) {
                     Text(
                         stringResource(R.string.lan_perm_hint),
-                        fontSize = 12.sp,
-                        color = ImmersiveInkMuted,
+                        fontSize = 13.sp,
+                        color = kitInk2(),
                         modifier = Modifier.clickable { guard.ensure(vm.url.value, true) {} },
                     )
                 }
@@ -375,7 +318,7 @@ fun ConnectionPage(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(R.string.auth_needed),
-                        color = GlassDanger,
+                        color = kitDanger(),
                         fontSize = 13.sp,
                     )
                 }
@@ -390,14 +333,14 @@ fun ConnectionPage(
                     onClick = { guard.ensure(vm.url.value, runEvenIfDenied = true) { vm.saveServer { editing = false } } },
                     enabled = vm.url.value.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ImmersiveInk),
-                    border = BorderStroke(1.dp, ImmersiveHairline),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()),
+                    border = BorderStroke(1.dp, kitHairline()),
                 ) {
                     Text(stringResource(R.string.action_save_server))
                 }
                 if (vm.ping.value.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(vm.ping.value, color = ImmersiveInkMuted, fontSize = 13.sp)
+                    Text(vm.ping.value, color = kitInk2(), fontSize = 13.sp)
                 }
                 LanBlockedRow(vm)
                 PingDetailBlock(vm)
@@ -417,7 +360,7 @@ fun ConnectionPage(
                     index = 0,
                     count = 1,
                     onClick = { forceCancelAsk = true },
-                    headline = { Text(stringResource(R.string.action_force_cancel_all), color = GlassDanger) },
+                    headline = { Text(stringResource(R.string.action_force_cancel_all), color = kitDanger()) },
                 )
             }
 
@@ -436,7 +379,7 @@ fun ConnectionPage(
                         vm.deleteServer(url)
                         confirmDelete = null
                     },
-                ) { Text(stringResource(R.string.action_delete), color = GlassDanger) }
+                ) { Text(stringResource(R.string.action_delete), color = kitDanger()) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) }
@@ -466,7 +409,7 @@ fun ConnectionPage(
                         }
                         forceCancelAsk = false
                     },
-                ) { Text(stringResource(R.string.action_ok), color = GlassDanger) }
+                ) { Text(stringResource(R.string.action_ok), color = kitDanger()) }
             },
             dismissButton = {
                 TextButton(onClick = { forceCancelAsk = false }) { Text(stringResource(R.string.action_cancel)) }
@@ -570,7 +513,7 @@ private fun GachaServerCard(
                 menuDescription = stringResource(R.string.action_pick_gacha),
             )
             if (vm.gachaPing.value.isNotBlank() && vm.gachaPing.value != status) {
-                Text(vm.gachaPing.value, color = ImmersiveInkMuted, fontSize = 13.sp)
+                Text(vm.gachaPing.value, color = kitInk2(), fontSize = 13.sp)
             }
         } else {
             Text(stringResource(R.string.gacha_url), fontWeight = FontWeight.Bold)
@@ -600,7 +543,7 @@ private fun GachaServerCard(
             }
             if (vm.gachaPing.value.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(vm.gachaPing.value, color = ImmersiveInkMuted, fontSize = 13.sp)
+                Text(vm.gachaPing.value, color = kitInk2(), fontSize = 13.sp)
             }
         }
     }
@@ -614,7 +557,7 @@ private fun LanBlockedRow(vm: AppSettingsModel) {
     TextButton(
         onClick = { com.mie.kreaworkbench.ui.components.openAppSettings(context) },
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+        colors = ButtonDefaults.textButtonColors(contentColor = kitInk()),
     ) {
         Text(stringResource(R.string.lan_perm_open_settings), maxLines = 1)
     }
@@ -631,7 +574,7 @@ private fun PingDetailBlock(vm: AppSettingsModel) {
         TextButton(
             onClick = { open = !open },
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInkMuted),
+            colors = ButtonDefaults.textButtonColors(contentColor = kitInk2()),
         ) {
             Text(stringResource(R.string.ping_detail_show), maxLines = 1)
         }
@@ -643,7 +586,7 @@ private fun PingDetailBlock(vm: AppSettingsModel) {
                     runCatching { cm?.setPrimaryClip(android.content.ClipData.newPlainText("detail", detail)) }
                 },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInkMuted),
+                colors = ButtonDefaults.textButtonColors(contentColor = kitInk2()),
             ) {
                 Text(stringResource(R.string.ping_detail_copy), maxLines = 1)
             }
@@ -651,7 +594,7 @@ private fun PingDetailBlock(vm: AppSettingsModel) {
     }
     if (open) {
         androidx.compose.foundation.text.selection.SelectionContainer {
-            Text(detail, fontSize = 11.sp, color = ImmersiveInkMuted)
+            Text(detail, fontSize = 11.sp, color = kitInk2())
         }
     }
 }
@@ -691,13 +634,13 @@ fun BackgroundPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
         ) {
             // 点开后的简短说明（round13 5.1）：不再罗列前台服务/WakeLock 等技术词
             Text(
                 stringResource(R.string.settings_battery_desc),
                 fontSize = 13.sp,
-                color = ImmersiveInkMuted,
+                color = kitInk2(),
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             )
             Spacer(Modifier.height(12.dp))
@@ -710,7 +653,7 @@ fun BackgroundPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                     supporting = {
                         Text(
                             stringResource(if (ignoring) R.string.battery_status_on else R.string.battery_status_off),
-                            color = ImmersiveInkMuted,
+                            color = kitInk2(),
                         )
                     },
                 )
@@ -739,70 +682,23 @@ fun BackgroundPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
+    // v2.4.0：风格切换与深色模式已下线（单一实心浅色），本页只剩语言。
+    // appearanceRows 已只返回 LANGUAGE，行渲染仍按它走，残留枚举值不渲染。
     val s by vm.settings.collectAsState()
     val context = LocalContext.current
     var pendingLang by remember { mutableStateOf<String?>(null) }
     val rows = appearanceRows(resolveThemeKind(s.uiStyle), Build.VERSION.SDK_INT)
-    val current = resolveThemeKind(s.uiStyle)
     SettingsPageScaffold(title = stringResource(R.string.group_look), onBack = onBack) { padding ->
-        if (isBrandKit()) {
-            val langTag = AppLocale.languageTagOrNull(context)
-                ?: AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            val selectedLang = when {
-                langTag.startsWith("zh") -> "zh"
-                langTag.startsWith("en") -> "en"
-                else -> "system"
-            }
-            BrandAppearance(
-                padding = padding,
-                current = current,
-                selectedLang = selectedLang,
-                onPickStyle = { vm.uiStyle(it) },
-                onPickLang = { pendingLang = it },
-            )
-        } else {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
         ) {
             CardGroup {
                 rows.forEachIndexed { index, row ->
                     when (row) {
-                        AppearanceRow.STYLE -> GroupedItem(
-                            index = index,
-                            count = rows.size,
-                            onClick = null,
-                            headline = { Text(stringResource(R.string.settings_style)) },
-                            supporting = {
-                                Row {
-                                    // r1.3.x：三种正式风格（Apple / Claude / Fujifilm）并列可选
-                                    StyleChoices.forEachIndexed { i, kind ->
-                                        FilterChip(
-                                            selected = current == kind,
-                                            onClick = { vm.uiStyle(kind) },
-                                            label = {
-                                                Text(
-                                                    stringResource(
-                                                        when (kind) {
-                                                            ThemeKind.CLAUDE -> R.string.style_claude
-                                                            ThemeKind.FUJIFILM -> R.string.style_fujifilm
-                                                            else -> R.string.style_glass
-                                                        },
-                                                    ),
-                                                )
-                                            },
-                                            modifier = Modifier
-                                                .padding(end = 8.dp, top = 4.dp)
-                                                .then(if (i == 0) Modifier else Modifier),
-                                            colors = glassChipColors(),
-                                        )
-                                    }
-                                }
-                            },
-                        )
                         AppearanceRow.LANGUAGE -> GroupedItem(
                             index = index,
                             count = rows.size,
@@ -833,11 +729,12 @@ fun AppearancePage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                                 }
                             },
                         )
+                        // 风格行已下线：appearanceRows 不再返回它，这里不渲染任何内容。
+                        AppearanceRow.STYLE -> Unit
                     }
                 }
             }
             Spacer(Modifier.height(24.dp + LocalExtraBottom.current))
-        }
         }
     }
     val chosen = pendingLang
@@ -895,7 +792,7 @@ private fun AddressMenuField(
             }
         },
         singleLine = true,
-        placeholder = { Text(placeholder, color = ImmersiveInkMuted) },
+        placeholder = { Text(placeholder, color = kitInk2()) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         colors = glassTextFieldColors(),
         trailingIcon = {
@@ -935,7 +832,7 @@ private fun ServerSummaryRow(
                 onClick = onTest,
                 enabled = !testing,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                colors = ButtonDefaults.textButtonColors(contentColor = kitInk()),
             ) {
                 Text(
                     stringResource(if (testing) R.string.settings_testing else R.string.settings_test),
@@ -953,8 +850,8 @@ private fun ServerSummaryRow(
         if (!status.isNullOrBlank()) {
             Text(
                 status,
-                fontSize = 12.sp,
-                color = ImmersiveInkMuted,
+                fontSize = 13.sp,
+                color = kitInk2(),
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
@@ -977,12 +874,12 @@ private fun AutoFindRow(lanOk: Boolean, onStart: () -> Unit) {
             onClick = onStart,
             enabled = lanOk,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+            colors = ButtonDefaults.textButtonColors(contentColor = kitInk()),
         ) {
             Text(stringResource(R.string.scan_action), maxLines = 1)
         }
         if (!lanOk) {
-            Text(stringResource(R.string.scan_need_wifi), fontSize = 12.sp, color = ImmersiveInkMuted)
+            Text(stringResource(R.string.scan_need_wifi), fontSize = 13.sp, color = kitInk2())
         }
     }
 }
@@ -1010,8 +907,8 @@ private fun LanScanDialog(
                     if (state.viaFallback && state.vpnActive) {
                         Text(
                             stringResource(R.string.scan_vpn_hint),
-                            fontSize = 12.sp,
-                            color = ImmersiveInkMuted,
+                            fontSize = 13.sp,
+                            color = kitInk2(),
                         )
                     }
                 } else if (state.hits.isEmpty()) {
@@ -1030,13 +927,13 @@ private fun LanScanDialog(
                                 hostPort(hit.url),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = ImmersiveInk,
+                                color = kitInk(),
                             )
                             if (hit.detail.isNotBlank()) {
                                 Text(
                                     hit.detail,
-                                    fontSize = 12.sp,
-                                    color = ImmersiveInkMuted,
+                                    fontSize = 13.sp,
+                                    color = kitInk2(),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1078,8 +975,8 @@ private fun ScanEmptyPoints(vpnActive: Boolean) {
         Text(stringResource(R.string.scan_empty_tail), fontSize = 13.sp)
         Text(
             stringResource(R.string.scan_empty_extra),
-            fontSize = 12.sp,
-            color = ImmersiveInkMuted,
+            fontSize = 13.sp,
+            color = kitInk2(),
         )
     }
 }
@@ -1127,7 +1024,7 @@ private fun HistoryMenuButton(
                             open = false
                             onDelete(id)
                         }) {
-                            Icon(Lucide.Trash2, stringResource(R.string.action_delete), tint = GlassDanger)
+                            Icon(Lucide.Trash2, stringResource(R.string.action_delete), tint = kitDanger())
                         }
                     },
                     onClick = {
@@ -1137,326 +1034,5 @@ private fun HistoryMenuButton(
                 )
             }
         }
-    }
-}
-
-
-@Composable
-private fun styleLabel(kind: ThemeKind): String = stringResource(
-    when (kind) {
-        ThemeKind.CLAUDE -> R.string.style_claude
-        ThemeKind.FUJIFILM -> R.string.style_fujifilm
-        else -> R.string.style_glass
-    },
-)
-
-@Composable
-private fun styleDesc(kind: ThemeKind): String = stringResource(
-    when (kind) {
-        ThemeKind.CLAUDE -> R.string.style_desc_claude
-        ThemeKind.FUJIFILM -> R.string.style_desc_fujifilm
-        else -> R.string.style_desc_glass
-    },
-)
-
-/**
- * 外观与语言（r1.3.2 品牌主题版）：
- * - Claude：纯文字分段（Apple / Claude / Fujifilm）+ 样张卡（宋体当前风格名 + clay 圆点 + 说明）+ 语言分段。
- * - Fuji：胶片模拟刻度转盘（三档 + 红 ▼ 指当前）+ 绿色盒面当前风格 + 色值规格表 + 语言机械键。
- */
-@Composable
-private fun BrandAppearance(
-    padding: PaddingValues,
-    current: ThemeKind,
-    selectedLang: String,
-    onPickStyle: (ThemeKind) -> Unit,
-    onPickLang: (String) -> Unit,
-) {
-    val claude = isClaude()
-    val desc = styleDesc(current)
-    val langs = listOf(
-        "system" to stringResource(R.string.follow_system),
-        "zh" to "中文",
-        "en" to "English",
-    )
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(padding)
-            .padding(horizontal = 16.dp),
-    ) {
-        Spacer(Modifier.height(6.dp))
-        KitKicker(stringResource(if (claude) R.string.appearance_kick_claude else R.string.appearance_kick_fuji))
-        Spacer(Modifier.height(12.dp))
-        if (claude) {
-            // —— Claude：纯文字分段 ——
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(kitSunk())
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                StyleChoices.forEach { kind ->
-                    val on = kind == current
-                    val seg = RoundedCornerShape(11.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(seg)
-                            .background(if (on) kitCard() else Color.Transparent)
-                            .then(if (on) Modifier.border(1.dp, kitHairline(), seg) else Modifier)
-                            .clickable { onPickStyle(kind) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            styleLabel(kind),
-                            color = if (on) kitInk() else kitInk2(),
-                            fontSize = 13.sp,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            KitCard(padding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.appearance_current_style),
-                            color = kitInk3(),
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.1.em,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            styleLabel(current),
-                            color = kitInk(),
-                            fontSize = 26.sp,
-                            fontFamily = kitSerif(),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(ClaudeClay))
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(ClaudeInk))
-                        Box(Modifier.size(24.dp).clip(CircleShape).border(1.dp, ClaudeHairline, CircleShape))
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    desc,
-                    color = kitInk2(),
-                    fontSize = 13.5.sp,
-                    lineHeight = 24.sp,
-                    fontFamily = kitSerif(),
-                )
-            }
-            Spacer(Modifier.height(20.dp))
-            KitSectionLabel(stringResource(R.string.settings_language))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(kitSunk())
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                langs.forEach { (id, label) ->
-                    val on = id == selectedLang
-                    val seg = RoundedCornerShape(11.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clip(seg)
-                            .background(if (on) kitCard() else Color.Transparent)
-                            .then(if (on) Modifier.border(1.dp, kitHairline(), seg) else Modifier)
-                            .clickable { if (!on) onPickLang(id) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            color = if (on) kitInk() else kitInk2(),
-                            fontSize = 13.sp,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    }
-                }
-            }
-        } else {
-            // —— Fuji：胶片模拟刻度转盘 ——
-            val selectedIdx = StyleChoices.indexOf(current).coerceAtLeast(0)
-            Row(Modifier.fillMaxWidth()) {
-                StyleChoices.forEachIndexed { i, kind ->
-                    val on = i == selectedIdx
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .clickable { if (!on) onPickStyle(kind) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            styleLabel(kind).uppercase(),
-                            color = if (on) kitInk() else kitInk3(),
-                            fontSize = if (on) 10.5.sp else 9.sp,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-                            letterSpacing = 0.12.em,
-                            fontFamily = FontFamily.SansSerif,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(22.dp)
-                    .drawBehind {
-                        val y = size.height * 0.30f
-                        // 刻尺：整条细刻度
-                        val step = 6.dp.toPx()
-                        var x = 0f
-                        while (x <= size.width) {
-                            drawLine(FujiHairline, Offset(x, y), Offset(x, y + 4.dp.toPx()), strokeWidth = 1.dp.toPx())
-                            x += step
-                        }
-                        // 三档长刻度
-                        for (i in 0 until 3) {
-                            val lx = size.width * (0.1667f + i * 0.3333f)
-                            drawLine(ClaudeInk, Offset(lx, y), Offset(lx, size.height - 4.dp.toPx()), strokeWidth = 1.5.dp.toPx())
-                        }
-                        // 红色 ▼（红只此一处）
-                        val tx = size.width * (0.1667f + selectedIdx * 0.3333f)
-                        val tri = Path().apply {
-                            moveTo(tx - 4.dp.toPx(), size.height - 6.dp.toPx())
-                            lineTo(tx + 4.dp.toPx(), size.height - 6.dp.toPx())
-                            lineTo(tx, size.height)
-                            close()
-                        }
-                        drawPath(tri, FujiRed)
-                    },
-            )
-            Spacer(Modifier.height(12.dp))
-            // 绿色盒面当前风格
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(kitAccent())
-                    .kitBoxRule(inset = 10.dp, bottom = 6.dp)
-                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "CURRENT STYLE",
-                            color = Color.White.copy(alpha = 0.88f),
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.16.em,
-                            fontFamily = FontFamily.SansSerif,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            styleLabel(current),
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            desc,
-                            color = Color.White.copy(alpha = 0.92f),
-                            fontSize = 11.sp,
-                            lineHeight = 17.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            String.format("%02d", selectedIdx + 1),
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.SansSerif,
-                        )
-                        Text(
-                            "/ 03",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 9.sp,
-                            fontFamily = FontFamily.SansSerif,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            // 色值规格表
-            val tokens = when (current) {
-                ThemeKind.FUJIFILM -> listOf("PAPER" to "#F4F2EC", "BODY" to "#161616", "GREEN" to "#00995A")
-                ThemeKind.CLAUDE -> listOf("PAPER" to "#FAF9F5", "BODY" to "#141413", "CLAY" to "#D97757")
-                else -> listOf("PAPER" to "#F3F4F6", "BODY" to "#111114", "JADE" to "#1A9E6F")
-            }
-            tokens.forEach { (k, v) ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        k,
-                        color = kitInk3(),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.14.em,
-                        fontFamily = FontFamily.SansSerif,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        v,
-                        color = kitInk(),
-                        fontSize = 11.5.sp,
-                        fontFamily = kitNumeric(),
-                    )
-                }
-                androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = FujiHairline)
-            }
-            Spacer(Modifier.height(18.dp))
-            KitSectionLabel(stringResource(R.string.settings_language))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                langs.forEach { (id, label) ->
-                    val on = id == selectedLang
-                    val key = RoundedCornerShape(3.dp)
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(38.dp)
-                            .clip(key)
-                            .background(if (on) kitBody() else Color.Transparent)
-                            .border(1.dp, if (on) kitBody() else kitHairline(), key)
-                            .clickable { if (!on) onPickLang(id) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            color = if (on) FujiEngraving else kitInk(),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(28.dp))
     }
 }

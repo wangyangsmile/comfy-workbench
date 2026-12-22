@@ -23,12 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +51,11 @@ import com.mie.kreaworkbench.R
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 
 /**
  * 视频内嵌播放：Media3 ExoPlayer + PlayerView。
@@ -156,10 +159,14 @@ fun VideoPlayer(
                         Modifier.padding(bottom = 12.dp)
                     },
                 )
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(kitCard())
+                .border(1.dp, kitHairline(), RoundedCornerShape(16.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(clock(shown), color = Color.White, fontSize = 12.sp)
+                Text(clock(shown), color = kitInk(), fontSize = 13.sp)
                 Slider(
                     value = shown.toFloat(),
                     onValueChange = { v ->
@@ -179,20 +186,20 @@ fun VideoPlayer(
                     valueRange = 0f..dur.coerceAtLeast(1L).toFloat(),
                     enabled = dur > 0L,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.35f),
+                        thumbColor = kitAccent(),
+                        activeTrackColor = kitAccent(),
+                        inactiveTrackColor = kitSunk(),
                     ),
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
-                Text(clock(dur), color = Color.White, fontSize = 12.sp)
+                Text(clock(dur), color = kitInk(), fontSize = 13.sp)
             }
             Row(
                 Modifier.align(Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (ended) {
-                    Text(stringResource(R.string.action_replay), color = Color.White, fontSize = 12.sp)
+                    Text(stringResource(R.string.action_replay), color = kitInk(), fontSize = 13.sp)
                 }
                 IconButton(onClick = {
                     if (ended) {
@@ -208,14 +215,14 @@ fun VideoPlayer(
                     Icon(
                         if (playing && !ended) Lucide.Pause else Lucide.Play,
                         if (ended) stringResource(R.string.action_replay) else if (playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play),
-                        tint = Color.White,
+                        tint = kitInk(),
                     )
                 }
                 IconButton(onClick = { muted = !muted }) {
                     Icon(
                         if (muted) Lucide.VolumeX else Lucide.Volume2,
                         if (muted) stringResource(R.string.action_unmute) else stringResource(R.string.action_mute),
-                        tint = Color.White,
+                        tint = kitInk(),
                     )
                 }
                 IconButton(onClick = {
@@ -227,7 +234,7 @@ fun VideoPlayer(
                             ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         }
                 }) {
-                    Icon(Lucide.Maximize, stringResource(R.string.action_fullscreen), tint = Color.White)
+                    Icon(Lucide.Maximize, stringResource(R.string.action_fullscreen), tint = kitInk())
                 }
             }
         }

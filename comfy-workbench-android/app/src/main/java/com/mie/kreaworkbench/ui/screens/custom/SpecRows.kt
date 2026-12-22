@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,7 +31,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,11 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.composables.icons.lucide.ArrowDown
-import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.R
@@ -88,30 +79,24 @@ import com.mie.kreaworkbench.data.workflows.LoraEntry
 import com.mie.kreaworkbench.data.workflows.LoraStackNode
 import com.mie.kreaworkbench.data.workflows.LoraStackRow
 import com.mie.kreaworkbench.data.workflows.enabledCount
-import com.mie.kreaworkbench.data.workflows.ImportedWorkflowMeta
 import com.mie.kreaworkbench.data.workflows.Specs
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_720P
 import com.mie.kreaworkbench.data.workflows.VIDEO_SIZE_SOURCE
-import com.mie.kreaworkbench.data.workflows.isTextToImageWorkflow
 import com.mie.kreaworkbench.data.workflows.loraStrengthKey
 import com.mie.kreaworkbench.data.workflows.shownHelp
 import com.mie.kreaworkbench.data.workflows.videoSourceWarnLimit
 import com.mie.kreaworkbench.ui.components.CompactMenuField
-import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.CompactTextField
-import com.mie.kreaworkbench.ui.components.GlassDanger
-import com.mie.kreaworkbench.ui.components.ImmersiveHairline
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
-import com.mie.kreaworkbench.ui.components.ImmersiveShadow
-import com.mie.kreaworkbench.ui.components.LocalGlassChrome
 import com.mie.kreaworkbench.ui.components.PromptField
-import com.mie.kreaworkbench.ui.components.glassChipColors
-import com.mie.kreaworkbench.ui.components.glassSliderColors
-import com.mie.kreaworkbench.ui.components.glassSwitchColors
-import com.mie.kreaworkbench.ui.components.glassTextFieldColors
 import com.mie.kreaworkbench.ui.locale.knownText
-import com.mie.kreaworkbench.ui.locale.workflowLabel
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitDanger
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import com.mie.kreaworkbench.util.VIDEO_WARN_BYTES
 import com.mie.kreaworkbench.util.VideoThumb
 import com.mie.kreaworkbench.util.formatBytes
@@ -127,30 +112,24 @@ import kotlin.math.roundToInt
 
 /** 单个 spec 的控件。onPickAlbum / onPickGallerySheet 由页面提供（file:image 用）；
  *  onPickVideo / onPickVideoGallery 同理（file:video 用，round17），默认空实现，现有调用点不用改。
- *  belowMainPrompt 传给主提示词（mainPromptKey() 命中的 prompt_pool）行，用于挂抽卡共享筛选。
- *  cardTitle 与字段标签相同时不画小号标签（卡片标题已经是这几个字）。 */
+ *  cardTitle 与字段标签相同时不画小号标签（卡片标题已经是这几个字）。
+ *  提示词库入口（抽卡按钮/池计数/分类筛选）已删除，只保留提示词编辑本身。 */
 @Composable
 fun SpecRow(
     vm: CustomModel,
     spec: JSONObject,
     onPickAlbum: () -> Unit,
     onPickGallerySheet: () -> Unit,
-    belowMainPrompt: (@Composable () -> Unit)? = null,
     @StringRes cardTitle: Int? = null,
     onPickVideo: () -> Unit = {},
     onPickVideoGallery: () -> Unit = {},
-    allowDraw: Boolean = false,
 ) {
     val key = Specs.key(spec)
     val type = Specs.type(spec)
-    val scheme = MaterialTheme.colorScheme
-    // 玻璃卡里（LocalGlassChrome = true）文字走首页那套白字：主标签纯白、副文浅白。
-    // 非玻璃（SpecRow 的默认用法）仍旧读主题色，不能改成永远白字。
-    val glassy = LocalGlassChrome.current
-    val labelInk = if (glassy) ImmersiveInk else scheme.onSurface
-    val metaInk = if (glassy) ImmersiveInkMuted else scheme.onSurfaceVariant
-    // 警告小字：玻璃上用浅红（和弹窗里的危险色同一支），深底上才看得清
-    val errInk = if (glassy) GlassDanger else scheme.error
+    // 统一实心浅色令牌：正文 / 次要 / 危险
+    val labelInk = kitInk()
+    val metaInk = kitInk2()
+    val errInk = kitDanger()
     val rawLabel = Specs.label(spec)
     val label = knownText(rawLabel)
     // 提示词卡里的主提示词不再重复显示字段名（导入时自动生成的「节点标题 · prompt」之类），与 Krea2 一致只留卡片标题
@@ -160,7 +139,6 @@ fun SpecRow(
         cardTitle == R.string.label_prompt && isMainPrompt -> false
         else -> rawLabel != stringZh(cardTitle)
     }
-    val sharedFilter = vm.usesSharedFilter(spec)
     // LoRA 单加载器（round16）：model spec 命中的开关；非 model / 非 LoRA 加载器为 null
     val loraEntry = if (type == "model") vm.loraEntryForSpec(spec) else null
     val loraOn = loraEntry?.let { vm.loraOn[it.key] ?: it.defaultOn } ?: true
@@ -169,15 +147,12 @@ fun SpecRow(
     // 模型类 spec 不显示说明（旧定义里每个模型都带同一句 wf_help_model，重复占位）
     val helpRaw = if (type == "model") "" else shownHelp(spec, vm.outputKind)
     val help = if (compactHint(helpRaw)) knownText(helpRaw) else ""
-    // 抽卡只在文生图、且当前库有条目时出现。判定只走 isTextToImageWorkflow。
-    val hasLib by vm.hasPromptLibrary.collectAsState()
-    val drawOk = allowDraw && hasLib && isTextToImageWorkflow(vm.outputKind, vm.specs)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         // model 行不依赖 showLabel（round16：模型卡的 cardTitle 为 null 本来就显示标签）；
         // LoRA 单加载器在标签行右侧放开关
         if (showLabel || type == "model") {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = labelInk)
+                Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = labelInk)
                 Spacer(Modifier.weight(1f))
                 if (loraEntry != null) {
                     Switch(
@@ -204,42 +179,6 @@ fun SpecRow(
                     },
                     placeholder = Specs.defaultText(spec).ifBlank { fill },
                 )
-                if (drawOk) {
-                    // 与底部「生成」按钮同规格（整行宽、56dp 高、16dp 圆角），Outlined 样式区分主次
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { vm.draw(key) },
-                        enabled = vm.drawingKey.isEmpty(),
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Text(
-                            if (vm.drawingKey == key) stringResource(R.string.state_drawing) else stringResource(R.string.action_draw),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.primary,
-                        )
-                    }
-                    // 备选数小字（round11）：该槽实际生效筛选下的池大小——prompt_pool 槽=共享筛选后，
-                    // text 槽=全库（与抽卡按槽型分流一致）；不含被冷却冻结的卡，数字不随抽卡跳动。
-                    // null=尚未算出，不显示避免闪 0。与 help 行同风格（11sp / onSurfaceVariant）
-                    val poolSize = (if (sharedFilter) vm.drawPoolSize else vm.libraryPoolSize).collectAsState()
-                    poolSize.value?.let { n ->
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            pluralStringResource(R.plurals.draw_pool_count, n, n),
-                            fontSize = 11.sp,
-                            color = metaInk,
-                        )
-                    }
-                }
-                // r14fix3：原条件要求 type=="prompt_pool"，主提示词是 text 型（如 Qwen 的
-                // TextEncodeQwenImage21.prompt）时筛选框不出；现在主提示词槽不论类型都挂
-                if (drawOk && belowMainPrompt != null && isMainPrompt && sharedFilter) {
-                    // 抽卡按钮（56dp）与筛选行（40dp）之间留正常间距，此前 0 间距贴死视觉上重叠
-                    Spacer(Modifier.height(12.dp))
-                    belowMainPrompt()
-                }
             }
             "select" -> {
                 // 选项三级来源：①kwb_combo 在线实时 → ②definition 的 choices → ③无选项时退化为
@@ -380,19 +319,20 @@ fun SpecRow(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk),
-                        colors = if (LocalGlassChrome.current) glassTextFieldColors() else OutlinedTextFieldDefaults.colors(),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk, fontSize = 15.sp),
+                        colors = specFieldColors(),
+                        shape = RoundedCornerShape(12.dp),
                     )
                     FilterChip(
                         selected = random,
                         onClick = { if (!random) { vm.setRandom(key, true); vm.persist() } },
-                        label = { Text(stringResource(R.string.label_random)) },
+                        label = { Text(stringResource(R.string.label_random), fontSize = 13.sp) },
                         colors = specChipColors(),
                     )
                     FilterChip(
                         selected = !random,
                         onClick = { if (random) { vm.setRandom(key, false); vm.persist() } },
-                        label = { Text(stringResource(R.string.label_fixed)) },
+                        label = { Text(stringResource(R.string.label_fixed), fontSize = 13.sp) },
                         colors = specChipColors(),
                     )
                 }
@@ -485,16 +425,10 @@ fun SpecRow(
                         modifier = Modifier.height(40.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = if (LocalGlassChrome.current) {
-                            ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = ImmersiveInk,
-                            )
-                        } else {
-                            ButtonDefaults.outlinedButtonColors()
-                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()),
+                        border = BorderStroke(1.dp, kitHairline()),
                     ) {
-                        Text(stringResource(R.string.label_custom), style = MaterialTheme.typography.labelMedium, color = labelInk, maxLines = 1)
+                        Text(stringResource(R.string.label_custom), fontSize = 13.sp, color = labelInk, maxLines = 1)
                     }
                 }
                 AnimatedVisibility(visible = expanded) {
@@ -510,8 +444,9 @@ fun SpecRow(
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk, fontSize = 15.sp),
                             colors = specFieldColors(),
+                            shape = RoundedCornerShape(12.dp),
                         )
                         Text("×", color = metaInk)
                         OutlinedTextField(
@@ -521,8 +456,9 @@ fun SpecRow(
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk, fontSize = 15.sp),
                             colors = specFieldColors(),
+                            shape = RoundedCornerShape(12.dp),
                         )
                     }
                 }
@@ -544,14 +480,14 @@ fun SpecRow(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(16.dp)),
                     )
-                    Text("${vm.srcW} × ${vm.srcH}", style = MaterialTheme.typography.labelSmall, color = metaInk)
+                    Text("${vm.srcW} × ${vm.srcH}", fontSize = 11.sp, color = metaInk)
                 } else {
-                    Text(stringResource(R.string.no_image_yet), color = metaInk, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.no_image_yet), color = metaInk, fontSize = 13.sp)
                 }
                 Row {
-                    OutlinedButton(onClick = onPickAlbum) { Text(stringResource(R.string.pick_album)) }
+                    OutlinedButton(onClick = onPickAlbum, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()), border = BorderStroke(1.dp, kitHairline())) { Text(stringResource(R.string.pick_album), fontSize = 15.sp) }
                     Spacer(Modifier.padding(6.dp))
-                    OutlinedButton(onClick = onPickGallerySheet) { Text(stringResource(R.string.pick_from_gallery)) }
+                    OutlinedButton(onClick = onPickGallerySheet, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()), border = BorderStroke(1.dp, kitHairline())) { Text(stringResource(R.string.pick_from_gallery), fontSize = 15.sp) }
                 }
             }
             "file:video" -> {
@@ -572,10 +508,10 @@ fun SpecRow(
                                 .fillMaxWidth()
                                 .height(140.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(scheme.surfaceVariant),
+                                .background(kitSunk()),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Lucide.Video, contentDescription = stringResource(R.string.card_reference_video))
+                            Icon(Lucide.Video, contentDescription = stringResource(R.string.card_reference_video), tint = kitInk3())
                         }
                     }
                     val meta = videoMetaText(vm)
@@ -590,15 +526,15 @@ fun SpecRow(
                         )
                     }
                 } else {
-                    Text(stringResource(R.string.no_video_yet), color = metaInk, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.no_video_yet), color = metaInk, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(6.dp))
                 // 按钮行用 FlowRow：窄屏放不下自动换行
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = onPickVideo) { Text(stringResource(R.string.pick_video)) }
-                    OutlinedButton(onClick = onPickVideoGallery) { Text(stringResource(R.string.pick_from_gallery)) }
+                    OutlinedButton(onClick = onPickVideo, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()), border = BorderStroke(1.dp, kitHairline())) { Text(stringResource(R.string.pick_video), fontSize = 15.sp) }
+                    OutlinedButton(onClick = onPickVideoGallery, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()), border = BorderStroke(1.dp, kitHairline())) { Text(stringResource(R.string.pick_from_gallery), fontSize = 15.sp) }
                     if (hasVideo) {
-                        TextButton(onClick = { vm.clearVideo() }) { Text(stringResource(R.string.action_clear)) }
+                        TextButton(onClick = { vm.clearVideo() }) { Text(stringResource(R.string.action_clear), fontSize = 15.sp, color = kitInk2()) }
                     }
                 }
             }
@@ -622,10 +558,8 @@ private fun videoMetaText(vm: CustomModel): String = buildList {
 @Composable
 fun LoraStrengthRow(vm: CustomModel, entry: LoraEntry, enabled: Boolean) {
     if (entry.strengthFields.isEmpty()) return
-    val scheme = MaterialTheme.colorScheme
-    // 玻璃卡里的副文用浅白（与 SpecRow 同一套），非玻璃仍是主题色
-    val metaInk = if (LocalGlassChrome.current) ImmersiveInkMuted else scheme.onSurfaceVariant
-    val errInk = if (LocalGlassChrome.current) GlassDanger else scheme.error
+    val metaInk = kitInk2()
+    val errInk = kitDanger()
     val alphaMod = if (enabled) Modifier else Modifier.alpha(0.5f)
     val suffix = if (vm.loraEntries.size >= 2 && entry.nodeTitle != entry.classType) " · ${entry.nodeTitle}" else ""
     val single = entry.strengthFields.size == 1
@@ -640,7 +574,7 @@ fun LoraStrengthRow(vm: CustomModel, entry: LoraEntry, enabled: Boolean) {
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(strengthLabelRes(f, single)) + suffix,
-                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = 13.sp,
                     color = metaInk,
                 )
                 Spacer(Modifier.height(4.dp))
@@ -680,16 +614,14 @@ private fun strengthLabelRes(field: String, single: Boolean): Int = when {
  */
 @Composable
 fun LoraToggleRow(vm: CustomModel, entry: LoraEntry) {
-    val scheme = MaterialTheme.colorScheme
-    val glassy = LocalGlassChrome.current
-    val labelInk = if (glassy) ImmersiveInk else scheme.onSurface
-    val metaInk = if (glassy) ImmersiveInkMuted else scheme.onSurfaceVariant
+    val labelInk = kitInk()
+    val metaInk = kitInk2()
     val on = vm.loraOn[entry.key] ?: entry.defaultOn
     val cd = stringResource(R.string.lora_toggle_cd)
     val linked = stringResource(R.string.lora_linked)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("LoRA", style = MaterialTheme.typography.labelLarge, color = labelInk)
+            Text("LoRA", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = labelInk)
             Spacer(Modifier.weight(1f))
             Switch(
                 checked = on,
@@ -713,12 +645,9 @@ fun LoraToggleRow(vm: CustomModel, entry: LoraEntry) {
 /** 视频输出尺寸：只有自定义（默认 720P）和保持参考图原始分辨率。没有预设。 */
 @Composable
 private fun VideoSizeRow(vm: CustomModel, spec: JSONObject) {
-    val scheme = MaterialTheme.colorScheme
-    // 视频尺寸行也可能画在玻璃卡里（生成页参数抽屉），文字跟着玻璃白化
-    val glassy = LocalGlassChrome.current
-    val labelInk = if (glassy) ImmersiveInk else scheme.onSurface
-    val metaInk = if (glassy) ImmersiveInkMuted else scheme.onSurfaceVariant
-    val errInk = if (glassy) GlassDanger else scheme.error
+    val labelInk = kitInk()
+    val metaInk = kitInk2()
+    val errInk = kitDanger()
     val sel = vm.sizesSelected.singleOrNull()
     val source = sel == VIDEO_SIZE_SOURCE
     var customW by remember(Specs.key(spec)) { mutableStateOf("1280") }
@@ -801,7 +730,7 @@ private fun VideoSizeRow(vm: CustomModel, spec: JSONObject) {
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk, fontSize = 15.sp),
                 colors = specFieldColors(),
             )
             Text("×", color = metaInk)
@@ -812,32 +741,16 @@ private fun VideoSizeRow(vm: CustomModel, spec: JSONObject) {
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = labelInk, fontSize = 15.sp),
                 colors = specFieldColors(),
             )
         }
     }
 }
 
-/** 抽卡共享筛选（r21 收窄）：只保留分类下拉（「全部」及各类）。
- *  包含/排除基本不用，UI 默认不渲染；vm.drawInc / vm.drawExc 状态字段保留
- *  （空串即无筛选），抽卡过滤管线不用动，哪天要找回入口再加回两个 MiniField 即可。 */
-@Composable
-fun DrawFilterRow(vm: CustomModel) {
-    val labels = drawCategoryLabels(vm.drawCategories)
-    val idx = vm.drawCategories.indexOfFirst { it.second == vm.drawCat }.coerceAtLeast(0)
-    val all = stringResource(R.string.label_all)
-    CompactMenuField(
-        value = labels.getOrElse(idx) { all },
-        options = labels,
-        modifier = Modifier.fillMaxWidth(),
-    ) { i ->
-        vm.drawCategories.getOrNull(i)?.let { vm.onDrawCat(it.second) }
-    }
-}
-
 /** 生成页空状态（无选中工作流时）：按配置进度引导。
- *  r1.2：内置模板下线，不再列模板；只引导配置服务器 / 去「库」页导入自己的工作流。 */
+ *  r1.2：内置模板下线，不再列模板；只引导配置服务器 / 去「库」页导入自己的工作流。
+ *  [immersive] 为旧调用兼容参数，统一实心浅色后不再区分。 */
 @Composable
 fun WorkflowEmptyState(
     serverReady: Boolean,
@@ -845,84 +758,60 @@ fun WorkflowEmptyState(
     onGoImport: () -> Unit,
     immersive: Boolean = false,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val ink = if (immersive) ImmersiveInk else scheme.onSurface
-    val muted = if (immersive) ImmersiveInkMuted else scheme.onSurfaceVariant
-    val titleStyle = MaterialTheme.typography.titleMedium.copy(shadow = if (immersive) ImmersiveShadow else null)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (!serverReady) {
-            Text(stringResource(R.string.empty_state_no_server), style = titleStyle, color = ink)
+            Text(
+                stringResource(R.string.empty_state_no_server),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = kitInk(),
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.empty_state_no_server_body),
-                fontSize = 12.sp,
-                color = muted,
+                fontSize = 13.sp,
+                color = kitInk2(),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = onConfigureServer,
-                shape = RoundedCornerShape(16.dp),
-                colors = if (immersive) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = ImmersiveInk,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-                border = if (immersive) BorderStroke(1.dp, ImmersiveHairline) else null,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = kitAccent(), contentColor = Color.White),
             ) {
-                Text(stringResource(R.string.empty_state_configure_server))
+                Text(stringResource(R.string.empty_state_configure_server), fontSize = 15.sp)
             }
         } else {
-            Text(stringResource(R.string.empty_state_no_workflows), style = titleStyle, color = ink)
+            Text(
+                stringResource(R.string.empty_state_no_workflows),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = kitInk(),
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.empty_state_no_workflows_body),
-                fontSize = 12.sp,
-                color = muted,
+                fontSize = 13.sp,
+                color = kitInk2(),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
         Spacer(Modifier.height(16.dp))
         Text(
             stringResource(R.string.empty_state_import_own),
-            fontSize = 12.sp,
-            color = muted,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = kitAccent(),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onGoImport)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
-
-/** r38 E6：空状态的模板行——与库页内置分组同款极简白字行，点击选中。 */
-@Composable
-private fun EmptyTemplateRow(label: String, immersive: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            color = if (immersive) ImmersiveInk else MaterialTheme.colorScheme.onSurface,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -949,7 +838,7 @@ private fun RangeHint(spec: JSONObject) {
                 max?.toInt()?.toString() ?: "∞",
             ),
             fontSize = 11.sp,
-            color = if (LocalGlassChrome.current) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = kitInk2(),
         )
     }
 }
@@ -958,26 +847,6 @@ private fun RangeHint(spec: JSONObject) {
 private fun knownLabels(labels: List<String>): List<String> {
     val out = ArrayList<String>(labels.size)
     for (item in labels) out.add(knownText(item))
-    return out
-}
-
-@Composable
-private fun drawCategoryLabels(categories: List<Pair<String, String>>): List<String> {
-    val all = stringResource(R.string.label_all)
-    val out = ArrayList<String>(categories.size)
-    for (pair in categories) {
-        if (pair.second.isEmpty()) {
-            out.add(all)
-        } else {
-            out.add(
-                stringResource(
-                    R.string.category_count,
-                    knownText(pair.second),
-                    pair.first.toIntOrNull() ?: 0,
-                ),
-            )
-        }
-    }
     return out
 }
 
@@ -992,21 +861,64 @@ private fun stringZh(@StringRes id: Int): String {
     return zh.getString(id)
 }
 
+/** 统一实心控件配色：白卡/沉底面 + 发丝线描边 + 墨绿选中态。 */
 @Composable
-private fun specFieldColors() =
-    if (LocalGlassChrome.current) glassTextFieldColors() else OutlinedTextFieldDefaults.colors()
+private fun specFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = kitInk(),
+    unfocusedTextColor = kitInk(),
+    disabledTextColor = kitInk3(),
+    focusedContainerColor = kitCard(),
+    unfocusedContainerColor = kitCard(),
+    disabledContainerColor = kitSunk(),
+    cursorColor = kitAccent(),
+    errorCursorColor = kitDanger(),
+    focusedBorderColor = kitAccent(),
+    unfocusedBorderColor = kitHairline(),
+    disabledBorderColor = kitHairline(),
+    errorBorderColor = kitDanger(),
+    focusedPlaceholderColor = kitInk3(),
+    unfocusedPlaceholderColor = kitInk3(),
+    focusedLabelColor = kitInk2(),
+    unfocusedLabelColor = kitInk2(),
+)
 
 @Composable
-private fun specSwitchColors() =
-    if (LocalGlassChrome.current) glassSwitchColors() else SwitchDefaults.colors()
+private fun specSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = Color.White,
+    checkedTrackColor = kitAccent(),
+    checkedBorderColor = kitAccent(),
+    uncheckedThumbColor = kitCard(),
+    uncheckedTrackColor = kitSunk(),
+    uncheckedBorderColor = kitHairline(),
+    disabledCheckedThumbColor = Color.White,
+    disabledCheckedTrackColor = kitInk3(),
+    disabledUncheckedThumbColor = kitCard(),
+    disabledUncheckedTrackColor = kitSunk(),
+    disabledUncheckedBorderColor = kitHairline(),
+)
 
 @Composable
-private fun specSliderColors() =
-    if (LocalGlassChrome.current) glassSliderColors() else SliderDefaults.colors()
+private fun specSliderColors() = SliderDefaults.colors(
+    thumbColor = kitAccent(),
+    activeTrackColor = kitAccent(),
+    inactiveTrackColor = kitSunk(),
+    disabledThumbColor = kitInk3(),
+    disabledActiveTrackColor = kitHairline(),
+    disabledInactiveTrackColor = kitSunk(),
+)
 
 @Composable
-private fun specChipColors() =
-    if (LocalGlassChrome.current) glassChipColors() else FilterChipDefaults.filterChipColors()
+private fun specChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = kitSunk(),
+    labelColor = kitInk2(),
+    iconColor = kitInk2(),
+    selectedContainerColor = kitAccent(),
+    selectedLabelColor = Color.White,
+    selectedLeadingIconColor = Color.White,
+    disabledContainerColor = kitSunk(),
+    disabledLabelColor = kitInk3(),
+    disabledSelectedContainerColor = kitInk3(),
+)
 
 
 // ---------------------------------------------------------------------------
@@ -1023,15 +935,15 @@ fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
     val rows = vm.rowsFor(node.nodeId)
     var pickerOpen by remember { mutableStateOf(false) }
     val allLabel = stringResource(R.string.lora_stack_all_cd)
-    val glassy = LocalGlassChrome.current
-    val labelInk = if (glassy) ImmersiveInk else MaterialTheme.colorScheme.onSurface
-    val metaInk = if (glassy) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant
+    val labelInk = kitInk()
+    val metaInk = kitInk2()
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.lora_stack_title),
-                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = labelInk,
                 )
                 Text(
@@ -1060,10 +972,10 @@ fun LoraStackSection(vm: CustomModel, node: LoraStackNode) {
         }
         rows.forEach { row -> key(row.id) { StackRowItem(vm, node.nodeId, row) } }
         if (node.editable) {
-            TextButton(onClick = { pickerOpen = true }, modifier = Modifier.padding(top = 4.dp)) {
+            TextButton(onClick = { pickerOpen = true }, modifier = Modifier.padding(top = 4.dp), colors = ButtonDefaults.textButtonColors(contentColor = kitAccent())) {
                 Icon(Lucide.Plus, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(4.dp))
-                Text(stringResource(R.string.lora_stack_add), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.lora_stack_add), fontSize = 15.sp, color = kitAccent())
             }
         } else {
             Text(
@@ -1093,13 +1005,12 @@ private fun StackRowItem(
     nodeId: String,
     row: LoraStackRow,
 ) {
-    val glassy = LocalGlassChrome.current
-    val labelInk = if (glassy) ImmersiveInk else MaterialTheme.colorScheme.onSurface
-    val metaInk = if (glassy) ImmersiveInkMuted else MaterialTheme.colorScheme.onSurfaceVariant
+    val labelInk = kitInk()
+    val metaInk = kitInk2()
     val alphaMod = if (row.enabled) Modifier else Modifier.alpha(0.5f)
     val rowToggleCd = stringResource(R.string.lora_toggle_cd)
     val fileLabel = modelFileName(row.name).ifBlank { stringResource(R.string.lora_stack_no_file) }
-    val thumbBg = if (glassy) Color(0xFFE8E9ED) else MaterialTheme.colorScheme.surfaceVariant
+    val thumbBg = kitSunk()
     Row(
         modifier = alphaMod.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1115,14 +1026,14 @@ private fun StackRowItem(
         Box(
             modifier = Modifier
                 .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(thumbBg),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 fileLabel.firstOrNull()?.uppercaseChar()?.toString() ?: "L",
                 color = labelInk,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
@@ -1130,7 +1041,7 @@ private fun StackRowItem(
         Text(
             fileLabel,
             modifier = Modifier.weight(1f),
-            fontSize = 11.5.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (row.name.isBlank()) metaInk else labelInk,
             maxLines = 1,

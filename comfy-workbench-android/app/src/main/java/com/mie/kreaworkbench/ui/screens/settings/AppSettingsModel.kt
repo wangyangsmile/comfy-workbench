@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import com.mie.kreaworkbench.BuildConfig
 import com.mie.kreaworkbench.KreaApp
 import com.mie.kreaworkbench.R
-import com.mie.kreaworkbench.data.api.ApiException
 import com.mie.kreaworkbench.data.api.ConnErrorKind
 import com.mie.kreaworkbench.data.api.ConnectionReport
 import com.mie.kreaworkbench.data.api.ServerKind

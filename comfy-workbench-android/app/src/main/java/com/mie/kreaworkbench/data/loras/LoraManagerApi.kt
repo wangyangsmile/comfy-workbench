@@ -115,6 +115,13 @@ fun parseLmItem(o: JSONObject): LmItem {
     )
 }
 
+/**
+ * 详情 metadata 的备注合并：metadata 明确带 notes（哪怕是空串，即用户已清空）就用它，
+ * 没带这个字段才回落列表项的备注。
+ */
+fun detailNotes(meta: JSONObject, fallback: String): String =
+    if (meta.has("notes") && !meta.isNull("notes")) meta.optString("notes") else fallback
+
 fun parseLmPage(o: JSONObject): LmPage {
     val arr = o.optJSONArray("items") ?: JSONArray()
     val items = ArrayList<LmItem>(arr.length())
@@ -244,13 +251,17 @@ class LoraManagerApi(
                 favorite = merged.favorite,
                 exclude = merged.exclude,
                 usageCount = merged.usageCount,
-                tags = merged.tags.ifEmpty { item.tags },
-                notes = merged.notes.ifBlank { item.notes },
+                // 详情 metadata 里明确带了 tags/notes 就以它为准（包括被清空的空值），
+                // 没带才回落列表值，避免列表旧备注在详情里「复活」。
+                tags = if (meta.has("tags") && !meta.isNull("tags")) merged.tags else item.tags,
+                notes = detailNotes(meta, item.notes),
                 fromCivitai = merged.fromCivitai,
                 civitaiModelId = merged.civitaiModelId,
                 civitaiModelName = merged.civitaiModelName,
                 creator = merged.creator.ifBlank { item.creator },
                 sha256 = merged.sha256.ifBlank { item.sha256 },
+                fileSize = if (merged.fileSize > 0) merged.fileSize else item.fileSize,
+                modified = if (merged.modified > 0) merged.modified else item.modified,
             ),
             triggers = triggers.distinct(),
         )
@@ -288,6 +299,21 @@ class LoraManagerApi(
         )
         if (!o.optBoolean("success", false)) throw error(o)
         return item.copy(favorite = on)
+    }
+
+    /**
+     * 保存备注：走 LoRA Manager 的 save-metadata（与收藏同一个接口、同样只传要改的字段），
+     * notes 是其 .metadata.json 里用户可编辑的备注字段。
+     */
+    suspend fun saveNotes(item: LmItem, notes: String): LmItem {
+        val b = base()
+        val body = JSONObject().put("file_path", item.filePath).put("notes", notes)
+        val o = http.callJson(
+            { Request.Builder().url(b + "/api/lm/loras/save-metadata").post(jsonBody(body)).build() },
+            idempotent = false,
+        )
+        if (!o.optBoolean("success", false)) throw error(o)
+        return item.copy(notes = notes)
     }
 
     suspend fun rename(item: LmItem, newStem: String) {

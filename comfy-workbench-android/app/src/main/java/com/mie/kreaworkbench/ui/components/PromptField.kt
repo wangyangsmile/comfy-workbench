@@ -16,12 +16,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import com.composables.icons.lucide.Lucide
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -30,35 +26,42 @@ import com.composables.icons.lucide.Maximize2
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.mie.kreaworkbench.R
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.VisualTransformation
 import kotlinx.coroutines.launch
+import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.ui.theme.DemoAccent
+import com.mie.kreaworkbench.ui.theme.DemoInk
+import com.mie.kreaworkbench.ui.theme.DemoInk2
+import com.mie.kreaworkbench.ui.theme.DemoPaper
 
 @Composable
 fun PromptField(
@@ -90,14 +93,13 @@ fun PromptField(
                 .padding(top = 10.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val iconTint =
-                if (LocalGlassChrome.current) ImmersiveInk else MaterialTheme.colorScheme.primary
+            val iconTint = DemoInk2
             Icon(
                 Lucide.ClipboardPaste,
                 contentDescription = stringResource(R.string.prompt_paste_clear),
                 tint = iconTint,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable {
                         // 读剪贴板必须在主线程；Android 12+ 系统会自行提示「已粘贴」
                         onValueChange(clipboard.getText()?.text.orEmpty())
@@ -110,7 +112,7 @@ fun PromptField(
                 contentDescription = stringResource(R.string.prompt_expand),
                 tint = iconTint,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable { expanded = true }
                     .padding(8.dp)
                     .size(18.dp),
@@ -134,9 +136,8 @@ private fun FullPromptDialog(
     placeholder: String,
     onClose: () -> Unit,
 ) {
-    // 存入提示词库（round8 2.2）：所有 PromptField（text/prompt_pool，含负向词）共用本对话框。
-    // r27：弹层改挂同窗口的 GlassHost 叠层，sheet 后开在上层，保存后全屏编辑态原样保留
-    // （不清空、不改动输入内容）；不再需要「独立窗口」那套降级。
+    // 全屏编辑对话框。提示词库入口已移除（v2.4.0），本组件只负责编辑；
+    // 数据层与生成页调用由工人 B 处理。
     GlassDialog(
         onDismissRequest = onClose,
         properties = DialogProperties(
@@ -145,19 +146,18 @@ private fun FullPromptDialog(
             dismissOnClickOutside = false,
         ),
     ) {
-        // r27：全屏面板吃掉整屏，不露共享背景；底用 GlassPanelFallback（0.86 黑）保证长文本可读，
-        // 不走真模糊——整屏模糊既看不出背景也白费一次大图模糊。
+        // 全屏实心暖纸底，长文本可读。
         Column(
             Modifier
                 .fillMaxSize()
-                .background(GlassPanelFallback)
+                .background(DemoPaper)
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)),
         ) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.prompt_edit_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = ImmersiveInk,
+                    color = DemoInk,
                     modifier = Modifier.weight(1f),
                 )
                 // 走弹层自己的关闭流程（先锁输入法再收），别直接改状态把面板硬拆掉
@@ -201,8 +201,6 @@ private fun FollowingTextField(
     // r21：框内右上角叠展开小图标时给文本右侧留白，避免第一行正文被图标遮住
     innerEndPadding: Dp = 0.dp,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val glass = LocalGlassChrome.current
     var tfv by remember { mutableStateOf(TextFieldValue(value, TextRange(0))) }
     LaunchedEffect(value) {
         if (value != tfv.text) {
@@ -223,24 +221,10 @@ private fun FollowingTextField(
     val imeBottom = WindowInsets.ime.getBottom(density)
     val focus = remember { FocusRequester() }
     val interaction = remember { MutableInteractionSource() }
-    val colors = if (glass) {
-        glassTextFieldColors()
-    } else {
-        OutlinedTextFieldDefaults.colors(
-            focusedTextColor = scheme.onSurface,
-            unfocusedTextColor = scheme.onSurface,
-            focusedContainerColor = scheme.surfaceBright,
-            unfocusedContainerColor = scheme.surfaceBright,
-            cursorColor = scheme.primary,
-            focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = scheme.outline,
-            focusedPlaceholderColor = scheme.onSurfaceVariant,
-            unfocusedPlaceholderColor = scheme.onSurfaceVariant,
-        )
-    }
-    val ink = if (glass) ImmersiveInk else scheme.onSurface
-    val cursor = if (glass) ImmersiveInk else scheme.primary
-    val hint = if (glass) ImmersiveInkMuted else scheme.onSurfaceVariant
+    val colors = glassTextFieldColors()
+    val ink = DemoInk
+    val cursor = DemoAccent
+    val hint = DemoInk2
     LaunchedEffect(requestFocus) {
         if (requestFocus) {
             try {
@@ -310,6 +294,7 @@ private fun FollowingTextField(
                         isError = false,
                         interactionSource = interaction,
                         colors = colors,
+                        shape = RoundedCornerShape(12.dp),
                     )
                 },
             )

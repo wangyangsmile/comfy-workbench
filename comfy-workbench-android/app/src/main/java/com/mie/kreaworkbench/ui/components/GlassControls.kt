@@ -31,126 +31,54 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mie.kreaworkbench.ui.theme.LocalIsDark
-import com.mie.kreaworkbench.ui.theme.cardBorder
-import com.mie.kreaworkbench.ui.theme.isBrandKit
-import com.mie.kreaworkbench.ui.theme.isClaude
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.isFuji
-import com.mie.kreaworkbench.ui.theme.kitAccent
-import com.mie.kreaworkbench.ui.theme.kitCard
-import com.mie.kreaworkbench.ui.theme.kitCardShape
-import com.mie.kreaworkbench.ui.theme.kitHairline
-import com.mie.kreaworkbench.ui.theme.kitInk
-import com.mie.kreaworkbench.ui.theme.kitInk2
-import com.mie.kreaworkbench.ui.theme.kitInk3
-import com.mie.kreaworkbench.ui.theme.kitSunk
-
-/** 玻璃弹层里为 true。模型和采样页不包这层，控件保持原来的配色。 */
-val LocalGlassChrome = staticCompositionLocalOf { false }
+import com.mie.kreaworkbench.ui.theme.DemoAccent
+import com.mie.kreaworkbench.ui.theme.DemoCard
+import com.mie.kreaworkbench.ui.theme.DemoDanger
+import com.mie.kreaworkbench.ui.theme.DemoHairline
+import com.mie.kreaworkbench.ui.theme.DemoInk
+import com.mie.kreaworkbench.ui.theme.DemoInk2
+import com.mie.kreaworkbench.ui.theme.DemoSunk
 
 /**
- * 玻璃底上的「实心胶囊类」控件（下拉、勾选）是否也换成玻璃。
+ * 旧玻璃控件兼容层（v2.4.0 实心化）：名字/签名保留，内部全部实心 demo 令牌——
+ * 白卡、沉底、墨绿选中、墨字、发丝描边；无半透明、无模糊、无蓝色。
+ * LocalGlassChrome/LocalGlassFields 恒 false（provide 处也只给 false），
+ * 页面里据此走的玻璃分支成死代码待删。
  */
+val LocalGlassChrome = staticCompositionLocalOf { false }
 val LocalGlassFields = staticCompositionLocalOf { false }
 
-/** 浅色玻璃底上的填充（ink 4%），深色玻璃底上的填充（白 8%）。 */
+/** 恒返回当前 Material 配色（即 demo 配色），不再做玻璃改色。 */
 @Composable
-private fun glassFill(): Color = if (LocalIsDark.current) Color.White.copy(alpha = 0.08f) else Color(0x0D111114)
+fun glassColorScheme(): ColorScheme = MaterialTheme.colorScheme
 
 @Composable
-private fun glassFillDisabled(): Color = if (LocalIsDark.current) Color.White.copy(alpha = 0.04f) else Color(0x08111114)
-
-@Composable
-private fun glassStroke(): Color = if (LocalIsDark.current) Color.White.copy(alpha = 0.70f) else Color(0x24111114)
-
-@Composable
-fun glassColorScheme(): ColorScheme {
-    if (isClassic()) return MaterialTheme.colorScheme
-    val scheme = MaterialTheme.colorScheme
-    val dark = LocalIsDark.current
-    fun f(alpha: Float) = if (dark) Color.White.copy(alpha = alpha) else Color(0x11111114).copy(alpha = alpha)
-    return scheme.copy(
-        primary = ImmersiveInk,
-        onPrimary = if (dark) Color.Black else Color.White,
-        onSurface = ImmersiveInk,
-        onSurfaceVariant = ImmersiveInkMuted,
-        surface = f(0.08f),
-        surfaceBright = f(0.12f),
-        surfaceContainerLowest = f(0.04f),
-        surfaceContainerLow = f(0.06f),
-        surfaceContainer = f(0.10f),
-        surfaceContainerHigh = f(0.14f),
-        surfaceContainerHighest = f(0.18f),
-        surfaceVariant = f(0.10f),
-        outline = ImmersiveHairline,
-        outlineVariant = ImmersiveHairline,
-        error = GlassDanger,
-        primaryContainer = f(0.22f),
-        onPrimaryContainer = ImmersiveInk,
-        secondaryContainer = f(0.20f),
-        onSecondaryContainer = ImmersiveInk,
-    )
-}
-
-@Composable
-fun glassTextFieldColors() =
-    if (isBrandKit()) {
-        OutlinedTextFieldDefaults.colors(
-            focusedTextColor = kitInk(),
-            unfocusedTextColor = kitInk(),
-            disabledTextColor = kitInk3(),
-            focusedContainerColor = kitCard(),
-            unfocusedContainerColor = kitCard(),
-            disabledContainerColor = kitCard().copy(alpha = 0.5f),
-            cursorColor = kitInk(),
-            errorCursorColor = MaterialTheme.colorScheme.error,
-            focusedBorderColor = kitInk().copy(alpha = 0.55f),
-            unfocusedBorderColor = kitHairline(),
-            disabledBorderColor = kitHairline(),
-            errorBorderColor = MaterialTheme.colorScheme.error,
-            focusedPlaceholderColor = kitInk3(),
-            unfocusedPlaceholderColor = kitInk3(),
-            disabledPlaceholderColor = kitInk3(),
-            focusedLabelColor = kitInk2(),
-            unfocusedLabelColor = kitInk3(),
-            disabledLabelColor = kitInk3(),
-            focusedLeadingIconColor = kitInk2(),
-            unfocusedLeadingIconColor = kitInk3(),
-            focusedTrailingIconColor = kitInk2(),
-            unfocusedTrailingIconColor = kitInk3(),
-            focusedSupportingTextColor = kitInk3(),
-            unfocusedSupportingTextColor = kitInk3(),
-        )
-    } else if (isClassic()) {
-        OutlinedTextFieldDefaults.colors()
-    } else {
-        val dark = LocalIsDark.current
-        OutlinedTextFieldDefaults.colors(
-            focusedTextColor = ImmersiveInk,
-            unfocusedTextColor = ImmersiveInk,
-            disabledTextColor = ImmersiveInkMuted,
-            focusedContainerColor = glassFill(),
-            unfocusedContainerColor = glassFill(),
-            disabledContainerColor = glassFillDisabled(),
-            cursorColor = if (dark) Color.White else ImmersiveInk,
-            errorCursorColor = GlassDanger,
-            focusedBorderColor = glassStroke(),
-            unfocusedBorderColor = ImmersiveHairline,
-            disabledBorderColor = if (dark) Color.White.copy(alpha = 0.12f) else Color(0x14111114),
-            errorBorderColor = GlassDanger,
-            focusedPlaceholderColor = ImmersiveInkMuted,
-            unfocusedPlaceholderColor = ImmersiveInkMuted,
-            disabledPlaceholderColor = ImmersiveInkMuted,
-            focusedLabelColor = ImmersiveInk,
-            unfocusedLabelColor = ImmersiveInkMuted,
-            disabledLabelColor = ImmersiveInkMuted,
-            focusedLeadingIconColor = ImmersiveInk,
-            unfocusedLeadingIconColor = ImmersiveInkMuted,
-            focusedTrailingIconColor = ImmersiveInk,
-            unfocusedTrailingIconColor = ImmersiveInkMuted,
-        )
-    }
+fun glassTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = DemoInk,
+    unfocusedTextColor = DemoInk,
+    disabledTextColor = DemoInk2,
+    focusedContainerColor = DemoCard,
+    unfocusedContainerColor = DemoCard,
+    disabledContainerColor = DemoSunk,
+    cursorColor = DemoAccent,
+    errorCursorColor = DemoDanger,
+    focusedBorderColor = DemoAccent,
+    unfocusedBorderColor = DemoHairline,
+    disabledBorderColor = DemoHairline,
+    errorBorderColor = DemoDanger,
+    focusedPlaceholderColor = DemoInk2,
+    unfocusedPlaceholderColor = DemoInk2,
+    disabledPlaceholderColor = DemoInk2,
+    focusedLabelColor = DemoInk2,
+    unfocusedLabelColor = DemoInk2,
+    disabledLabelColor = DemoInk2,
+    focusedLeadingIconColor = DemoInk2,
+    unfocusedLeadingIconColor = DemoInk2,
+    focusedTrailingIconColor = DemoInk2,
+    unfocusedTrailingIconColor = DemoInk2,
+    focusedSupportingTextColor = DemoInk2,
+    unfocusedSupportingTextColor = DemoInk2,
+)
 
 @Composable
 fun GlassTextField(
@@ -182,21 +110,20 @@ fun GlassTextField(
     )
 }
 
+/** 实心白卡：圆角 16 + 发丝描边。[glassFields] 参数保留兼容，一律忽略。 */
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun GlassCard(
     modifier: Modifier = Modifier,
     padding: Dp = 16.dp,
     glassFields: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val brand = isBrandKit()
-    val shape = if (brand) kitCardShape() else MaterialTheme.shapes.large
-    val fields = glassFields || LocalGlassFields.current
-    val classic = isClassic()
+    val shape = RoundedCornerShape(16.dp)
     CompositionLocalProvider(
-        LocalContentColor provides if (classic) MaterialTheme.colorScheme.onSurface else ImmersiveInk,
-        LocalGlassChrome provides !classic,
-        LocalGlassFields provides (fields && !classic),
+        LocalContentColor provides DemoInk,
+        LocalGlassChrome provides false,
+        LocalGlassFields provides false,
         LocalOverPhoto provides false,
     ) {
         Column(
@@ -204,14 +131,8 @@ fun GlassCard(
                 .fillMaxWidth()
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>())
                 .clip(shape)
-                .then(
-                    when {
-                        brand -> Modifier.background(kitCard())
-                        classic -> Modifier.background(MaterialTheme.colorScheme.surfaceBright)
-                        else -> Modifier.background(if (LocalIsDark.current) Color(0x33000000) else Color.White.copy(alpha = 0.92f))
-                    },
-                )
-                .border(1.dp, if (brand) kitHairline() else if (classic) cardBorder() else ImmersiveHairline, shape)
+                .background(DemoCard)
+                .border(1.dp, DemoHairline, shape)
                 .padding(padding),
             content = content,
         )
@@ -219,150 +140,55 @@ fun GlassCard(
 }
 
 @Composable
-fun glassSwitchColors() = if (isBrandKit()) kitSwitchColors() else if (isClassic()) SwitchDefaults.colors() else if (LocalIsDark.current) {
-        SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = Color.White.copy(alpha = 0.45f),
-            checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = Color.White.copy(alpha = 0.16f),
-            uncheckedBorderColor = ImmersiveHairline,
-            disabledCheckedThumbColor = Color.White.copy(alpha = 0.40f),
-            disabledCheckedTrackColor = Color.White.copy(alpha = 0.16f),
-            disabledUncheckedThumbColor = Color.White.copy(alpha = 0.35f),
-            disabledUncheckedTrackColor = Color.White.copy(alpha = 0.08f),
-            disabledUncheckedBorderColor = Color.White.copy(alpha = 0.12f),
-        )
-    } else {
-        SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = Color(0xFF111114),
-            checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = Color(0x26111114),
-            uncheckedBorderColor = ImmersiveHairline,
-            disabledCheckedThumbColor = Color.White.copy(alpha = 0.60f),
-            disabledCheckedTrackColor = Color(0x66111114),
-            disabledUncheckedThumbColor = Color.White,
-            disabledUncheckedTrackColor = Color(0x14111114),
-            disabledUncheckedBorderColor = Color(0x14111114),
-        )
-    }
+fun glassSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = Color.White,
+    checkedTrackColor = DemoAccent,
+    checkedBorderColor = Color.Transparent,
+    uncheckedThumbColor = Color.White,
+    uncheckedTrackColor = DemoSunk,
+    uncheckedBorderColor = DemoHairline,
+    disabledCheckedThumbColor = Color.White,
+    disabledCheckedTrackColor = DemoHairline,
+    disabledUncheckedThumbColor = Color.White,
+    disabledUncheckedTrackColor = DemoSunk,
+    disabledUncheckedBorderColor = DemoHairline,
+)
 
 @Composable
-fun glassSliderColors() = if (isBrandKit()) {
-    SliderDefaults.colors(
-        thumbColor = if (isFuji()) kitAccent() else kitInk(),
-        activeTrackColor = if (isFuji()) kitAccent() else kitInk(),
-        inactiveTrackColor = kitHairline(),
-        disabledThumbColor = kitInk3(),
-        disabledActiveTrackColor = kitHairline(),
-        disabledInactiveTrackColor = kitHairline(),
-    )
-} else if (isClassic()) SliderDefaults.colors() else if (LocalIsDark.current) {
-        SliderDefaults.colors(
-            thumbColor = Color.White,
-            activeTrackColor = Color.White.copy(alpha = 0.85f),
-            inactiveTrackColor = Color.White.copy(alpha = 0.22f),
-            disabledThumbColor = Color.White.copy(alpha = 0.40f),
-            disabledActiveTrackColor = Color.White.copy(alpha = 0.30f),
-            disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
-        )
-    } else {
-        SliderDefaults.colors(
-            thumbColor = Color(0xFF111114),
-            activeTrackColor = Color(0xFF111114),
-            inactiveTrackColor = Color(0x26111114),
-            disabledThumbColor = Color(0x66111114),
-            disabledActiveTrackColor = Color(0x66111114),
-            disabledInactiveTrackColor = Color(0x14111114),
-        )
-    }
-
-/** 玻璃底上的勾选框：选中实心 ink/白、勾反色，未选是描边。 */
-@Composable
-fun glassCheckboxColors() = if (isBrandKit()) {
-    CheckboxDefaults.colors(
-        checkedColor = if (isFuji()) kitAccent() else kitInk(),
-        checkmarkColor = Color.White,
-        uncheckedColor = kitInk3(),
-        disabledCheckedColor = kitHairline(),
-        disabledUncheckedColor = kitHairline(),
-    )
-} else if (isClassic()) CheckboxDefaults.colors() else if (LocalIsDark.current) {
-        CheckboxDefaults.colors(
-            checkedColor = Color.White,
-            checkmarkColor = Color.Black,
-            uncheckedColor = ImmersiveInkMuted,
-            disabledCheckedColor = Color.White.copy(alpha = 0.40f),
-            disabledUncheckedColor = Color.White.copy(alpha = 0.28f),
-        )
-    } else {
-        CheckboxDefaults.colors(
-            checkedColor = Color(0xFF111114),
-            checkmarkColor = Color.White,
-            uncheckedColor = ImmersiveInkMuted,
-            disabledCheckedColor = Color(0x66111114),
-            disabledUncheckedColor = Color(0x66111114),
-        )
-    }
+fun glassSliderColors() = SliderDefaults.colors(
+    thumbColor = DemoAccent,
+    activeTrackColor = DemoAccent,
+    inactiveTrackColor = DemoSunk,
+    disabledThumbColor = DemoInk2,
+    disabledActiveTrackColor = DemoHairline,
+    disabledInactiveTrackColor = DemoSunk,
+)
 
 @Composable
-fun glassToggleButtonColors() = if (isBrandKit()) {
-    ToggleButtonDefaults.toggleButtonColors(
-        containerColor = kitSunk(),
-        contentColor = kitInk(),
-        checkedContainerColor = kitInk(),
-        checkedContentColor = Color.White,
-    )
-} else if (isClassic()) ToggleButtonDefaults.toggleButtonColors() else if (LocalIsDark.current) {
-        ToggleButtonDefaults.toggleButtonColors(
-            containerColor = Color.White.copy(alpha = 0.12f),
-            contentColor = ImmersiveInk,
-            checkedContainerColor = Color.White,
-            checkedContentColor = Color(0xFF1A1D23),
-        )
-    } else {
-        ToggleButtonDefaults.toggleButtonColors(
-            containerColor = Color(0x0F111114),
-            contentColor = ImmersiveInk,
-            checkedContainerColor = Color(0xFF111114),
-            checkedContentColor = Color.White,
-        )
-    }
+fun glassCheckboxColors() = CheckboxDefaults.colors(
+    checkedColor = DemoAccent,
+    checkmarkColor = Color.White,
+    uncheckedColor = DemoInk2,
+    disabledCheckedColor = DemoHairline,
+    disabledUncheckedColor = DemoHairline,
+)
 
 @Composable
-fun glassChipColors() = if (isBrandKit()) {
-    FilterChipDefaults.filterChipColors(
-        containerColor = kitSunk(),
-        labelColor = kitInk2(),
-        iconColor = kitInk2(),
-        selectedContainerColor = if (isFuji()) kitAccent() else kitInk(),
-        selectedLabelColor = Color.White,
-        selectedLeadingIconColor = Color.White,
-        disabledContainerColor = kitSunk().copy(alpha = 0.5f),
-        disabledLabelColor = kitInk3(),
-    )
-} else if (isClassic()) FilterChipDefaults.filterChipColors() else if (LocalIsDark.current) {
-        FilterChipDefaults.filterChipColors(
-            containerColor = Color.White.copy(alpha = 0.08f),
-            labelColor = ImmersiveInk,
-            iconColor = ImmersiveInk,
-            selectedContainerColor = Color.White.copy(alpha = 0.28f),
-            selectedLabelColor = Color.White,
-            selectedLeadingIconColor = Color.White,
-            disabledContainerColor = glassFillDisabled(),
-            disabledLabelColor = ImmersiveInkMuted,
-        )
-    } else {
-        FilterChipDefaults.filterChipColors(
-            containerColor = Color(0x0F111114),
-            labelColor = ImmersiveInk,
-            iconColor = ImmersiveInk,
-            selectedContainerColor = Color(0xFF111114),
-            selectedLabelColor = Color.White,
-            selectedLeadingIconColor = Color.White,
-            disabledContainerColor = glassFillDisabled(),
-            disabledLabelColor = ImmersiveInkMuted,
-        )
-    }
+fun glassToggleButtonColors() = ToggleButtonDefaults.toggleButtonColors(
+    containerColor = DemoSunk,
+    contentColor = DemoInk,
+    checkedContainerColor = DemoAccent,
+    checkedContentColor = Color.White,
+)
+
+@Composable
+fun glassChipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = DemoSunk,
+    labelColor = DemoInk2,
+    iconColor = DemoInk2,
+    selectedContainerColor = DemoAccent,
+    selectedLabelColor = Color.White,
+    selectedLeadingIconColor = Color.White,
+    disabledContainerColor = DemoSunk,
+    disabledLabelColor = DemoInk2,
+)

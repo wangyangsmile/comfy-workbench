@@ -146,7 +146,9 @@ class LoraLibraryModel(app: Application) : AndroidViewModel(app) {
     fun openDetail(item: LmItem) {
         detailLoading = true
         detailError = null
-        detail = null
+        // 先用列表项（含列表带回的备注）占位渲染详情页，详情接口回来再合并刷新，
+        // 接口失败也保留占位内容、只在页内提示重试，不白屏。
+        detail = LmDetail(item)
         viewModelScope.launch {
             try {
                 detail = api.details(item)
@@ -178,6 +180,30 @@ class LoraLibraryModel(app: Application) : AndroidViewModel(app) {
                     detail = d.copy(item = d.item.copy(favorite = updated.favorite))
                 }
                 notice = LoraNotice(resId = if (updated.favorite) R.string.lora_lib_faved else R.string.lora_lib_unfaved)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice = LoraNotice(text = e.message)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** 保存备注到 LoRA Manager（save-metadata 的 notes 字段），成功后同步列表与详情。 */
+    fun saveNotes(item: LmItem, notes: String) {
+        if (busy) return
+        val trimmed = notes.trim()
+        busy = true
+        viewModelScope.launch {
+            try {
+                val updated = api.saveNotes(item, trimmed)
+                replaceItem(updated)
+                val d = detail
+                if (d != null && d.item.filePath == item.filePath) {
+                    detail = d.copy(item = d.item.copy(notes = updated.notes))
+                }
+                notice = LoraNotice(resId = R.string.lora_lib_notes_saved)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

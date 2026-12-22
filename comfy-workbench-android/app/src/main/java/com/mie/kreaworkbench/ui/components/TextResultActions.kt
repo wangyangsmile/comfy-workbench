@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,12 +14,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -49,7 +50,7 @@ fun TextResultActions(
     val libraries by app.container.library.libraries.collectAsState()
     var showSheet by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // r27：按钮压在玻璃卡/深色文本页上，统一白字 + 细白描边；布局与 r25 一致
+        // 实心白底 + 墨字 + 发丝描边，圆角 12。
         val buttonColors = ButtonDefaults.outlinedButtonColors(contentColor = ImmersiveInk)
         val buttonBorder = BorderStroke(1.dp, ImmersiveHairline)
         OutlinedButton(
@@ -61,6 +62,7 @@ fun TextResultActions(
             modifier = Modifier.weight(1f),
             colors = buttonColors,
             border = buttonBorder,
+            shape = RoundedCornerShape(12.dp),
         ) {
             Icon(Lucide.ClipboardCopy, null, Modifier.size(16.dp))
             Text(stringResource(R.string.action_copy))
@@ -70,6 +72,7 @@ fun TextResultActions(
             modifier = Modifier.weight(1f),
             colors = buttonColors,
             border = buttonBorder,
+            shape = RoundedCornerShape(12.dp),
         ) {
             Text(stringResource(R.string.action_to_library))
         }

@@ -17,13 +17,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -51,7 +51,7 @@ import com.mie.kreaworkbench.data.update.pickSection
 import java.util.Locale
 
 /** 新版本对话框（round14）：标题 + 可滚动更新说明 + 去下载 / 忽略此版本 / 稍后。
- *  r29：换成玻璃弹层；挂在 AppNav 的 GlassHostProvider 里（不要再放回 MainActivity 顶层）。
+ *  实心弹窗；挂在 AppNav 的 GlassHostProvider 里（不要再放回 MainActivity 顶层）。
  *  r40：说明只显示当前语言那段，按 ReleaseNotes 渲染；应用内下载（G3）——
  *  下载状态挂 UpdateDownloader 单例，「稍后」关弹窗下载照跑。 */
 @Composable

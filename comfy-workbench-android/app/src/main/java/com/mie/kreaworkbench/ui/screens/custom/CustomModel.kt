@@ -114,7 +114,9 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
     /** r27.1：最近一次生成完成落库的行 id（引擎事件）。生成页背景只在这张图出现时播换图滑入。 */
     val lastResultId = c.engine.lastResultId
 
-    /** 抽卡可用性：当前提示词库存在且条目数 > 0。导入/删除/切库实时生效，UI 据此显隐抽卡相关控件。 */
+    /** 抽卡可用性：当前提示词库存在且条目数 > 0。
+     *  注（界面统一改造）：生成页提示词库/抽卡 UI 入口已全部删除，以下抽卡状态与数据层
+     *  PromptLibraryRepo 仅保留不接 UI，勿再从生成页挂入口。 */
     val hasPromptLibrary: StateFlow<Boolean> = combine(
         c.library.libraries,
         c.library.currentId,
@@ -270,6 +272,7 @@ class CustomModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // 抽卡共享筛选（决策 2）：所有 prompt_pool 抽卡共用，存 last_values 私有键 kwb_draw_filter
+    // 注：UI 入口已删除，状态保留不接 UI（见 hasPromptLibrary 注释）。
     var drawCat by mutableStateOf("")
     var drawInc by mutableStateOf("")
     var drawExc by mutableStateOf("")

@@ -3,7 +3,6 @@ package com.mie.kreaworkbench.ui.screens.library
 import android.app.Application
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,15 +23,12 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,28 +49,23 @@ import com.mie.kreaworkbench.data.workflows.videoOutputNodes
 import com.mie.kreaworkbench.ui.components.CompactMenuField
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassCard
-import com.mie.kreaworkbench.ui.components.GlassDanger
 import com.mie.kreaworkbench.ui.components.GlassTextField
-import com.mie.kreaworkbench.ui.components.ImmersiveHairline
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LargeBarScaffold
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.glassCheckboxColors
 import com.mie.kreaworkbench.ui.components.glassTextFieldColors
-import com.mie.kreaworkbench.ui.components.hazeSourceIfEnabled
-import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.locale.knownText
 import com.mie.kreaworkbench.ui.locale.str
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
 import org.json.JSONObject
-
-/** 独立场景（不在 HomeLayer 里，没有共享背景）的底色：白字体系要有深底才站得住，
- *  同时充当这一页的毛玻璃取样源。 */
-private val ImportPageBase = Color.Black.copy(alpha = 0.58f)
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitDanger
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitPaper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Composable
 private fun confidenceLabel(c: String): String = when (c) {
@@ -83,26 +74,25 @@ private fun confidenceLabel(c: String): String = when (c) {
     else -> stringResource(R.string.confidence_low)
 }
 
-/** 主按钮的玻璃版：和生成页压在大图上的那颗同一套观感，大小与 PrimaryButton 对齐（56dp / 16dp 圆角）。 */
+/** 主按钮：墨绿实心，圆角 12。 */
 @Composable
 private fun GlassPrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(52.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
-            .immersiveGlass(20.dp, shape)
-            .border(1.dp, ImmersiveHairline, shape)
+            .background(kitAccent())
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
-            color = ImmersiveInk,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -139,40 +129,38 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
 
     val readingFallback = stringResource(R.string.state_reading)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(if (isClassic()) pageBackground() else ImportPageBase).hazeSourceIfEnabled())
+        Box(Modifier.fillMaxSize().background(kitPaper()))
         LargeBarScaffold(
             title = stringResource(R.string.import_config_title),
             onBack = onBack,
-            blur = true,
-            immersive = true,
         ) { padding ->
             Column(
                 Modifier
                     .padding(padding)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 if (m.loading) {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        CircularProgressIndicator(Modifier.size(28.dp), color = ImmersiveInk)
+                        CircularProgressIndicator(Modifier.size(28.dp), color = kitInk())
                         Spacer(Modifier.height(12.dp))
                         Text(
                             m.statusText.ifBlank { readingFallback },
-                            color = ImmersiveInkMuted,
+                            color = kitInk2(),
                             fontSize = 13.sp,
                         )
                     }
                 }
                 m.loadError?.let { err ->
-                    Text(stringResource(R.string.read_failed, err), color = GlassDanger, modifier = Modifier.padding(vertical = 16.dp))
+                    Text(stringResource(R.string.read_failed, err), color = kitDanger(), modifier = Modifier.padding(vertical = 16.dp))
                 }
                 if (!m.loading && m.loadError == null) {
                     GlassCard(glassFields = true) {
-                        Text(stringResource(R.string.display_name), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
+                        Text(stringResource(R.string.display_name), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = kitInk())
                         Spacer(Modifier.height(8.dp))
                         GlassTextField(
                             value = m.displayName,
@@ -182,7 +170,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                         )
                         if (m.outputNodeChoices.size > 1) {
                             Spacer(Modifier.height(8.dp))
-                            Text(stringResource(R.string.output_node), style = MaterialTheme.typography.labelMedium, color = ImmersiveInkMuted)
+                            Text(stringResource(R.string.output_node), fontSize = 13.sp, color = kitInk2())
                             Spacer(Modifier.height(4.dp))
                             val nodeOptions = ArrayList<String>(m.outputNodeChoices.size)
                             for (id in m.outputNodeChoices) nodeOptions.add(stringResource(R.string.node_id, id))
@@ -194,11 +182,11 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                                 m.outputNodeChoices.getOrNull(i)?.let { m.outputNode = it }
                             }
                         } else if (m.outputNode.isNotBlank()) {
-                            Text(stringResource(R.string.output_node_line, m.outputNode), fontSize = 12.sp, color = ImmersiveInkMuted)
+                            Text(stringResource(R.string.output_node_line, m.outputNode), fontSize = 13.sp, color = kitInk2())
                         }
                         Spacer(Modifier.height(8.dp))
                         // 输出类型（round6）：导入时按输出节点自动推断，可手改
-                        Text(stringResource(R.string.output_kind), style = MaterialTheme.typography.labelMedium, color = ImmersiveInkMuted)
+                        Text(stringResource(R.string.output_kind), fontSize = 13.sp, color = kitInk2())
                         Spacer(Modifier.height(4.dp))
                         val kindLabels = listOf(
                             stringResource(R.string.kind_image),
@@ -223,7 +211,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(12.dp))
                     GlassCard(glassFields = true) {
-                        Text(stringResource(R.string.fields_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
+                        Text(stringResource(R.string.fields_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = kitInk())
                         Spacer(Modifier.height(4.dp))
                         val modelLabel = stringResource(R.string.label_model)
                         val basicLabel = stringResource(R.string.label_basic)
@@ -235,7 +223,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                             if (nodeHeader != lastNode) {
                                 lastNode = nodeHeader
                                 Spacer(Modifier.height(8.dp))
-                                Text(nodeHeader, fontSize = 12.sp, color = ImmersiveInk, fontWeight = FontWeight.SemiBold)
+                                Text(nodeHeader, fontSize = 13.sp, color = kitInk(), fontWeight = FontWeight.SemiBold)
                             }
                             val field = item.spec.optString("field")
                             // 第一行：勾选框 + 字段名（有改名则 label(field)）+ 类型/置信度小字；第二行：层级下拉靠右
@@ -259,8 +247,8 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                                             Text(
                                                 name,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp,
-                                                color = if (item.unsupported) ImmersiveInkMuted else ImmersiveInk,
+                                                fontSize = 15.sp,
+                                                color = if (item.unsupported) kitInk2() else kitInk(),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier
@@ -273,7 +261,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                                             Text(
                                                 if (item.unsupported) stringResource(R.string.unsupported_type, item.type) else stringResource(R.string.confidence_suffix, item.type, confidenceWord),
                                                 fontSize = 11.sp,
-                                                color = if (item.unsupported) GlassDanger else ImmersiveInkMuted,
+                                                color = if (item.unsupported) kitDanger() else kitInk2(),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -283,7 +271,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                                             Text(
                                                 stringResource(R.string.current_value, preview),
                                                 fontSize = 11.sp,
-                                                color = ImmersiveInkMuted,
+                                                color = kitInk2(),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -297,10 +285,10 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                                 ) {
                                     if (item.checked) {
                                         IconButton(onClick = { m.move(idx, -1) }) {
-                                            Icon(Lucide.ChevronUp, stringResource(R.string.action_move_up), tint = ImmersiveInkMuted)
+                                            Icon(Lucide.ChevronUp, stringResource(R.string.action_move_up), tint = kitInk2())
                                         }
                                         IconButton(onClick = { m.move(idx, 1) }) {
-                                            Icon(Lucide.ChevronDown, stringResource(R.string.action_move_down), tint = ImmersiveInkMuted)
+                                            Icon(Lucide.ChevronDown, stringResource(R.string.action_move_down), tint = kitInk2())
                                         }
                                     }
                                     if (item.type == "model") {
@@ -324,7 +312,7 @@ fun WorkflowImportScreen(source: Source, onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(12.dp))
                     if (m.saving && m.statusText.isNotBlank()) {
-                        Text(m.statusText, fontSize = 12.sp, color = ImmersiveInkMuted)
+                        Text(m.statusText, fontSize = 13.sp, color = kitInk2())
                         Spacer(Modifier.height(8.dp))
                     }
                     GlassPrimaryButton(

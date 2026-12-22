@@ -49,11 +49,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,6 +101,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * 相册 tab：ComfyUI output 目录的图片（只认 output 图片，视频不进相册）。
@@ -210,14 +210,14 @@ fun AssetGalleryScreen(
                             if (vm.trashMode) R.string.gallery_trash_subtitle else R.string.gallery_subtitle,
                         ),
                         color = GalleryPalette.Ink3,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         heading,
                         color = GalleryPalette.Ink,
-                        fontSize = 27.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.5).sp,
                         lineHeight = 31.sp,
@@ -525,7 +525,7 @@ ContainedLoadingIndicator(Modifier.size(24.dp))
  */
 @Composable
 private fun GalleryStatsCard(stats: GalleryStats, expanded: Boolean, onToggle: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -611,7 +611,7 @@ private fun GalleryStatsCard(stats: GalleryStats, expanded: Boolean, onToggle: (
                     Text(
                         modelLabel(kind) + " " + stats.countOf(kind),
                         color = GalleryPalette.Ink2,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
@@ -626,7 +626,7 @@ private fun GalleryStatsCard(stats: GalleryStats, expanded: Boolean, onToggle: (
                 Text(
                     stringResource(R.string.gallery_stat_rating_dist),
                     color = GalleryPalette.Ink3,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -644,7 +644,7 @@ private fun GalleryStatsCard(stats: GalleryStats, expanded: Boolean, onToggle: (
                                 stringResource(R.string.gal_rating_unrated)
                             },
                             color = GalleryPalette.Ink2,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.width(52.dp),
                             maxLines = 1,
@@ -672,7 +672,7 @@ private fun GalleryStatsCard(stats: GalleryStats, expanded: Boolean, onToggle: (
                         Text(
                             count.toString(),
                             color = GalleryPalette.Ink,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                         )
@@ -689,7 +689,7 @@ private fun GalleryStatNumber(value: String, label: String, color: Color, modifi
         Text(
             value,
             color = color,
-            fontSize = 20.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,
             maxLines = 1,
@@ -697,7 +697,7 @@ private fun GalleryStatNumber(value: String, label: String, color: Color, modifi
         Text(
             label,
             color = GalleryPalette.Ink3,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -846,7 +846,7 @@ private fun GallerySegmentItem(
         Text(
             label,
             color = if (selected) Color.White else GalleryPalette.Ink2,
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -970,7 +970,7 @@ private fun AssetCell(
     val press = remember { MutableInteractionSource() }
     val ctx = LocalContext.current
     val fromNetwork = model is String
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShape = RoundedCornerShape(16.dp)
     val kind = remember(asset.filename) { detectGalleryModel(asset.filename) }
     val (kindFg, kindBg) = galleryModelColors(kind)
     Column(
@@ -1038,7 +1038,7 @@ private fun AssetCell(
                     Text(
                         stringResource(R.string.gal_versions_badge, asset.groupCount),
                         color = Color.White,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
@@ -1053,7 +1053,7 @@ private fun AssetCell(
                         .size(20.dp)
                         .clip(CircleShape)
                         .background(
-                            if (checked) GalleryPalette.DeepGreen else Color.White.copy(alpha = 0.85f),
+                            if (checked) GalleryPalette.DeepGreen else Color.White,
                         )
                         .border(
                             1.3.dp,
@@ -1089,7 +1089,7 @@ private fun AssetCell(
                 Text(
                     modelLabel(kind),
                     color = kindFg,
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
@@ -1116,7 +1116,7 @@ private fun AssetCell(
                     Icon(
                         Lucide.Star,
                         contentDescription = stringResource(R.string.gallery_rate_star, i),
-                        tint = if (lit) GalleryPalette.Star else GalleryPalette.Ink3.copy(alpha = 0.45f),
+                        tint = if (lit) GalleryPalette.Star else GalleryPalette.Ink3,
                         modifier = Modifier.size(13.dp),
                     )
                 }
@@ -1125,7 +1125,7 @@ private fun AssetCell(
         Text(
             asset.filename,
             color = GalleryPalette.Ink2,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 9.dp, end = 9.dp, top = 3.dp, bottom = 8.dp),
@@ -1207,7 +1207,7 @@ private fun TrashCell(
 ) {
     val ctx = LocalContext.current
     val fromNetwork = model is String
-    val cardShape = RoundedCornerShape(18.dp)
+    val cardShape = RoundedCornerShape(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -1247,7 +1247,7 @@ private fun TrashCell(
         Text(
             asset.filename,
             color = GalleryPalette.Ink2,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 9.dp, end = 9.dp, top = 7.dp),
@@ -1257,7 +1257,7 @@ private fun TrashCell(
                 .padding(start = 9.dp, end = 9.dp, top = 6.dp, bottom = 9.dp)
                 .height(30.dp)
                 .clip(RoundedCornerShape(50))
-                .background(if (busy) GalleryPalette.DeepGreen.copy(alpha = 0.5f) else GalleryPalette.DeepGreen)
+                .background(if (busy) GalleryPalette.Sunk else GalleryPalette.DeepGreen)
                 .clickable(enabled = !busy, onClick = onRestore)
                 .padding(horizontal = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1305,7 +1305,7 @@ private fun GalleryCircleButton(
             Icon(
                 icon,
                 contentDescription = desc,
-                tint = GalleryPalette.Ink.copy(alpha = if (enabled) 1f else 0.4f),
+                tint = if (enabled) GalleryPalette.Ink else GalleryPalette.Ink3,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -1315,7 +1315,7 @@ private fun GalleryCircleButton(
 /** 插件缺失：说清装在哪、装完要重启。 */
 @Composable
 private fun PluginMissingCard() {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -1332,14 +1332,14 @@ private fun PluginMissingCard() {
                 stringResource(R.string.gallery_remote_no_plugin_title),
                 color = GalleryPalette.Ink,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
             )
         }
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.gallery_remote_no_plugin_body),
             color = GalleryPalette.Ink2,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             lineHeight = 18.sp,
         )
     }
@@ -1347,7 +1347,7 @@ private fun PluginMissingCard() {
 
 @Composable
 private fun MessageCard(title: String, body: String, action: String, onAction: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -1357,13 +1357,13 @@ private fun MessageCard(title: String, body: String, action: String, onAction: (
             .border(1.dp, GalleryPalette.Hairline, shape)
             .padding(16.dp),
     ) {
-        Text(title, color = GalleryPalette.Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(title, color = GalleryPalette.Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         if (body.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(
                 body,
                 color = GalleryPalette.Ink2,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 lineHeight = 18.sp,
                 maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
@@ -1392,23 +1392,22 @@ private fun MultiSelectPill(
     onClick: () -> Unit,
 ) {
     val pill = RoundedCornerShape(50)
-    val alpha = if (enabled) 1f else 0.45f
     Row(
         modifier
             .height(46.dp)
             .clip(pill)
-            .background(bg.copy(alpha = alpha), pill)
-            .border(1.dp, border.copy(alpha = alpha), pill)
+            .background(if (enabled) bg else GalleryPalette.Sunk, pill)
+            .border(1.dp, if (enabled) border else GalleryPalette.Hairline, pill)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = fg.copy(alpha = alpha), modifier = Modifier.size(15.dp))
+        Icon(icon, contentDescription = null, tint = if (enabled) fg else GalleryPalette.Ink2, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(4.dp))
         Text(
             text,
-            color = fg.copy(alpha = alpha),
+            color = if (enabled) fg else GalleryPalette.Ink2,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

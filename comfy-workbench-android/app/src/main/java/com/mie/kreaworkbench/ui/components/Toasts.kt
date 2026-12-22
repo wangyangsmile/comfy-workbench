@@ -8,12 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import com.dokar.sonner.Toaster
 import com.dokar.sonner.ToasterState
 import com.dokar.sonner.rememberToasterState
-import com.mie.kreaworkbench.ui.theme.LocalIsDark
+import com.mie.kreaworkbench.ui.theme.DemoHairline
+import com.mie.kreaworkbench.ui.theme.DemoInk
 
 val LocalToaster = staticCompositionLocalOf<ToasterState?> { null }
 
@@ -22,18 +24,17 @@ fun AppToaster(content: @Composable () -> Unit) {
     val toaster = rememberToasterState()
     CompositionLocalProvider(LocalToaster provides toaster) {
         content()
-        // r27：换成深色玻璃观感——深底、1dp 细白边、白字、圆角。
-        // sonner 是独立 Popup，拿不到共享背景的实时模糊，这里用着色兜底；
-        // 进出场动画不传参数，保留 sonner 默认的滑入/淡出，别改。
+        // 全 App 统一 Toast：实心白底 + 墨字 + 发丝描边，圆角 12，无玻璃。
+        // 进出场动画保留 sonner 默认，不传参数。
         Toaster(
             state = toaster,
-            darkTheme = LocalIsDark.current,
-            richColors = true,
+            darkTheme = false,
+            richColors = false,
             alignment = Alignment.TopCenter,
-            contentColor = { ImmersiveInk },
-            background = { SolidColor(GlassPanelFallback) },
-            border = { BorderStroke(1.dp, ImmersiveHairline) },
-            shape = { RoundedCornerShape(16.dp) },
+            contentColor = { DemoInk },
+            background = { SolidColor(Color.White) },
+            border = { BorderStroke(1.dp, DemoHairline) },
+            shape = { RoundedCornerShape(12.dp) },
         )
     }
 }

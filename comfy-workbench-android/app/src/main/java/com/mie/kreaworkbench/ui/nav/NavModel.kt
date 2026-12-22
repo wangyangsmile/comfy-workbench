@@ -1,10 +1,10 @@
 package com.mie.kreaworkbench.ui.nav
 
 import android.app.Application
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mie.kreaworkbench.KreaApp
@@ -36,7 +36,7 @@ sealed interface Overlay {
     /** txt 提示词库编辑器（round8 2.3，全屏）。 */
     data class LibraryEditor(val libId: String) : Overlay
 
-    /** v2.2.0：LoRA 库（LoRA Manager 数据），从生成页顶部入口打开。 */
+    /** LoRA 库（LoRA Manager 数据）：底栏 LoRA 格打开的 overlay，返回弹栈恢复原 tab。 */
     data object LoraLibrary : Overlay
 
     /** 设置页「关于」二级页。 */

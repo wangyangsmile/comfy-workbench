@@ -1,17 +1,12 @@
 package com.mie.kreaworkbench.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -19,41 +14,27 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mie.kreaworkbench.ui.motion.pressScale
-import com.mie.kreaworkbench.ui.theme.isBrandKit
-import com.mie.kreaworkbench.ui.theme.kitHairline
-import com.mie.kreaworkbench.ui.theme.kitInk
-import com.mie.kreaworkbench.ui.theme.kitInk2
-import com.mie.kreaworkbench.ui.theme.kitInk3
+import com.mie.kreaworkbench.ui.theme.DemoHairline
+import com.mie.kreaworkbench.ui.theme.DemoInk
+import com.mie.kreaworkbench.ui.theme.DemoInk2
 
+/** 分组列表：一组一张实心白卡（圆角 16），行间发丝线。 */
 @Composable
 fun CardGroup(
     title: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val glass = LocalGlassChrome.current
-    val brand = isBrandKit()
     Column(modifier.fillMaxWidth()) {
         if (!title.isNullOrBlank()) {
             GroupTitle(title)
         }
-        // 玻璃语境里一组列表共用一张玻璃卡，行间只留细分割线；
-        // 不再给每一行单独套一张厚卡（r29 真机反馈：五张独立卡太碎）。
-        // r1.3.2：Claude / Fuji 同样一组一张主题卡（白卡 r16 / 哑光纸卡 r3），行间 1dp 发丝线。
-        if (brand) {
-            KitCard(padding = 0.dp) { content() }
-        } else if (glass) {
-            GlassCard(padding = 0.dp) { content() }
-        } else {
-            content()
-        }
+        KitCard(padding = 0.dp) { content() }
     }
 }
 
@@ -62,19 +43,13 @@ fun CardGroup(
 fun GroupTitle(text: String) {
     Text(
         text,
-        color = if (LocalGlassChrome.current) ImmersiveInk else MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        color = DemoInk2,
+        style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp, top = 4.dp),
     )
 }
 
-/**
- * 分组列表里的一行。设置/关于页在用。
- *
- * [LocalGlassChrome] 为 true 时（r29 设置页）：行本身透明，整组由 [CardGroup] 包成一张
- * `GlassCard`，行间只画一条细白分割线；标题白字、副文浅白。
- * 否则保持原来的 `surfaceBright` 实心条 + 首尾圆角 + 2dp 缝（给以后经典主题留路，别删素色分支）。
- */
+/** 分组列表行：白卡内透明行底，墨字/次要副文，行间发丝线。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GroupedItem(
@@ -87,47 +62,28 @@ fun GroupedItem(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
-    val glass = LocalGlassChrome.current
-    val brand = isBrandKit()
-    val rowLikeGlass = glass || brand
-    val outer = 20.dp
-    val inner = 4.dp
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
-    val top by animateDpAsState(if (pressed || index == 0) outer else inner, spec, label = "grouped-top")
-    val bottom by animateDpAsState(if (pressed || index == count - 1) outer else inner, spec, label = "grouped-bottom")
-    val shape = RoundedCornerShape(top, top, bottom, bottom)
-    if (rowLikeGlass) {
-        if (index > 0) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = if (brand) kitHairline() else ImmersiveHairline,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-    } else if (index > 0) {
-        Spacer(Modifier.height(2.dp))
+    if (index > 0 && index < count) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = DemoHairline,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
     }
     ListItem(
         headlineContent = headline,
         supportingContent = supporting,
         leadingContent = leading,
         trailingContent = trailing,
-        colors = if (rowLikeGlass) {
-            ListItemDefaults.colors(
-                containerColor = Color.Transparent,
-                headlineColor = if (brand) kitInk() else ImmersiveInk,
-                supportingColor = if (brand) kitInk2() else ImmersiveInkMuted,
-                leadingIconColor = if (brand) kitInk() else ImmersiveInk,
-                trailingIconColor = if (brand) kitInk3() else ImmersiveInkMuted,
-            )
-        } else {
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright)
-        },
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            headlineColor = DemoInk,
+            supportingColor = DemoInk2,
+            leadingIconColor = DemoInk,
+            trailingIconColor = DemoInk2,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.pressScale(src) else Modifier)
-            .then(if (rowLikeGlass) Modifier else Modifier.clip(shape))
             .then(
                 if (onClick != null) {
                     Modifier.clickable(

@@ -1,21 +1,16 @@
 package com.mie.kreaworkbench.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextStyle
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,359 +19,234 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-/** 旧经典主题遗留主色（界面上不再使用蓝色，仅保留常量避免引用处编译失败）。 */
-val Blue = Color(0xFF2F6BFF)
-val BlueDark = Color(0xFF4F7CFF)
+/**
+ * 单一浅色实心主题（v2.4.0）：暖纸底 #F6F3EC、白卡、墨绿主色 #1F4D3A、
+ * 暖陶 #C4622D、正文 #23201B、次要 #7A7468、描边 #E7E0D2、危险 #B33A2B。
+ * 无蓝色、无透明玻璃、不分深浅（忽略存储的风格/深色/动态取色/AMOLED 设置）。
+ * 令牌唯一来源见 Kit.kt 的 Demo*。
+ */
 
-// ---- DESIGN.md（Apple 灵感 Liquid Glass）色彩：air 底 + 白卡 + ink 字 ----
-val Air = Color(0xFFF3F4F6)
-val AirIce = Color(0xFFE4ECF4)
-val AirSilver = Color(0xFFF1EEEA)
-val AirMint = Color(0xFFE3F0EA)
-val Tile = Color(0xFFF4F4F6)
-val Ink = Color(0xFF111114)
-val Titanium = Color(0xFF63636A)
-val Titanium2 = Color(0xFF9C9CA3)
-/** 只用于正向数值（≤2% 面积），不做大面积主色。 */
-val Jade = Color(0xFF1A9E6F)
-/** 只用于破坏性操作。 */
-val Ember = Color(0xFFD9480F)
+// ---- 旧常量兼容别名（待删）：全部映射 demo 令牌，不再有蓝/深色/玻璃色 ----
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Blue: Color = DemoAccent
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val BlueDark: Color = DemoAccent
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Air: Color = DemoPaper
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val AirIce: Color = DemoAccentWash
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val AirSilver: Color = DemoSunk
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val AirMint: Color = DemoAccentWash
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Tile: Color = DemoSunk
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Ink: Color = DemoInk
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Titanium: Color = DemoInk2
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Titanium2: Color = DemoInk2
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Jade: Color = DemoAccent
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val Ember: Color = DemoDanger
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val LightBg: Color = DemoPaper
+/** 旧深底引用映射暖黑实心（保白字对比），非主题背景。 */
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val DarkBg: Color = DemoInk
+@Deprecated("旧色板已废弃，用 Kit.kt 的 demo 令牌")
+val DarkCard: Color = DemoCard
 
-val LightBg = Air
-val DarkBg = Color(0xFF0E0F12)
-val DarkCard = Color(0xFF18191D)
-
-/** Fullscreen photo canvas stays black so the image is not tinted by the app theme. */
+/** 全屏看图画布保持黑底，照片不被主题染色（功能性，非界面风格）。 */
 val PhotoBackdrop = Color(0xFF000000)
 val PhotoOnBackdrop = Color(0xFFFFFFFF)
+/** 看图页功能性遮罩（压照片保控件可读），非玻璃卡片。 */
 val PhotoScrim = Color(0xCC000000)
 
+/** 强制浅色，恒 false。保留兼容旧引用。 */
 val LocalIsDark = staticCompositionLocalOf { false }
 
-/** r46 界面风格。默认 GLASS：没有 provider 的地方（预览、测试、漏包的子树）自动是毛玻璃。 */
+/** 单一风格，恒 GLASS（历史名字，渲染为实心暖纸）。 */
 val LocalThemeKind = staticCompositionLocalOf { ThemeKind.GLASS }
 
 /**
- * 「非玻璃素皮」判定：任何非 Apple（CLAUDE / FUJIFILM / 旧 CLASSIC 兼容）风格都走实底分支。
- * 命名保留 isClassic 以免 58 处调用点改动；语义已升级为「本风格不吃玻璃管线」。
+ * 「实心素皮」判定：v2.4.0 起全 App 都是实心分支，恒 true。
+ * 页面里 `if (isClassic()) 实心 else 玻璃` 因此恒走实心，玻璃分支成死代码待删。
  */
 @Composable
 @ReadOnlyComposable
-fun isClassic(): Boolean = LocalThemeKind.current != ThemeKind.GLASS
+fun isClassic(): Boolean = true
 
+/** demo 圆角：小控件 10 / 按钮 12 / 卡片 16 / 抽屉顶角 20。 */
 val KreaShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(10.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
-val KreaTypography = Typography()
+/** demo 字号档 22/17/15/13/11，恒系统默认字体。 */
+val KreaTypography = Typography(
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+    ),
+    bodySmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+    ),
+)
 
-// 浅色：air 底、白卡、ink 字；primary = ink（主操作是墨色胶囊），危险色用 ember。
-private val LightColors = lightColorScheme(
-    primary = Ink,
+/** 唯一 Material 配色：浅色 demo。容器色只用墨绿/暖陶浅底，无蓝。 */
+private val DemoColors = lightColorScheme(
+    primary = DemoAccent,
     onPrimary = Color.White,
-    primaryContainer = AirIce,
-    onPrimaryContainer = Ink,
-    secondary = Titanium,
+    primaryContainer = DemoAccentWash,
+    onPrimaryContainer = DemoAccent,
+    secondary = DemoWarm,
     onSecondary = Color.White,
-    secondaryContainer = AirSilver,
-    onSecondaryContainer = Ink,
-    tertiary = Titanium,
+    secondaryContainer = DemoWarmWash,
+    onSecondaryContainer = DemoWarm,
+    tertiary = DemoWarm,
     onTertiary = Color.White,
-    tertiaryContainer = AirMint,
-    onTertiaryContainer = Ink,
-    background = Air,
-    onBackground = Ink,
-    surface = Color.White,
-    onSurface = Ink,
-    surfaceVariant = Tile,
-    onSurfaceVariant = Titanium,
-    surfaceDim = Color(0xFFE7E8EC),
-    surfaceBright = Color.White,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFAFAFB),
-    surfaceContainer = Air,
-    surfaceContainerHigh = Color(0xFFEDEEF1),
-    surfaceContainerHighest = Color(0xFFE6E7EB),
-    outline = Titanium2,
-    outlineVariant = Color(0xFFD9DADF),
-    inverseSurface = Ink,
+    tertiaryContainer = DemoWarmWash,
+    onTertiaryContainer = DemoWarm,
+    background = DemoPaper,
+    onBackground = DemoInk,
+    surface = DemoCard,
+    onSurface = DemoInk,
+    surfaceVariant = DemoSunk,
+    onSurfaceVariant = DemoInk2,
+    surfaceDim = DemoSunk,
+    surfaceBright = DemoCard,
+    surfaceContainerLowest = DemoCard,
+    surfaceContainerLow = DemoCard,
+    surfaceContainer = DemoPaper,
+    surfaceContainerHigh = DemoSunk,
+    surfaceContainerHighest = DemoSunk,
+    outline = DemoInk2,
+    outlineVariant = DemoHairline,
+    inverseSurface = DemoInk,
     inverseOnSurface = Color.White,
-    inversePrimary = Color.White,
-    scrim = Color(0x99000000),
-    error = Ember,
+    inversePrimary = DemoAccentWash,
+    // 功能性模态遮罩（弹窗背后压暗），非半透明卡片。
+    scrim = Color(0x66000000),
+    error = DemoDanger,
     onError = Color.White,
-    errorContainer = Color(0xFFFFE4D6),
-    onErrorContainer = Color(0xFF6B2500),
-    surfaceTint = Ink,
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFECEDEF),
-    onPrimary = Ink,
-    primaryContainer = Color(0xFF2A2B31),
-    onPrimaryContainer = Color(0xFFECEDEF),
-    secondary = Color(0xFFB9BAC1),
-    onSecondary = Ink,
-    secondaryContainer = Color(0xFF2B2C33),
-    onSecondaryContainer = Color(0xFFECEDEF),
-    tertiary = Color(0xFFB9BAC1),
-    onTertiary = Ink,
-    tertiaryContainer = Color(0xFF2B2C33),
-    onTertiaryContainer = Color(0xFFECEDEF),
-    background = DarkBg,
-    onBackground = Color(0xFFECEDEF),
-    surface = DarkCard,
-    onSurface = Color(0xFFECEDEF),
-    surfaceVariant = Color(0xFF26272D),
-    onSurfaceVariant = Color(0xFFA4A5AC),
-    surfaceDim = Color(0xFF0A0A0C),
-    surfaceBright = Color(0xFF34363D),
-    surfaceContainerLowest = Color(0xFF0A0A0C),
-    surfaceContainerLow = Color(0xFF121317),
-    surfaceContainer = DarkCard,
-    surfaceContainerHigh = Color(0xFF202126),
-    surfaceContainerHighest = Color(0xFF282A30),
-    outline = Color(0xFF4A4B52),
-    outlineVariant = Color(0xFF2E2F35),
-    inverseSurface = Color(0xFFECEDEF),
-    inverseOnSurface = DarkCard,
-    inversePrimary = Ink,
-    scrim = Color(0xCC000000),
-    error = Color(0xFFFF7A50),
-    onError = Color(0xFF2A0F06),
-    errorContainer = Color(0xFF4A1A0A),
-    onErrorContainer = Color(0xFFFFD9CC),
-    surfaceTint = Color(0xFFECEDEF),
-)
-
-// ---- CLAUDE（Claude 设计语言启发）：暖象牙纸面 + ink 字 + 陶土强调 ----
-// 只借鉴色彩/排版语言；陶土仅强调（选中/强调），主 CTA 仍是墨黑实心，蓝一律不用。
-private val ClaudeLightColors = lightColorScheme(
-    primary = ClaudeInk,
-    onPrimary = ClaudeCanvas,
-    primaryContainer = Color(0xFFF5E9DF),
-    onPrimaryContainer = ClaudeInk,
-    secondary = ClaudeSecondary,
-    onSecondary = ClaudeCanvas,
-    secondaryContainer = ClaudeSunk,
-    onSecondaryContainer = ClaudeInk,
-    tertiary = ClaudeClay,
-    onTertiary = ClaudeCanvas,
-    tertiaryContainer = Color(0xFFEDD4C7),
-    onTertiaryContainer = ClaudeInk,
-    background = ClaudeCanvas,
-    onBackground = ClaudeInk,
-    surface = ClaudeSurface,
-    onSurface = ClaudeInk,
-    surfaceVariant = ClaudeSunk,
-    onSurfaceVariant = ClaudeSecondary,
-    surfaceDim = ClaudeSunk,
-    surfaceBright = ClaudeSurface,
-    surfaceContainerLowest = ClaudeSurface,
-    surfaceContainerLow = ClaudeSurface,
-    surfaceContainer = ClaudeCanvas,
-    surfaceContainerHigh = ClaudeSunk,
-    surfaceContainerHighest = Color(0xFFE8E5DA),
-    outline = ClaudeHairline,
-    outlineVariant = ClaudeHairline,
-    inverseSurface = ClaudeInk,
-    inverseOnSurface = ClaudeCanvas,
-    inversePrimary = ClaudeClay,
-    scrim = Color(0x99141413),
-    error = ClaudeClay,
-    onError = ClaudeCanvas,
-    errorContainer = Color(0xFFEDD4C7),
-    onErrorContainer = Color(0xFF5A2A18),
-    surfaceTint = ClaudeInk,
-)
-
-// Claude 深色：暖黑纸面（非纯黑），ink 反白，陶土提亮保持对比。
-private val ClaudeDarkColors = darkColorScheme(
-    primary = Color(0xFFF5F0E8),
-    onPrimary = ClaudeInk,
-    primaryContainer = Color(0xFF2E2C28),
-    onPrimaryContainer = Color(0xFFF5F0E8),
-    secondary = Color(0xFFC9C5BD),
-    onSecondary = ClaudeInk,
-    secondaryContainer = Color(0xFF33312C),
-    onSecondaryContainer = Color(0xFFF5F0E8),
-    tertiary = ClaudeClayLight,
-    onTertiary = ClaudeInk,
-    tertiaryContainer = Color(0xFF4A2E22),
-    onTertiaryContainer = Color(0xFFF5F0E8),
-    background = ClaudeCanvasDark,
-    onBackground = Color(0xFFF5F0E8),
-    surface = Color(0xFF22201C),
-    onSurface = Color(0xFFF5F0E8),
-    surfaceVariant = Color(0xFF2C2A26),
-    onSurfaceVariant = Color(0xFFB4B0A8),
-    surfaceDim = Color(0xFF191816),
-    surfaceBright = Color(0xFF2E2C28),
-    surfaceContainerLowest = Color(0xFF191816),
-    surfaceContainerLow = Color(0xFF1E1D1A),
-    surfaceContainer = Color(0xFF22201C),
-    surfaceContainerHigh = Color(0xFF2A2823),
-    surfaceContainerHighest = Color(0xFF32302B),
-    outline = Color(0xFF3E3C36),
-    outlineVariant = Color(0xFF33312C),
-    inverseSurface = Color(0xFFF5F0E8),
-    inverseOnSurface = Color(0xFF22201C),
-    inversePrimary = ClaudeClayLight,
-    scrim = Color(0xCC141413),
-    error = ClaudeClayLight,
-    onError = ClaudeInk,
-    errorContainer = Color(0xFF4A2E22),
-    onErrorContainer = Color(0xFFF0C0AC),
-    surfaceTint = Color(0xFFF5F0E8),
-)
-
-// ---- FUJIFILM（Fujifilm 设计语言启发）：相纸米灰 + 哑黑顶盖 + 胶片绿 ----
-// 绿仅正向强调，红仅警示；哑黑 body 用于主按钮/选中态，每屏克制。
-private val FujiLightColors = lightColorScheme(
-    primary = FujiBody,
-    onPrimary = FujiEngraving,
-    primaryContainer = FujiPaper2,
-    onPrimaryContainer = FujiInk,
-    secondary = FujiInk2,
-    onSecondary = FujiEngraving,
-    secondaryContainer = FujiPaper2,
-    onSecondaryContainer = FujiInk,
-    tertiary = FujiGreen,
-    onTertiary = FujiEngraving,
-    tertiaryContainer = Color(0xFFD6E8DC),
-    onTertiaryContainer = FujiInk,
-    background = FujiPaper,
-    onBackground = FujiInk,
-    surface = FujiPaper2,
-    onSurface = FujiInk,
-    surfaceVariant = Color(0xFFE0DDD4),
-    onSurfaceVariant = FujiInk2,
-    surfaceDim = Color(0xFFDDD9D0),
-    surfaceBright = FujiPaper,
-    surfaceContainerLowest = FujiPaper2,
-    surfaceContainerLow = Color(0xFFE6E3DA),
-    surfaceContainer = FujiPaper,
-    surfaceContainerHigh = Color(0xFFE0DDD4),
-    surfaceContainerHighest = Color(0xFFD9D5CB),
-    outline = FujiHairline,
-    outlineVariant = FujiHairline,
-    inverseSurface = FujiBody,
-    inverseOnSurface = FujiEngraving,
-    inversePrimary = FujiGreen,
-    scrim = Color(0x99121212),
-    error = FujiRed,
-    onError = FujiEngraving,
-    errorContainer = Color(0xFFEDD5D5),
-    onErrorContainer = Color(0xFF5A1216),
-    surfaceTint = FujiBody,
-)
-
-// Fujifilm 深色：黑机身（非暖黑），engraving 白字，绿提亮。
-private val FujiDarkColors = darkColorScheme(
-    primary = FujiEngraving,
-    onPrimary = FujiBody,
-    primaryContainer = Color(0xFF2A2A28),
-    onPrimaryContainer = FujiEngraving,
-    secondary = Color(0xFFB8B7B0),
-    onSecondary = FujiBody,
-    secondaryContainer = Color(0xFF30302D),
-    onSecondaryContainer = FujiEngraving,
-    tertiary = FujiGreenLight,
-    onTertiary = FujiBody,
-    tertiaryContainer = Color(0xFF0E3D28),
-    onTertiaryContainer = FujiEngraving,
-    background = FujiBody,
-    onBackground = FujiEngraving,
-    surface = Color(0xFF1F1F1D),
-    onSurface = FujiEngraving,
-    surfaceVariant = Color(0xFF282825),
-    onSurfaceVariant = Color(0xFFA8A7A0),
-    surfaceDim = Color(0xFF101010),
-    surfaceBright = Color(0xFF2A2A28),
-    surfaceContainerLowest = Color(0xFF101010),
-    surfaceContainerLow = Color(0xFF171716),
-    surfaceContainer = Color(0xFF1F1F1D),
-    surfaceContainerHigh = Color(0xFF262623),
-    surfaceContainerHighest = Color(0xFF2E2E2B),
-    outline = Color(0xFF3A3A36),
-    outlineVariant = Color(0xFF2C2C29),
-    inverseSurface = FujiEngraving,
-    inverseOnSurface = FujiBody,
-    inversePrimary = FujiGreenLight,
-    scrim = Color(0xCC121212),
-    error = Color(0xFFFF5C6E),
-    onError = FujiBody,
-    errorContainer = Color(0xFF4A121A),
-    onErrorContainer = Color(0xFFF5B5BC),
-    surfaceTint = FujiEngraving,
+    errorContainer = DemoWarmWash,
+    onErrorContainer = DemoDanger,
+    surfaceTint = DemoAccent,
 )
 
 @Composable
-fun pageBackground(): Color {
-    if (isBrandKit()) return kitPaper()
-    val scheme = MaterialTheme.colorScheme
-    return if (LocalIsDark.current) scheme.background else scheme.surfaceContainer
-}
+fun pageBackground(): Color = DemoPaper
 
 @Composable
-fun cardBorder(): Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+fun cardBorder(): Color = DemoHairline
 
+/**
+ * 主题入口。参数（mode/dynamicColor/amoled）保留兼容 MainActivity 调用，
+ * 一律忽略：恒浅色实心 demo 配色。
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun KreaTheme(
     mode: String,
     dynamicColor: Boolean = false,
     amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dark = themeIsDark(mode, isSystemInDarkTheme())
-    val ctx = LocalContext.current
-    // r1.3.x：按风格选色板；动态取色只保留给旧经典兼容（CLAUDE/FUJIFILM/GLASS 都是固定品牌色）。
-    val kind = LocalThemeKind.current
-    val base = when {
-        dynamicColor && kind == ThemeKind.CLASSIC && Build.VERSION.SDK_INT >= 31 -> {
-            if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        }
-        kind == ThemeKind.CLAUDE -> if (dark) ClaudeDarkColors else ClaudeLightColors
-        kind == ThemeKind.FUJIFILM -> if (dark) FujiDarkColors else FujiLightColors
-        dark -> DarkColors
-        else -> LightColors
-    }
-    val scheme = if (dark && amoled) {
-        base.copy(
-            background = Color.Black,
-            surface = Color.Black,
-            surfaceContainerLowest = Color.Black,
-            surfaceDim = Color.Black,
-        )
-    } else {
-        base
-    }
-    SystemBarAppearance(dark)
+    SystemBarAppearance(dark = false)
     CompositionLocalProvider(
-        LocalIsDark provides dark,
+        LocalIsDark provides false,
+        LocalThemeKind provides ThemeKind.GLASS,
         LocalOverscrollFactory provides null,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = scheme,
+            colorScheme = DemoColors,
             typography = KreaTypography,
             shapes = KreaShapes,
             motionScheme = MotionScheme.expressive(),
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = if (dark) scheme.background else scheme.surfaceContainer,
-                contentColor = scheme.onBackground,
+                color = DemoPaper,
+                contentColor = DemoInk,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
             ) {
@@ -404,16 +274,12 @@ fun SystemBarAppearance(dark: Boolean) {
     }
 }
 
-fun themeIsDark(mode: String, systemDark: Boolean): Boolean = when (mode) {
-    "light" -> false
-    "dark" -> true
-    else -> systemDark
-}
+/** 强制浅色，恒 false。保留兼容旧引用。 */
+@Suppress("UNUSED_PARAMETER")
+fun themeIsDark(mode: String, systemDark: Boolean): Boolean = false
 
 @Composable
-fun warningContainer(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFF3A2A10) else Color(0xFFFFF4E0)
+fun warningContainer(): Color = DemoWarmWash
 
 @Composable
-fun onWarningContainer(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFFFE0A3) else Color(0xFF6D4A00)
+fun onWarningContainer(): Color = DemoWarm

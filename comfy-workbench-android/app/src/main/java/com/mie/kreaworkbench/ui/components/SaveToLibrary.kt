@@ -18,10 +18,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -35,7 +35,7 @@ import com.mie.kreaworkbench.data.library.LibraryMeta
 /**
  * 「存入提示词库」选择弹窗（round6）：点已有库直接写入；或新建库（默认名「反推」）。
  * onSave(libId=null, newName) = 新建并写入；onSave(libId, "") = 写入已有库。异步与提示由调用方处理。
- * r27：换成同窗口玻璃底部弹层，生成页与看图页共用同一套观感。
+ * 实心白底抽屉（顶角 20），生成页与看图页共用。
  */
 @Composable
 fun SaveToLibrarySheet(
@@ -47,7 +47,7 @@ fun SaveToLibrarySheet(
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf(defaultName) }
     GlassBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(
                 stringResource(R.string.save_library_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -95,7 +95,7 @@ fun SaveToLibrarySheet(
                             Text(lib.name, Modifier.weight(1f), maxLines = 1, color = ImmersiveInk)
                             Text(
                                 pluralStringResource(R.plurals.entry_count, lib.count, lib.count),
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 color = ImmersiveInkMuted,
                             )
                         }

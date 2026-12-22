@@ -1,11 +1,13 @@
 package com.mie.kreaworkbench.ui.theme
 
 /**
- * 界面风格。
- * - GLASS：Apple（默认）
- * - CLAUDE：Claude 设计语言（暖象牙纸面 + 宋体 + 发丝线）
- * - FUJIFILM：Fujifilm 设计语言（相纸 + 哑黑顶盖 + 胶片绿）
- * - CLASSIC：旧版本存储值兼容解析，不再有入口
+ * 界面风格（v2.4.0 统一改造）：三套可切换风格已砍，只剩一套简洁实心浅色
+ * （暖纸底 + 白卡 + 墨绿/暖陶，无透明玻璃、无蓝色、强制浅色）。
+ *
+ * 枚举值保留仅为兼容旧存储值与既有调用方签名；无论存了什么，
+ * [resolveThemeKind] 恒回落单一值 [ThemeKind.GLASS]（名字是历史遗留，
+ * 实际渲染已是实心暖纸，见 Theme.kt / Kit.kt）。待页面调用方清理后，
+ * 本枚举与 StyleChoices 可整体删除。
  */
 enum class ThemeKind(val id: String) {
     GLASS("glass"),
@@ -14,24 +16,17 @@ enum class ThemeKind(val id: String) {
     CLASSIC("classic"),
 }
 
-/** 读取存储值：精确匹配三个正式风格，其余一切（含 null、空串、未知值、classic）回落 Apple（GLASS）。 */
-fun resolveThemeKind(raw: String?): ThemeKind = when (raw) {
-    ThemeKind.CLAUDE.id -> ThemeKind.CLAUDE
-    ThemeKind.FUJIFILM.id -> ThemeKind.FUJIFILM
-    ThemeKind.CLASSIC.id -> ThemeKind.CLASSIC
-    else -> ThemeKind.GLASS
-}
+/** 单一风格：任何存储值（含 claude/fujifilm/classic/null/未知）恒回落 GLASS。 */
+@Suppress("UNUSED_PARAMETER")
+fun resolveThemeKind(raw: String?): ThemeKind = ThemeKind.GLASS
 
-/** 外观页可选的正式风格，顺序即 chip 显示顺序。 */
-val StyleChoices: List<ThemeKind> = listOf(ThemeKind.GLASS, ThemeKind.CLAUDE, ThemeKind.FUJIFILM)
+/** 外观页已无风格可选；保留空表兼容旧调用方（待删）。 */
+val StyleChoices: List<ThemeKind> = emptyList()
 
-/** 外观页的行，顺序即显示顺序。只留风格与语言。 */
+/** 外观页的行。风格/深色行已下线，只剩语言；STYLE 保留枚举值兼容旧引用（待删）。 */
 enum class AppearanceRow { STYLE, LANGUAGE }
 
-/**
- * 外观页要显示哪些行：固定为「风格、语言」。
- * 参数保留（不再影响结果）是为了少动调用方与历史单测签名。
- */
+/** 外观页只显示语言行。参数保留兼容调用方签名。 */
 @Suppress("UNUSED_PARAMETER")
 fun appearanceRows(kind: ThemeKind, sdkInt: Int): List<AppearanceRow> =
-    listOf(AppearanceRow.STYLE, AppearanceRow.LANGUAGE)
+    listOf(AppearanceRow.LANGUAGE)

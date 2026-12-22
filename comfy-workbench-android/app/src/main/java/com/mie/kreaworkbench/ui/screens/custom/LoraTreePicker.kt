@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,9 +47,9 @@ import com.mie.kreaworkbench.data.workflows.flattenLoraTree
 import com.mie.kreaworkbench.data.workflows.searchLoraFiles
 import com.mie.kreaworkbench.ui.components.CompactTextField
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
-import com.mie.kreaworkbench.ui.components.LocalGlassChrome
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
 
 /**
  * LoRA 文件选择器：**目录逐级展开** + 搜索。
@@ -73,11 +74,8 @@ fun LoraTreePickerSheet(
             onPick = onPick,
         )
     }
-    if (LocalGlassChrome.current) {
-        GlassBottomSheet(onDismissRequest = onDismiss) { content() }
-    } else {
-        ModalBottomSheet(onDismissRequest = onDismiss) { content() }
-    }
+    // 统一实心白底抽屉（GlassBottomSheet 内部已实心化）
+    GlassBottomSheet(onDismissRequest = onDismiss) { content() }
 }
 
 @Composable
@@ -87,10 +85,8 @@ private fun LoraTreePickerBody(
     onRefresh: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val glassy = LocalGlassChrome.current
-    val metaInk = if (glassy) ImmersiveInkMuted else scheme.onSurfaceVariant
-    val rowInk = if (glassy) ImmersiveInk else scheme.onSurface
+    val metaInk = kitInk2()
+    val rowInk = kitInk()
     val tree = remember(files) { buildLoraTree(files) }
     var expanded by remember(tree) { mutableStateOf(defaultExpandedDirs(tree)) }
     var query by remember { mutableStateOf("") }
@@ -100,17 +96,17 @@ private fun LoraTreePickerBody(
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.lora_stack_pick), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.lora_stack_pick), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = kitInk())
                 Text(
                     stringResource(R.string.lora_stack_total, tree.totalFiles),
                     fontSize = 11.sp,
                     color = metaInk,
                 )
             }
-            TextButton(onClick = onRefresh) {
+            TextButton(onClick = onRefresh, colors = ButtonDefaults.textButtonColors(contentColor = kitAccent())) {
                 Icon(Lucide.RefreshCw, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.size(4.dp))
-                Text(stringResource(R.string.action_refresh))
+                Text(stringResource(R.string.action_refresh), fontSize = 15.sp)
             }
         }
         CompactTextField(
@@ -123,13 +119,13 @@ private fun LoraTreePickerBody(
         when {
             files.isEmpty() -> Text(
                 if (loading) stringResource(R.string.lora_stack_loading) else stringResource(R.string.lora_stack_empty),
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = metaInk,
                 modifier = Modifier.padding(vertical = 16.dp),
             )
             query.isNotBlank() && results.isEmpty() -> Text(
                 stringResource(R.string.lora_tree_no_match),
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = metaInk,
                 modifier = Modifier.padding(vertical = 16.dp),
             )
@@ -184,7 +180,7 @@ private fun DirLine(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onToggle)
             .padding(start = (depth * 14).dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -203,12 +199,12 @@ private fun DirLine(
         Icon(
             if (expanded) Lucide.FolderOpen else Lucide.Folder,
             null,
-            tint = meta,
+            tint = kitAccent(),
             modifier = Modifier.size(16.dp),
         )
         Text(
             dir.name,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             color = ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -230,13 +226,13 @@ private fun FileLine(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onPick)
             .padding(start = (depth * 14 + 22).dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
     ) {
         Text(
             file.displayName,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             color = ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

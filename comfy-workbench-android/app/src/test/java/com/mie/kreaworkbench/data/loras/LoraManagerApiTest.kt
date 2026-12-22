@@ -51,6 +51,7 @@ class LoraManagerApiTest {
         assertTrue(item.favorite)
         assertEquals(12, item.usageCount)
         assertEquals(listOf("hair", "style"), item.tags)
+        assertEquals("n", item.notes)
         assertEquals(555L, item.civitaiModelId)
         assertEquals("alice", item.creator)
         assertEquals(123456L, item.fileSize)
@@ -68,6 +69,7 @@ class LoraManagerApiTest {
         assertEquals(0, item.usageCount)
         assertEquals(0L, item.civitaiModelId)
         assertEquals("", item.creator)
+        assertEquals("", item.notes)
         assertEquals("safetensors", item.ext)
     }
 
@@ -152,6 +154,17 @@ class LoraManagerApiTest {
         assertEquals("sub", root.find("anima/sub")?.name)
         assertEquals("", root.find("")?.relativePath)
         assertEquals(null, root.find("missing"))
+    }
+
+    @Test
+    fun detailNotes_prefersMetadataEvenWhenCleared() {
+        // 详情 metadata 带备注 → 用详情的
+        assertEquals("新备注", detailNotes(JSONObject("""{"notes": "新备注"}"""), "旧备注"))
+        // 详情 metadata 明确是空串（用户已清空）→ 不能回落列表旧备注
+        assertEquals("", detailNotes(JSONObject("""{"notes": ""}"""), "旧备注"))
+        // metadata 没带 notes 字段 / 为 null → 回落列表值
+        assertEquals("旧备注", detailNotes(JSONObject("""{"model_name": "a"}"""), "旧备注"))
+        assertEquals("旧备注", detailNotes(JSONObject("""{"notes": null}"""), "旧备注"))
     }
 
     @Test

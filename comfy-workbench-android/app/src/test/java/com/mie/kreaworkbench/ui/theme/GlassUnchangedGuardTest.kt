@@ -6,13 +6,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 主题 token 的「三分支字面量」守卫（源码级，不需要 Android 运行时）。
- *
- * r1.2 起毛玻璃 token 是三段式：经典主题跟主题色；深色主题保留原来的黑底白字原值；
- * 浅色 air 主题是「近白毛玻璃 + ink 字」。这里把两套非经典分支的字面量钉在源码里，
- * 防止「顺手整理」时把深色或浅色的值/alpha 改掉。
+ * 实心统一守卫（源码级，v2.4.0）：主题/组件/导航只剩一套简洁实心浅色——
+ * 暖纸底、白卡、墨绿/暖陶，无透明玻璃、无蓝色、无共享大图背景/遮罩。
+ * 原 GlassUnchangedGuardTest 钉的是玻璃字面量，已随玻璃下线整体替换。
  */
-class GlassUnchangedGuardTest {
+class SolidUnifyGuardTest {
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("..", relative), File("../..", relative))
@@ -27,101 +25,60 @@ class GlassUnchangedGuardTest {
     private fun mainSource(vararg parts: String): String =
         source("app/src/main/java/com/mie/kreaworkbench/" + parts.joinToString("/"))
 
-    private fun assertLiteral(file: String, vararg literals: String) {
-        for (lit in literals) {
-            assertTrue("$file 缺少 token 原值：$lit", file.contains(lit))
+    @Test
+    fun `demo tokens are the single palette`() {
+        val kit = mainSource("ui", "theme", "Kit.kt")
+        listOf(
+            "0xFFF6F3EC", // 暖纸底
+            "0xFFEFEBE3", // 沉底
+            "0xFF1F4D3A", // 墨绿主色
+            "0xFFC4622D", // 暖陶
+            "0xFF23201B", // 正文
+            "0xFF7A7468", // 次要
+            "0xFFE7E0D2", // 描边
+            "0xFFB33A2B", // 危险
+        ).forEach { hex ->
+            assertTrue("Kit.kt 缺少 demo 令牌：$hex", kit.contains(hex))
         }
+        // 品牌/深色分支恒关
+        assertTrue(kit.contains("fun isClaude(): Boolean = false"))
+        assertTrue(kit.contains("fun isFuji(): Boolean = false"))
+        assertTrue(kit.contains("fun isBrandKit(): Boolean = false"))
     }
 
     @Test
-    fun `immersive chrome glass literals unchanged`() {
-        assertLiteral(
-            mainSource("ui", "components", "ImmersiveChrome.kt"),
-            // 深色分支原值
-            "Color.Black.copy(alpha = 0.58f)",
-            "Color.Black.copy(alpha = 0.22f)",
-            "Color.White.copy(alpha = 0.72f)",
-            "Color.White.copy(alpha = 0.22f)",
-            "Color.Black.copy(alpha = 0.65f)",
-            // 浅色 air 分支
-            "Color(0xFFF7F7F9).copy(alpha = 0.86f)",
-            "Color.White.copy(alpha = 0.55f)",
-            "Color(0x14111114)",
-        )
+    fun `theme is forced light with no blue`() {
+        val theme = mainSource("ui", "theme", "Theme.kt")
+        assertTrue(theme.contains("LocalIsDark provides false"))
+        assertFalse("Theme.kt 不许再有深色 scheme", theme.contains("darkColorScheme"))
+        assertFalse("Theme.kt 不许再有动态取色", theme.contains("dynamicLightColorScheme"))
+        assertFalse("Theme.kt 不许再有蓝色字面量", theme.contains("0xFF2F6BFF"))
     }
 
     @Test
-    fun `glass dialogs literals unchanged`() {
-        assertLiteral(
-            mainSource("ui", "components", "GlassDialogs.kt"),
-            // r1.2.1：弹层面改为不透明实色（浅 #F7F8FA / 深 #191A1F），遮罩 0.20
-            "Color(0xFF191A1F)",
-            "Color(0xFFF7F8FA)",
-            "Color.Black.copy(alpha = 0.55f)",
-            "Color(0xFFFF8A80)",
-            "Color.Black.copy(alpha = 0.20f * scrim.value)",
-            "GLASS_OPEN_MS",
-            "Color.White.copy(alpha = 0.40f)",
-            "Ember",
-        )
+    fun `glass pipeline is solid only`() {
+        val glass = mainSource("ui", "components", "Glass.kt")
+        assertFalse("Glass.kt 不许再引用 hazeGlass", glass.contains("hazeGlass("))
+        assertFalse("Glass.kt 不许再引用 hazeBlur", glass.contains("hazeBlur"))
+        val immersive = mainSource("ui", "components", "ImmersiveChrome.kt")
+        assertFalse("ImmersiveChrome 不许再 blur", immersive.contains(".blur("))
     }
 
     @Test
-    fun `glass controls literals unchanged`() {
-        assertLiteral(
-            mainSource("ui", "components", "GlassControls.kt"),
-            "Color.White.copy(alpha = 0.08f)",
-            "Color.White.copy(alpha = 0.70f)",
-            // 浅色 air 分支
-            "Color(0x0D111114)",
-            "Color(0x24111114)",
-            "Color.White.copy(alpha = 0.92f)",
-            "Color(0x33000000)",
-        )
+    fun `app nav has solid dock and no shared backdrop`() {
+        val nav = mainSource("ui", "nav", "AppNav.kt")
+        assertTrue(nav.contains("BottomDock("))
+        assertTrue(nav.contains("DockItem.LORA"))
+        assertFalse("AppNav 不许再挂共享大图背景", nav.contains("ImmersiveBackdrop"))
+        assertFalse("AppNav 不许再有可读性遮罩", nav.contains("ReadabilityScrim"))
+        assertFalse("AppNav 不许再有黑纱", nav.contains("ClassicPageVeil"))
     }
 
     @Test
-    fun `app nav scrim literals unchanged`() {
-        assertLiteral(
-            mainSource("ui", "nav", "AppNav.kt"),
-            "alpha = 0.75f",
-            "alpha = 0.85f",
-            "alpha = 0.82f",
-            "alpha = 0.48f",
-            "alpha = 0.52f",
-        )
-    }
-
-    @Test
-    fun `settings pages veil literals unchanged`() {
-        assertLiteral(
-            mainSource("ui", "screens", "settings", "SettingsPages.kt"),
-            "alpha = 0.48f",
-            "alpha = 0.82f",
-        )
-    }
-
-    @Test
-    fun `glass liquid style unchanged`() {
-        val src = mainSource("ui", "components", "Glass.kt")
-        // r53 液态玻璃：开启路径钉 hazeGlass + Sources 采景 + clear 底 + 轻 tint 数值链。
-        assertLiteral(
-            src,
-            "hazeGlass(",
-            "HazeInput.Sources(state)",
-            "GlassStyle.clear",
-            "specularIntensity(0.5f)",
-            "ambientResponse(0.2f)",
-        )
-        // 旧 blur 管线已废弃，不许回退（r52 的灰黑扁块就是它）。
-        assertFalse("Glass.kt 不许再引用 hazeBlur", src.contains("hazeBlur"))
-    }
-
-    @Test
-    fun `local theme kind defaults to glass`() {
-        assertLiteral(
-            mainSource("ui", "theme", "Theme.kt"),
-            "staticCompositionLocalOf { ThemeKind.GLASS }",
+    fun `local theme kind defaults to single style`() {
+        assertTrue(
+            mainSource("ui", "theme", "Theme.kt")
+                .contains("staticCompositionLocalOf { ThemeKind.GLASS }"),
         )
     }
 }

@@ -226,6 +226,7 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
     fun deleteWorkflow(id: String) {
         viewModelScope.launch {
             if (c.workflowStore.delete(id)) {
+                withContext(Dispatchers.IO) { coverFile(id).delete() }
                 // 删除的是当前工作流 → 置空进空状态（"" 是合法状态）
                 if (c.settings.current().currentWorkflow == id) {
                     c.settings.update { it.copy(currentWorkflow = "") }
@@ -323,6 +324,99 @@ class LibraryModel(app: Application) : AndroidViewModel(app) {
 
     /** txt 库编辑保存（round8 2.3）。 */
     suspend fun saveTxtLibrary(libId: String, text: String): SaveTxtResult = c.library.saveTxtLibrary(libId, text)
+
+
+    // ---- 工作流编辑（v2.4.0）：复用 WorkflowStore，不改存储逻辑 ----
+    // 名称走 definition.display_name（updateDefinition 同步索引名，列表自动刷新）；
+    // 备注/封面样式存 definition 附加键 kwb_note / kwb_cover（PC 端忽略未知顶层键，
+    // 导出定义原样保留）；封面图片文件存 filesDir/wf_covers/<id>.img。
+    // 默认参数/提示词模板改 definition 里对应 spec 的 default。
+
+    suspend fun workflowDefinition(id: String): JSONObject? = c.workflowStore.definition(id)
+
+    fun coverFile(id: String): File = File(File(getApplication<Application>().filesDir, "wf_covers"), "$id.img")
+
+    /** 保存工作流编辑。[paramDefaults] 键为 user_facing_inputs 下标，值按 spec 类型解析。 */
+    suspend fun saveWorkflowEdit(
+        id: String,
+        name: String,
+        note: String,
+        cover: String,
+        paramDefaults: Map<Int, String>,
+    ): Boolean {
+        val def = c.workflowStore.definition(id) ?: return false
+        if (name.isNotBlank()) def.put("display_name", name.trim())
+        def.put("kwb_note", note.trim())
+        def.put("kwb_cover", cover)
+        val specs = def.optJSONArray("user_facing_inputs")
+        if (specs != null) {
+            for ((idx, raw) in paramDefaults) {
+                val spec = specs.optJSONObject(idx) ?: continue
+                val type = com.mie.kreaworkbench.data.workflows.Specs.type(spec)
+                when (type) {
+                    "int", "int_random" -> raw.trim().toLongOrNull()?.let { spec.put("default", it) }
+                    "float" -> raw.trim().toDoubleOrNull()?.let { spec.put("default", it) }
+                    "bool" -> spec.put("default", raw.trim().equals("true", ignoreCase = true))
+                    else -> spec.put("default", raw)
+                }
+            }
+        }
+        return c.workflowStore.updateDefinition(id, def)
+    }
+
+    /** 复制工作流：本体 + 定义 + 上次参数 + 分组 + 封面图一并复制，新条目出现在列表。 */
+    fun copyWorkflow(id: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = try {
+                val app = getApplication<Application>()
+                val meta = c.workflowStore.metaOf(id) ?: return@launch onDone(false)
+                val (wf, def) = c.workflowStore.get(id) ?: return@launch onDone(false)
+                val base = def.optString("display_name").ifBlank { meta.displayName }
+                val copyName = app.str(R.string.copy_name_suffix, base)
+                def.put("display_name", copyName)
+                val source = if (meta.source == BuiltinTemplates.SOURCE) "api" else meta.source
+                val newId = c.workflowStore.import(wf, def, source = source, displayName = copyName)
+                val saved = c.workflowStore.lastValues(id)
+                if (saved.length() > 0) c.workflowStore.saveValues(newId, saved)
+                if (meta.group.isNotBlank()) c.workflowStore.setGroup(newId, meta.group)
+                val cover = coverFile(id)
+                if (cover.isFile) {
+                    withContext(Dispatchers.IO) {
+                        val dest = coverFile(newId)
+                        dest.parentFile?.mkdirs()
+                        cover.copyTo(dest, overwrite = true)
+                    }
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+            onDone(ok)
+        }
+    }
+
+    /** 选封面图：把 SAF 选中的图片复制进应用私有目录（不持有外部 uri 权限）。 */
+    fun saveCoverImage(id: String, uri: Uri, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    val app = getApplication<Application>()
+                    val dest = coverFile(id)
+                    dest.parentFile?.mkdirs()
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output -> input.copyTo(output) }
+                    } != null && dest.length() > 0
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            onDone(ok)
+        }
+    }
+
+    fun removeCoverImage(id: String) {
+        viewModelScope.launch(Dispatchers.IO) { coverFile(id).delete() }
+    }
 
     fun dismissResult() {
         result = null

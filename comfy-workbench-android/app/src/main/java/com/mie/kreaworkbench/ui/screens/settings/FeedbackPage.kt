@@ -44,7 +44,7 @@ fun FeedbackPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
         ) {
             // 酷安行在常量为空时不显示，count 同步少 1（圆角靠 index/count 正确闭合）。
             val coolapk = aboutOpenUrl(ABOUT_COOLAPK_URL)

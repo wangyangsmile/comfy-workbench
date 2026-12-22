@@ -3,7 +3,6 @@ package com.mie.kreaworkbench.ui.screens.gallery
 import android.app.Application
 import android.content.Context
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -13,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,18 +44,15 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +63,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -80,18 +78,10 @@ import com.mie.kreaworkbench.ui.locale.str
 import com.mie.kreaworkbench.data.db.ImageRow
 import com.mie.kreaworkbench.ui.components.CacheManagementSheet
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
-import com.mie.kreaworkbench.ui.components.GlassDanger
-import com.mie.kreaworkbench.ui.components.ImmersiveGlassFallback
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalOverPhoto
-import com.mie.kreaworkbench.ui.components.ImmersiveShadow
 import com.mie.kreaworkbench.ui.components.LargeBarScaffold
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.pageBackground
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.glassChipColors
-import com.mie.kreaworkbench.ui.components.hazeSourceIfEnabled
 import com.mie.kreaworkbench.ui.components.notify
 import com.mie.kreaworkbench.ui.motion.pressScale
 import com.mie.kreaworkbench.ui.motion.sharedImage
@@ -109,6 +99,15 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import com.mie.kreaworkbench.ui.theme.kitDanger
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitPaper
 
 class GalleryModel(app: Application) : AndroidViewModel(app) {
     private val c = (app as KreaApp).container
@@ -273,20 +272,16 @@ fun GalleryScreen(onBack: () -> Unit, onOpen: (List<Long>, Int) -> Unit, vm: Gal
     }
     BackHandler(enabled = selecting) { selected = emptySet() }
     Box(Modifier.fillMaxSize()) {
-        // r27.2：共享背景已提到 AppNav 根，图库不再自己挂一份（那样每次进入都会先空一下再解码）。
-        // 这里只留深色遮罩：把根背景压暗，白字和玻璃顶栏才站得住；没图时底下就是根背景的兜底渐变。
-        // r46：经典主题换实心页底（白字体系随之跟主题）。
-        Box(Modifier.fillMaxSize().background(if (isClassic()) pageBackground() else Color.Black.copy(alpha = 0.62f)))
+        // v2.4.0：暖纸实心底，与服务器相册同一套令牌。
+        Box(Modifier.fillMaxSize().background(kitPaper()))
         LargeBarScaffold(
             title = if (selecting) stringResource(R.string.gallery_selected, selected.size) else stringResource(R.string.title_gallery),
             onBack = { if (selecting) selected = emptySet() else onBack() },
-            blur = true,
-            immersive = true,
             actions = {
                 if (!selecting) {
                     TextButton(
                         onClick = { cache = true },
-                        colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                        colors = ButtonDefaults.textButtonColors(contentColor = kitInk()),
                     ) { Text(stringResource(R.string.cache_title)) }
                 }
             },
@@ -295,31 +290,31 @@ fun GalleryScreen(onBack: () -> Unit, onOpen: (List<Long>, Int) -> Unit, vm: Gal
                 // 分类条（direct12）：全部 / 图片 / 视频，rememberSaveable 记住本次会话的选择
                 Row(
                     Modifier.fillMaxWidth().padding(
-                        start = padding.calculateStartPadding(layoutDirection) + 12.dp,
-                        end = padding.calculateEndPadding(layoutDirection) + 12.dp,
+                        start = padding.calculateStartPadding(layoutDirection) + 16.dp,
+                        end = padding.calculateEndPadding(layoutDirection) + 16.dp,
                         top = padding.calculateTopPadding() + 4.dp,
                         bottom = 4.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text(stringResource(R.string.label_all)) }, colors = glassChipColors())
-                    FilterChip(selected = filter == "image", onClick = { filter = "image" }, label = { Text(stringResource(R.string.label_images)) }, colors = glassChipColors())
-                    FilterChip(selected = filter == "video", onClick = { filter = "video" }, label = { Text(stringResource(R.string.label_videos)) }, colors = glassChipColors())
-                    FilterChip(selected = filter == "fav", onClick = { filter = "fav" }, label = { Text(stringResource(R.string.label_favorites)) }, colors = glassChipColors())
+                    FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text(stringResource(R.string.label_all)) }, shape = RoundedCornerShape(12.dp), colors = glassChipColors())
+                    FilterChip(selected = filter == "image", onClick = { filter = "image" }, label = { Text(stringResource(R.string.label_images)) }, shape = RoundedCornerShape(12.dp), colors = glassChipColors())
+                    FilterChip(selected = filter == "video", onClick = { filter = "video" }, label = { Text(stringResource(R.string.label_videos)) }, shape = RoundedCornerShape(12.dp), colors = glassChipColors())
+                    FilterChip(selected = filter == "fav", onClick = { filter = "fav" }, label = { Text(stringResource(R.string.label_favorites)) }, shape = RoundedCornerShape(12.dp), colors = glassChipColors())
                 }
                 AnimatedContent(targetState = filtered.isEmpty(), label = "gallery-body") { empty ->
                     if (empty) {
                         Text(
                             if (filter == "fav") stringResource(R.string.gallery_empty_favorites) else stringResource(R.string.gallery_empty),
                             modifier = Modifier.padding(20.dp),
-                            color = ImmersiveInkMuted,
+                            color = kitInk2(),
                         )
                     } else {
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize().hazeSourceIfEnabled(),
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
-                                start = padding.calculateStartPadding(layoutDirection) + 12.dp,
-                                end = padding.calculateEndPadding(layoutDirection) + 12.dp,
+                                start = padding.calculateStartPadding(layoutDirection) + 16.dp,
+                                end = padding.calculateEndPadding(layoutDirection) + 16.dp,
                                 top = 4.dp,
                                 bottom = padding.calculateBottomPadding() + if (selecting) 96.dp else 24.dp,
                             ),
@@ -328,9 +323,9 @@ fun GalleryScreen(onBack: () -> Unit, onOpen: (List<Long>, Int) -> Unit, vm: Gal
                                 item(key = "h-$label") {
                                     Text(
                                         label,
-                                        color = ImmersiveInk,
+                                        color = kitInk(),
                                         fontWeight = FontWeight.SemiBold,
-                                        style = MaterialTheme.typography.titleSmall.copy(shadow = ImmersiveShadow),
+                                        fontSize = 15.sp,
                                         modifier = Modifier.animateItem().padding(vertical = 8.dp),
                                     )
                                 }
@@ -379,26 +374,26 @@ fun GalleryScreen(onBack: () -> Unit, onOpen: (List<Long>, Int) -> Unit, vm: Gal
         ) {
             HorizontalFloatingToolbar(
                 expanded = true,
-                // r27：深色玻璃胶囊，白字白图标；浅色主题下也不会出现"浅底白字"
+                // 多选工具条：白卡实心胶囊，墨字；删除陶红。
                 colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                    toolbarContainerColor = ImmersiveGlassFallback,
-                    toolbarContentColor = ImmersiveInk,
+                    toolbarContainerColor = kitCard(),
+                    toolbarContentColor = kitInk(),
                 ),
             ) {
                 TextButton(
                     onClick = {
                         vm.save(selected.toList(), { notify(toaster, ctx, it) }) { selected = emptySet() }
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                    colors = ButtonDefaults.textButtonColors(contentColor = kitInk()),
                 ) {
-                    Icon(Lucide.Download, null, modifier = Modifier.padding(end = 4.dp), tint = ImmersiveInk)
+                    Icon(Lucide.Download, null, modifier = Modifier.padding(end = 4.dp), tint = kitInk())
                     Text(stringResource(R.string.action_save_album))
                 }
                 TextButton(
                     onClick = { confirm = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = ImmersiveInk),
+                    colors = ButtonDefaults.textButtonColors(contentColor = kitDanger()),
                 ) {
-                    Icon(Lucide.Trash2, null, modifier = Modifier.padding(end = 4.dp), tint = ImmersiveInk)
+                    Icon(Lucide.Trash2, null, modifier = Modifier.padding(end = 4.dp), tint = kitDanger())
                     Text(stringResource(R.string.action_delete))
                 }
             }
@@ -419,7 +414,7 @@ fun GalleryScreen(onBack: () -> Unit, onOpen: (List<Long>, Int) -> Unit, vm: Gal
                     vm.delete(selected.toList(), { notify(toaster, ctx, it) }) {
                         selected = emptySet()
                     }
-                }) { Text(stringResource(R.string.action_delete), color = GlassDanger) }
+                }) { Text(stringResource(R.string.action_delete), color = kitDanger()) }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -438,14 +433,14 @@ private fun Cell(
     onFavorite: () -> Unit,
 ) {
     val press = remember { MutableInteractionSource() }
-    // 格子里的爱心/勾选直接压在缩略图上：经典主题里也保持白（压图白字），不跟主题。
+    // 格子里的爱心/勾选压在缩略图上：白底实心小圆片，亮图上也看得清。
     CompositionLocalProvider(LocalOverPhoto provides true) {
     Box(
         modifier
             .pressScale(press)
             .padding(3.dp)
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .sharedImage("gal_img_${img.id}")
             .combinedClickable(
                 interactionSource = press,
@@ -466,7 +461,7 @@ private fun Cell(
             )
         }
         if (!selecting) {
-            // 收藏爱心（round34）：右上角暗底小圆片，沿用查看页玻璃条的深色玻璃语言；
+            // 收藏爱心（round34）：右上角白底实心小圆片；
             // 收藏后换暖红，空心/实心两态，不弹窗
             IconButton(
                 onClick = onFavorite,
@@ -475,11 +470,12 @@ private fun Cell(
                 Icon(
                     Lucide.Heart,
                     contentDescription = stringResource(if (img.favorite) R.string.gallery_fav_remove else R.string.gallery_fav_add),
-                    tint = if (img.favorite) GlassDanger else ImmersiveInk,
+                    tint = if (img.favorite) kitDanger() else kitInk(),
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f))
+                        .background(kitCard())
+                        .border(1.dp, kitHairline(), CircleShape)
                         .padding(6.dp),
                 )
             }
@@ -490,9 +486,9 @@ private fun Cell(
                 onCheckedChange = { onClick() },
                 // 亮图缩略图上也要看得清：白底 + 黑勾
                 colors = CheckboxDefaults.colors(
-                    checkedColor = ImmersiveInk,
-                    checkmarkColor = Color.Black,
-                    uncheckedColor = ImmersiveInk,
+                    checkedColor = kitAccent(),
+                    checkmarkColor = Color.White,
+                    uncheckedColor = kitCard(),
                 ),
                 modifier = Modifier.align(Alignment.TopEnd),
             )

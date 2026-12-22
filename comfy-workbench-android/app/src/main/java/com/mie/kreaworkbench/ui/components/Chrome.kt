@@ -4,7 +4,6 @@ package com.mie.kreaworkbench.ui.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -58,11 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Cpu
-import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Images
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
@@ -70,87 +64,87 @@ import com.composables.icons.lucide.Sparkles
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.ui.motion.buzz
 import com.mie.kreaworkbench.ui.motion.pressScale
-import com.mie.kreaworkbench.ui.theme.ClaudeInk
-import com.mie.kreaworkbench.ui.theme.ClaudeTertiary
-import com.mie.kreaworkbench.ui.theme.FujiHairline
-import com.mie.kreaworkbench.ui.theme.FujiInk3
-import com.mie.kreaworkbench.ui.theme.FujiPaper
-import com.mie.kreaworkbench.ui.theme.FujiRed
-import com.mie.kreaworkbench.ui.theme.FujiSilver
-import com.mie.kreaworkbench.ui.theme.LocalIsDark
-import com.mie.kreaworkbench.ui.theme.cardBorder
-import com.mie.kreaworkbench.ui.theme.isBrandKit
-import com.mie.kreaworkbench.ui.theme.isClaude
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.kitSerif
-import com.mie.kreaworkbench.ui.theme.isFuji
-import com.mie.kreaworkbench.ui.theme.kitHairline
-import com.mie.kreaworkbench.ui.theme.kitInk
-import com.mie.kreaworkbench.ui.theme.kitPaper
+import com.mie.kreaworkbench.ui.theme.DemoAccent
+import com.mie.kreaworkbench.ui.theme.DemoCard
+import com.mie.kreaworkbench.ui.theme.DemoHairline
+import com.mie.kreaworkbench.ui.theme.DemoInk
+import com.mie.kreaworkbench.ui.theme.DemoInk2
 
 /**
- * 全部页面 tab。注意枚举顺序只用于内部兼容与转场兜底，**底栏显示顺序由 [DockTabOrder] 决定**。
- * WORKFLOWS（「流」）从底栏移出，作为生成页顶部的入口，转场时按 T2I 的位置算方向。
+ * 全部页面 tab。WORKFLOWS（工作流库）不在底栏，从生成页「流」入口进入，
+ * 路由保留；底栏四格见 [DockItem]（LoRA 是 overlay，不是 tab）。
  */
 enum class AppTab(@StringRes val labelRes: Int) {
     T2I(R.string.tab_generate),
     WORKFLOWS(R.string.tab_library),
     SETTINGS(R.string.title_settings),
-
-    /** 服务器图库（ComfyUI output 整目录）。底栏最左。 */
     GALLERY(R.string.tab_gallery),
 }
 
-/** 底栏三项，顺序即视觉顺序：图库 / 生成 / 设置。三套主题共用。 */
-val DockTabOrder: List<AppTab> = listOf(AppTab.GALLERY, AppTab.T2I, AppTab.SETTINGS)
+/** 底栏四格，顺序即视觉顺序：生成 / 相册 / LoRA / 设置。 */
+enum class DockItem(@StringRes val labelRes: Int) {
+    T2I(R.string.tab_generate),
+    GALLERY(R.string.tab_gallery),
+    LORA(R.string.viewer_meta_loras),
+    SETTINGS(R.string.title_settings),
+}
+
+/** 兼容旧引用：底栏里的 tab（不含 LoRA overlay），顺序同视觉顺序。 */
+val DockTabOrder: List<AppTab> = listOf(AppTab.T2I, AppTab.GALLERY, AppTab.SETTINGS)
 
 /** 「流」是生成页的子页，停在流页时底栏的「生成」保持选中。 */
 fun dockTabSelected(tab: AppTab, item: AppTab): Boolean =
     tab == item || (tab == AppTab.WORKFLOWS && item == AppTab.T2I)
 
-/** 转场方向按底栏视觉顺序算，不用枚举 ordinal（GALLERY 的 ordinal 是 3，按它算方向会反）。 */
-fun dockTabPosition(tab: AppTab): Int = DockTabOrder.indexOf(
-    if (tab == AppTab.WORKFLOWS) AppTab.T2I else tab,
-).coerceAtLeast(0)
+/** 转场方向按底栏视觉顺序算（生成 0 / 相册 1 / 设置 3，流按生成算）。 */
+fun dockTabPosition(tab: AppTab): Int = when (tab) {
+    AppTab.T2I, AppTab.WORKFLOWS -> 0
+    AppTab.GALLERY -> 1
+    AppTab.SETTINGS -> 3
+}
 
+/** 实心白卡：圆角 16 + 发丝描边，内边距默认 16。 */
 @Composable
 fun KreaCard(
     modifier: Modifier = Modifier,
     padding: androidx.compose.ui.unit.Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
-    CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
+    val shape = RoundedCornerShape(16.dp)
+    CompositionLocalProvider(LocalContentColor provides DemoInk) {
         Column(
             modifier
                 .fillMaxWidth()
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>())
                 .clip(shape)
-                .background(scheme.surfaceBright)
-                .border(1.dp, cardBorder(), shape)
+                .background(DemoCard)
+                .border(1.dp, DemoHairline, shape)
                 .padding(padding),
             content = content,
         )
     }
 }
 
+/** 主按钮：墨绿实心、圆角 12、高 52、字号 15。 */
 @Composable
 fun PrimaryButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shape = RoundedCornerShape(12.dp),
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = DemoAccent,
+            contentColor = Color.White,
+            disabledContainerColor = DemoHairline,
+            disabledContentColor = DemoInk2,
         ),
     ) {
-        Text(text, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
+/** 页头：标题 22sp 墨字，水平边距 16，可选返回与右侧动作。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ScreenHeader(
@@ -161,7 +155,7 @@ fun ScreenHeader(
 ) {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(
-            start = if (onBack != null) 8.dp else 20.dp,
+            start = if (onBack != null) 8.dp else 16.dp,
             end = 8.dp,
             top = 8.dp,
             bottom = 8.dp,
@@ -170,16 +164,15 @@ fun ScreenHeader(
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack) {
-                Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = ink ?: MaterialTheme.colorScheme.primary)
+                Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = ink ?: DemoInk)
             }
         }
         Text(
             title,
-            color = ink ?: MaterialTheme.colorScheme.primary,
-            style = if (isBrandKit()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineMediumEmphasized,
-            fontFamily = if (isClaude()) kitSerif() else androidx.compose.ui.text.font.FontFamily.Default,
-            fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
-            fontSize = if (isClaude()) 29.sp else 27.sp,
+            color = ink ?: DemoInk,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            fontSize = 22.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -191,16 +184,11 @@ fun ScreenHeader(
 @Composable
 fun HeaderIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(icon, desc, tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, desc, tint = DemoInk)
     }
 }
 
-/**
- * r55：生成页 chrome（底栏/表单/参考槽/图库卡片）藏显的统一动效。
- * r55.1：退场 = 淡出 + 整体小幅下滑（24dp，「收走/坠走」手感）；入场从下方 24dp 滑回 + 淡入。
- * 包一层是为了避开 Compose 编译器对 ColumnScope.AnimatedVisibility 隐式接收者的限制
- * （调用点常在 ColumnScope 扩展内部的 Box lambda 里，不能带外层接收者调用）。
- */
+/** 生成页 chrome 藏显动效（淡入淡出 + 小幅下滑），行为不变。 */
 @Composable
 fun ChromeFade(
     visible: Boolean,
@@ -220,130 +208,21 @@ fun ChromeFade(
 private const val CHROME_FADE_MS = 200
 private val ChromeFadeDip = 24.dp
 
-@Composable
-fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
-    if (isClaude()) {
-        ClaudeDock(tab, onSelect, modifier)
-        return
-    }
-    if (isFuji()) {
-        FujiDock(tab, onSelect, modifier)
-        return
-    }
-    // r1.2.1（mockup ①）：54dp 高玻璃胶囊条，内边距 4dp；选中项垫 46dp 高浅白药丸（94% 白），
-    // 图标 19dp 在上、文字 9.5sp 在下；未选中 titanium。经典主题仍走 Material 颜色。
-    val haptic = LocalHapticFeedback.current
-    val classic = isClassic()
-    val dark = LocalIsDark.current
-    val scheme = MaterialTheme.colorScheme
-    val barShape = RoundedCornerShape(27.dp)
-    val itemShape = RoundedCornerShape(23.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 13.dp, end = 13.dp, top = 4.dp, bottom = 10.dp),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(barShape)
-                .immersiveGlass(27.dp, barShape)
-                .border(1.dp, ImmersiveHairline, barShape),
-        )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            DockTabOrder.forEach { item ->
-                val selected = dockTabSelected(tab, item)
-                val ink = when {
-                    selected && classic -> scheme.primary
-                    selected -> ImmersiveInk
-                    classic -> scheme.onSurfaceVariant
-                    else -> ImmersiveInkMuted
-                }
-                val press = remember { MutableInteractionSource() }
-                val pill by animateColorAsState(
-                    targetValue = when {
-                        selected && classic -> scheme.primary.copy(alpha = 0.14f)
-                        selected && dark -> ImmersiveInk.copy(alpha = 0.09f)
-                        selected -> Color.White.copy(alpha = 0.94f)
-                        else -> Color.Transparent
-                    },
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Color>(),
-                    label = "tab-pill",
-                )
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressScale(press)
-                        .clip(itemShape)
-                        .background(pill, itemShape)
-                        .clickable(
-                            interactionSource = press,
-                            indication = ripple(color = if (classic) scheme.primary else ImmersiveInk.copy(alpha = 0.20f)),
-                        ) {
-                            haptic.buzz(HapticFeedbackType.SegmentTick)
-                            onSelect(item)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val label = stringResource(item.labelRes)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                    ) {
-                        Icon(
-                            tabIcon(item),
-                            contentDescription = null,
-                            tint = ink,
-                            modifier = Modifier.size(19.dp),
-                        )
-                        Text(
-                            label,
-                            color = ink,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = 10.sp,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun tabIcon(tab: AppTab): ImageVector = when (tab) {
-    AppTab.T2I -> Lucide.Sparkles
-    AppTab.WORKFLOWS -> Lucide.FolderOpen
-    AppTab.SETTINGS -> Lucide.Settings
-    AppTab.GALLERY -> Lucide.Images
-}
-
-
 /**
- * Claude 底栏（设计稿 C01）：象牙纸底 + 顶部一条发丝线，四个「仅图标」tab。
- * 选中墨黑、未选暖灰；没有胶囊、没有药丸、没有投影。
+ * 实心白底底部导航四格：生成 / 相册 / LoRA / 设置。
+ * 选中墨绿、未选次要色，顶边一条发丝线，无玻璃/胶囊/投影。
+ * [selected] 为 null 时无高亮（如工作流库页）。
  */
 @Composable
-private fun ClaudeDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+fun BottomDock(selected: DockItem?, onSelect: (DockItem) -> Unit, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
-    val paper = kitPaper()
     Column(
         modifier
             .fillMaxWidth()
-            .background(paper)
+            .background(DemoCard)
             .drawBehind {
                 drawLine(
-                    ClaudeHairlineLine,
+                    DemoHairline,
                     Offset(0f, 0f),
                     Offset(size.width, 0f),
                     strokeWidth = 1.dp.toPx(),
@@ -352,97 +231,21 @@ private fun ClaudeDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifi
             .navigationBarsPadding(),
     ) {
         Row(
-            Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceAround,
         ) {
-            DockTabOrder.forEach { item ->
-                val selected = dockTabSelected(tab, item)
-                val press = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .size(48.dp, 44.dp)
-                        .pressScale(press)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(
-                            interactionSource = press,
-                            indication = ripple(color = ClaudeInk.copy(alpha = 0.12f)),
-                        ) {
-                            haptic.buzz(HapticFeedbackType.SegmentTick)
-                            onSelect(item)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        tabIcon(item),
-                        contentDescription = stringResource(item.labelRes),
-                        tint = if (selected) ClaudeInk else ClaudeTertiary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-private val ClaudeHairlineLine = Color(0xFFE6E3DA)
-
-/**
- * Fuji 底栏（设计稿 F06/F07）：先是一条哑黑片边（顶部齿孔 + 等宽刻字），再是相纸 tab 条。
- * 选中 tab 顶部一枚红 ▲（每屏唯一红点），其余银灰；图标在上、10sp 标签在下。
- */
-@Composable
-private fun FujiDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
-    val haptic = LocalHapticFeedback.current
-    val paper = kitPaper()
-    val version = com.mie.kreaworkbench.BuildConfig.VERSION_NAME
-    Column(modifier.fillMaxWidth().navigationBarsPadding()) {
-        // 黑片边：顶部一排相纸色齿孔 + 居中刻字
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .background(Color(0xFF121212))
-                .drawBehind {
-                    val hole = 4.dp.toPx()
-                    val step = 9.dp.toPx()
-                    var x = 0f
-                    while (x < size.width) {
-                        drawRect(FujiPaper.copy(alpha = 0.92f), Offset(x, 0f), androidx.compose.ui.geometry.Size(hole, 5.dp.toPx()))
-                        x += step
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "COMFY WORKBENCH · SET 01 · v$version",
-                color = FujiSilver,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.16.em,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
-                maxLines = 1,
-            )
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(paper)
-                .drawBehind {
-                    drawLine(FujiHairline, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
-                },
-        ) {
-            DockTabOrder.forEach { item ->
-                val selected = dockTabSelected(tab, item)
+            DockItem.entries.forEach { item ->
+                val isSelected = selected == item
+                val ink = if (isSelected) DemoAccent else DemoInk2
                 val press = remember { MutableInteractionSource() }
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .pressScale(press)
                         .clickable(
                             interactionSource = press,
-                            indication = ripple(color = ClaudeInk.copy(alpha = 0.10f)),
+                            indication = ripple(color = DemoAccent),
                         ) {
                             haptic.buzz(HapticFeedbackType.SegmentTick)
                             onSelect(item)
@@ -451,36 +254,20 @@ private fun FujiDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                     ) {
-                        if (selected) {
-                            androidx.compose.foundation.Canvas(Modifier.size(7.dp, 4.dp)) {
-                                val p = Path().apply {
-                                    moveTo(0f, size.height)
-                                    lineTo(size.width / 2f, 0f)
-                                    lineTo(size.width, size.height)
-                                    close()
-                                }
-                                drawPath(p, FujiRed)
-                            }
-                        } else {
-                            Spacer(Modifier.size(7.dp, 4.dp))
-                        }
-                        Spacer(Modifier.height(3.dp))
                         Icon(
-                            tabIcon(item),
+                            dockIcon(item),
                             contentDescription = null,
-                            tint = if (selected) ClaudeInk else FujiInk3,
-                            modifier = Modifier.size(19.dp),
+                            tint = ink,
+                            modifier = Modifier.size(20.dp),
                         )
-                        Spacer(Modifier.height(3.dp))
                         Text(
                             stringResource(item.labelRes),
-                            color = if (selected) ClaudeInk else FujiInk3,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            letterSpacing = 0.02.em,
-                            lineHeight = 11.sp,
+                            color = ink,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            lineHeight = 13.sp,
                             maxLines = 1,
                         )
                     }
@@ -489,3 +276,29 @@ private fun FujiDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier
         }
     }
 }
+
+/** 兼容旧签名：按 tab 高亮；LoRA 格点击无对应 tab，忽略（新调用方用 DockItem 版）。 */
+@Composable
+fun BottomDock(tab: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+    val selected = when (tab) {
+        AppTab.T2I, AppTab.WORKFLOWS -> DockItem.T2I
+        AppTab.GALLERY -> DockItem.GALLERY
+        AppTab.SETTINGS -> DockItem.SETTINGS
+    }
+    BottomDock(selected, { item ->
+        when (item) {
+            DockItem.T2I -> onSelect(AppTab.T2I)
+            DockItem.GALLERY -> onSelect(AppTab.GALLERY)
+            DockItem.SETTINGS -> onSelect(AppTab.SETTINGS)
+            DockItem.LORA -> Unit
+        }
+    }, modifier)
+}
+
+private fun dockIcon(item: DockItem): ImageVector = when (item) {
+    DockItem.T2I -> Lucide.Sparkles
+    DockItem.GALLERY -> Lucide.Images
+    DockItem.LORA -> Lucide.Cpu
+    DockItem.SETTINGS -> Lucide.Settings
+}
+

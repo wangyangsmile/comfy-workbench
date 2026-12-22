@@ -14,14 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,19 +27,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mie.kreaworkbench.BuildConfig
 import com.mie.kreaworkbench.KreaApp
-import com.mie.kreaworkbench.data.settings.SettingsStore
 import com.mie.kreaworkbench.data.update.UpdateChecker
 import com.mie.kreaworkbench.data.update.UpdateResult
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.notify
 import kotlinx.coroutines.launch
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.ui.components.CardGroup
 import com.mie.kreaworkbench.ui.components.GroupedItem
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitInk2
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * 关于页链接。留空表示尚未发布：行内显示「待发布」，点击不跳转。
@@ -80,7 +79,7 @@ fun AboutScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
@@ -96,9 +95,9 @@ fun AboutScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     name,
-                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = ImmersiveInk,
+                    color = kitInk(),
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -157,8 +156,8 @@ fun AboutScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(R.string.about_gpl_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = ImmersiveInkMuted,
+                fontSize = 11.sp,
+                color = kitInk2(),
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
             )

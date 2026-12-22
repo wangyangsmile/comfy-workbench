@@ -83,19 +83,6 @@
     <string name="settings_test">测试连接</string>
     <string name="settings_testing">测试中…</string>
     <string name="settings_theme">主题</string>
-    <string name="settings_style">界面风格</string>
-    <string name="style_glass">Apple</string>
-    <string name="style_claude">Claude</string>
-    <string name="style_fujifilm">Fujifilm</string>
-    <string name="style_classic">经典</string>
-    <string name="theme_light">浅色</string>
-    <string name="theme_dark">深色</string>
-    <string name="style_desc_glass">清透 air 底与白卡，墨色胶囊主操作，圆角与毛玻璃控件。</string>
-    <string name="style_desc_claude">暖象牙纸面，宋体标题与提示词，发丝线分组，陶土色只点亮当前项。</string>
-    <string name="style_desc_fujifilm">相纸底、哑黑机身顶盖与胶片绿盒面，对焦框与刻度转盘承载状态。</string>
-    <string name="appearance_current_style">当前界面风格</string>
-    <string name="appearance_kick_claude">APPEARANCE · 界面风格</string>
-    <string name="appearance_kick_fuji">FILM SIMULATION · 界面风格</string>
     <string name="settings_language">语言</string>
     <string name="language_restart_title">切换语言</string>
     <string name="language_restart_body">需要重启应用才能生效。</string>
@@ -308,6 +295,20 @@
     <string name="delete_workflow_title">删除导入工作流</string>
     <string name="delete_workflow_body">删除「%1$s」？该操作不可恢复；删除后如果它正被使用，「生成」与设置页会回到空状态。</string>
     <string name="rename_workflow">重命名工作流</string>
+    <string name="wf_edit_title">编辑工作流</string>
+    <string name="wf_note">备注 / 说明</string>
+    <string name="wf_note_hint">这个工作流的用途、技巧、注意事项…</string>
+    <string name="wf_cover">封面</string>
+    <string name="wf_cover_pick">选择图片</string>
+    <string name="wf_cover_remove">移除图片</string>
+    <string name="wf_default_params">默认参数</string>
+    <string name="wf_lora_stack">LoRA 栈概览</string>
+    <string name="wf_no_lora">这个工作流没有 LoRA 节点</string>
+    <string name="wf_prompt_template">提示词模板</string>
+    <string name="wf_set_default">设为默认</string>
+    <string name="wf_is_default">当前默认</string>
+    <string name="wf_no_params">没有可编辑的默认参数</string>
+    <string name="wf_group_label">分组</string>
     <string name="name_mismatch">文件名不一致</string>
     <string name="name_mismatch_body">定义写的是「%1$s」，你选的是「%2$s」。仍然继续导入「%3$s」吗？</string>
     <string name="import_done">导入完成</string>
@@ -664,7 +665,7 @@
     <string name="pick_category_rename">选择要重命名的分组</string>
     <string name="dup_name">名称已存在</string>
     <string name="group_connection">ComfyUI 服务器</string>
-    <string name="group_look">外观与语言</string>
+    <string name="group_look">语言</string>
     <string name="group_storage">存储与缓存</string>
     <string name="status_not_set">未设置</string>
     <string name="status_cache">缓存 %1$s</string>
@@ -762,6 +763,8 @@
     <string name="lora_tree_expand">展开文件夹</string>
     <string name="lora_tree_collapse">收起文件夹</string>
     <string name="prompt_paste_clear">清空并粘贴</string>
+    <string name="prompt_paste_done">已粘贴替换提示词</string>
+    <string name="prompt_paste_empty">剪贴板为空</string>
 
     <!-- 相册 tab：ComfyUI output 整目录（走 Waxa-Studio 资产接口） -->
     <string name="tab_gallery">相册</string>
@@ -918,6 +921,10 @@
     <string name="lora_lib_detail">详情</string>
     <string name="lora_lib_triggers">触发词</string>
     <string name="lora_lib_notes">备注</string>
+    <string name="lora_lib_notes_empty">暂无备注</string>
+    <string name="lora_lib_notes_hint">写下这个 LoRA 的用法、权重、触发词提醒…</string>
+    <string name="lora_lib_notes_saved">备注已保存</string>
+    <string name="lora_lib_tags">标签</string>
     <string name="lora_lib_path">路径</string>
     <string name="lora_lib_modified">修改时间</string>
     <string name="lora_lib_civitai">在 Civitai 打开</string>

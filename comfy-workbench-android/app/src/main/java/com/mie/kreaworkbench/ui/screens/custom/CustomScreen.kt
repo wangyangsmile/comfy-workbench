@@ -16,12 +16,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -46,27 +42,22 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,7 +65,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -99,7 +89,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -108,20 +97,18 @@ import coil.request.ImageRequest
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.CircleAlert
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.ClipboardCopy
 import com.composables.icons.lucide.ClipboardPaste
-import com.composables.icons.lucide.Cpu
 import com.composables.icons.lucide.Images
+import com.composables.icons.lucide.Layers2
 import com.composables.icons.lucide.Library
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize2
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.RefreshCw
-import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.Video
 import com.mie.kreaworkbench.data.workflows.Specs
@@ -132,32 +119,16 @@ import com.mie.kreaworkbench.service.queuedLooksStuck
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.mie.kreaworkbench.data.db.ImageRow
-import com.mie.kreaworkbench.ui.components.ImmersiveHairline
-import com.mie.kreaworkbench.ui.components.KitIconKey
-import com.mie.kreaworkbench.ui.components.KitKnurl
-import com.mie.kreaworkbench.ui.components.KitStamp
-import com.mie.kreaworkbench.ui.components.kitAfFrame
-import com.mie.kreaworkbench.ui.components.kitBoxRule
-import com.mie.kreaworkbench.ui.components.ImmersiveIcon
-import com.mie.kreaworkbench.ui.components.ImmersiveInk
-import com.mie.kreaworkbench.ui.components.ImmersiveInkMuted
-import com.mie.kreaworkbench.ui.components.LocalOverPhoto
 import com.mie.kreaworkbench.ui.components.ChromeFade
 import com.mie.kreaworkbench.ui.components.GlassAlertDialog
 import com.mie.kreaworkbench.ui.components.GlassBottomSheet
 import com.mie.kreaworkbench.ui.components.GlassCard
-import com.mie.kreaworkbench.ui.components.GlassDanger
+import com.mie.kreaworkbench.ui.components.GlassDropdownMenu
 import com.mie.kreaworkbench.ui.components.GlassPopup
-import com.mie.kreaworkbench.ui.components.LocalGlassDismiss
-import com.mie.kreaworkbench.ui.components.LocalGlassFields
 import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.notify
-import com.mie.kreaworkbench.ui.components.glassPopupPanel
 import com.mie.kreaworkbench.ui.components.suppressIme
-import com.mie.kreaworkbench.ui.components.glass
-import com.mie.kreaworkbench.ui.components.immersiveGlass
 import com.mie.kreaworkbench.ui.components.glassSwitchColors
-import com.mie.kreaworkbench.ui.components.TextResultActions
 import com.mie.kreaworkbench.ui.motion.ErrorHaptic
 import com.mie.kreaworkbench.ui.motion.JobHaptics
 import com.mie.kreaworkbench.ui.motion.LocalExtraBottom
@@ -165,33 +136,17 @@ import com.mie.kreaworkbench.ui.motion.buzz
 import com.mie.kreaworkbench.service.jobProgress
 import com.mie.kreaworkbench.service.pickProgressJob
 import com.mie.kreaworkbench.ui.screens.gen.BatchPicker
-import com.mie.kreaworkbench.ui.screens.gen.GenerateCapsule
 import com.mie.kreaworkbench.ui.screens.gen.capsuleHint
 import com.mie.kreaworkbench.ui.screens.gen.capsuleStatus
-import com.mie.kreaworkbench.ui.theme.FujiEngraving
-import com.mie.kreaworkbench.ui.theme.FujiGreen
-import com.mie.kreaworkbench.ui.theme.FujiRed
-import com.mie.kreaworkbench.ui.theme.FujiSilver
-import com.mie.kreaworkbench.ui.theme.LocalIsDark
-import com.mie.kreaworkbench.ui.theme.PhotoBackdrop
-import com.mie.kreaworkbench.ui.theme.isBrandKit
-import com.mie.kreaworkbench.ui.theme.isClaude
-import com.mie.kreaworkbench.ui.theme.isClassic
-import com.mie.kreaworkbench.ui.theme.isFuji
 import com.mie.kreaworkbench.ui.theme.kitAccent
-import com.mie.kreaworkbench.ui.theme.kitBody
-import com.mie.kreaworkbench.ui.theme.kitBodyOn
 import com.mie.kreaworkbench.ui.theme.kitCard
-import com.mie.kreaworkbench.ui.theme.kitCardShape
+import com.mie.kreaworkbench.ui.theme.kitDanger
 import com.mie.kreaworkbench.ui.theme.kitHairline
 import com.mie.kreaworkbench.ui.theme.kitInk
 import com.mie.kreaworkbench.ui.theme.kitInk2
 import com.mie.kreaworkbench.ui.theme.kitInk3
-import com.mie.kreaworkbench.ui.theme.kitNumeric
 import com.mie.kreaworkbench.ui.theme.kitPaper
-import com.mie.kreaworkbench.ui.theme.kitSerif
 import com.mie.kreaworkbench.ui.theme.kitSunk
-import com.mie.kreaworkbench.ui.theme.PhotoOnBackdrop
 import com.mie.kreaworkbench.ui.theme.SystemBarAppearance
 import org.json.JSONObject
 import com.mie.kreaworkbench.ui.screens.gen.VideoThumbCell
@@ -201,7 +156,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /** 生成页的分工：text/prompt_pool/image_sizes/int_random/file:image/file:video；model/select/int/float/bool 在设置页。 */
 private val GEN_TYPES = setOf("text", "prompt_pool", "image_sizes", "int_random", "file:image", "file:video")
@@ -215,7 +169,7 @@ fun CustomScreen(
     onPreviewClick: (Int) -> Unit = {},
     /** r1.3.3：生成页顶部「流」按钮——进入工作流/库页（原刷新钮位置）。 */
     onOpenFlows: () -> Unit = {},
-    /** v2.1.2：主页左上角设置入口、右上角相册入口。 */
+    /** 底栏四 tab 已覆盖设置/相册入口，顶栏不再重复；参数保留兼容导航调用。 */
     onOpenSettings: () -> Unit = {},
     onOpenGallery: () -> Unit = {},
     /** v2.2.0：LoRA 库入口（顶栏相册左侧）。 */
@@ -270,7 +224,6 @@ fun CustomScreen(
         if (uri != null) vm.useVideoUri(uri)
     }
     var videoSheet by remember { mutableStateOf(false) }
-    val scheme = MaterialTheme.colorScheme
     val total = vm.totalCount()
     // r1.2：高级抽卡下线，单次张数上限固定 8（旧的 10 张设置被夹回 8）。
     val overLimit = total > 8
@@ -323,7 +276,7 @@ fun CustomScreen(
     val focus = LocalFocusManager.current
     val view = LocalView.current
     // 参数类（尺寸/种子/张数/视频参数/进阶）进「更多设置」。
-    // 提示词和抽卡库收成底部条；负向、参考图/视频留在画面上方。
+    // 提示词卡固定在底部一屏内；负向、参考图/视频留在预览区。
     // v2.0.1：主提示词候选不按 tier 排除（图生图等导入定义里 prompt 可能被标成 advanced，
     // 之前会把唯一提示词槽过滤掉 → 没有输入框也没有生图按钮）；次级提示词仍排除 advanced。
     val promptPool = vm.specs.filter {
@@ -340,7 +293,6 @@ fun CustomScreen(
         Specs.tier(it) == "advanced" && Specs.type(it) in GEN_TYPES && !it.optBoolean("kwb_negative")
     }
     val media = vm.mediaResults()
-    val onPhoto = media.isNotEmpty()
     val mainKey = vm.mainPromptKey()
     val mainPromptSpec = promptPool.firstOrNull { Specs.key(it) == mainKey }
         ?: promptPool.firstOrNull { Specs.exampleKey(it) == "prompt" }
@@ -360,18 +312,25 @@ fun CustomScreen(
             Specs.key(it) !in vm.loraManaged
     }
     val clipboard = LocalClipboardManager.current
+    // 「粘贴替换」：一键清空主提示词并粘入系统剪贴板；剪贴板为空时不清空已有提示词，只提示。
     val clearAndPaste: () -> Unit = {
         val key = mainSpecKey
         val clip = clipboard.getText()?.text.orEmpty()
-        if (key != null) {
-            vm.setText(key, clip, Specs.maxChars(mainPromptSpec))
-            vm.persist()
+        if (clip.isBlank()) {
+            notify(toaster, uiCtx, uiCtx.getString(R.string.prompt_paste_empty))
         } else {
-            freePrompt = clip
+            if (key != null) {
+                vm.setText(key, clip, Specs.maxChars(mainPromptSpec))
+                vm.persist()
+            } else {
+                freePrompt = clip
+            }
+            notify(toaster, uiCtx, uiCtx.getString(R.string.prompt_paste_done))
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // 统一实心浅色：暖纸底整页固定布局（一屏不滚动，预览区 weight 吃剩余高度）
+    Column(Modifier.fillMaxSize().background(kitPaper())) {
         GenStage(
             vm = vm,
             media = media,
@@ -397,213 +356,169 @@ fun CustomScreen(
             displayName = vm.displayName,
             workflows = workflows,
             onSwitchWorkflow = onSwitchWorkflow,
-            onOpenSettings = onOpenSettings,
-            onOpenGallery = onOpenGallery,
             onOpenLora = onOpenLora,
             modifier = Modifier.weight(1f),
         )
-        // —— 固定底栏区（r1.3.0）：提示词独占一行 → [粘贴 | 生成 | 设置] 等高一行 ——
-        // 删掉基座模型快捷胶囊；与导航条间距统一 10dp、左右外边距统一 13dp，省出的高度留给预览图。
+        // —— 底部固定区：状态行 + 提示词卡（边距 16），页面本身不滚动 ——
         ChromeFade(visible = chromeVisible) {
-        // r1.3.2：Claude / Fuji 的生成底栏是「输入卡 + 主操作」一体式，不走 Apple 的三件套。
-        val brandKit = isBrandKit()
-        if (brandKit) {
-            val generatingNow = progressJob != null
-            val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
-            val genStatusText = progressJob?.let { capsuleStatus(it, queuedExtra, uiCtx) }.orEmpty()
-            val genHintText = progressJob?.let { job ->
-                if (queuedLooksStuck(job.phase, job.phaseSince, nowMs) || job.stalledSince > 0L) {
-                    uiCtx.getString(R.string.queue_stuck_hint)
-                } else {
-                    capsuleHint(job, uiCtx)
-                }
-            }.orEmpty()
-            val genTap: () -> Unit = {
-                val job = progressJob
-                when {
-                    job?.phase == "paused" -> vm.resume(job.clientJobId)
-                    job?.phase == "downloading" && job.downloadFailed -> vm.retryDownload(job.clientJobId)
-                    job?.phase == "queued" -> cancelAsk = true
-                    generatingNow -> cancelAsk = true
-                    canEnqueueNow -> {
-                        val app = vm.getApplication<android.app.Application>()
-                        val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
-                            ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) !=
-                            android.content.pm.PackageManager.PERMISSION_GRANTED
-                        if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
-                    }
-                }
-            }
-            var brandError by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp)
-                    .padding(bottom = LocalExtraBottom.current),
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = LocalExtraBottom.current + 8.dp),
             ) {
-                BrandBottomBar(
-                    claude = isClaude(),
-                    promptValue = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else freePrompt,
-                    onPromptChange = { v ->
-                        if (mainSpecKey != null && mainPromptSpec != null) {
-                            vm.setText(mainSpecKey, v, Specs.maxChars(mainPromptSpec))
-                            vm.persist()
-                        } else {
-                            freePrompt = v
+                if (failedJob != null) {
+                    // 没有进行中任务时，最新一条若是失败，提示词卡上方显示错误条（整条可点开完整报错）。
+                    var detailAsk by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
+                    val ctx = LocalContext.current
+                    val failedLine = failedJob.line(ctx)
+                    val barShape = RoundedCornerShape(12.dp)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .clip(barShape)
+                            .background(kitCard())
+                            .border(1.dp, kitDanger(), barShape)
+                            .clickable {
+                                detailAsk = Triple(failedJob.error, failedJob.errorDetail, failedJob.rawError)
+                            }
+                            .semantics(mergeDescendants = true) {}
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Lucide.CircleAlert,
+                                null,
+                                tint = kitDanger(),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                failedLine,
+                                fontSize = 13.sp,
+                                color = kitInk(),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.err_detail_open),
+                                fontSize = 11.sp,
+                                color = kitDanger(),
+                                maxLines = 1,
+                            )
                         }
-                    },
-                    placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
-                        .ifBlank { uiCtx.getString(R.string.prompt_placeholder) },
-                    onExpand = { promptExpanded = true },
-                    onPaste = clearAndPaste,
-                    onGear = { paramsOpen = true },
-                    otherPrompts = otherPrompts.size,
-                    onOtherPrompts = { promptOpen = true },
-                    errorLine = failedJob?.line(uiCtx),
-                    errorMessage = vm.message,
-                    onErrorClick = {
-                        failedJob?.let { j -> brandError = Triple(j.error, j.errorDetail, j.rawError) }
-                    },
-                    generating = generatingNow,
-                    submitting = vm.submitting,
-                    status = genStatusText,
-                    hint = genHintText,
-                    fraction = progressBar?.bar ?: -1f,
-                    enabled = !vm.loading && (generatingNow || canEnqueueNow),
-                    onGenerate = genTap,
-                )
-            }
-            brandError?.let { (err, det, raw) ->
-                ErrorDetailDialog(error = err, detail = det, raw = raw, onDismiss = { brandError = null })
-            }
-        } else {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 13.dp)
-                .padding(bottom = LocalExtraBottom.current),
-        ) {
-            if (failedJob != null) {
-                // 没有进行中任务时，最新一条若是失败，底栏显示醒目错误条（r43：带图标、最多两行、
-                // 整条可点开完整报错——提交瞬间失败没有 errorDetail 也能看全 error 本身，
-                // 不再是一行截断的小红字）。r44：弹窗只显示人话摘要，ComfyUI 原文折叠在「展开原文」里。
-                var detailAsk by remember { mutableStateOf<Triple<String, String?, String?>?>(null) }
-                val ctx = LocalContext.current
-                val failedLine = failedJob.line(ctx)
-                val openDetail = {
-                    detailAsk = Triple(failedJob.error, failedJob.errorDetail, failedJob.rawError)
+                    }
+                    detailAsk?.let { (err, det, raw) ->
+                        ErrorDetailDialog(error = err, detail = det, raw = raw, onDismiss = { detailAsk = null })
+                    }
                 }
-                val barShape = RoundedCornerShape(16.dp)
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 4.dp)
-                        .clip(barShape)
-                        .background(scheme.errorContainer)
-                        .clickable(onClick = openDetail)
-                        .semantics(mergeDescendants = true) {}
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Lucide.CircleAlert,
-                            null,
-                            tint = scheme.onErrorContainer,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
+                if (vm.message.isNotBlank()) {
+                    Text(
+                        vm.message,
+                        color = kitDanger(),
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+                // 生成中状态行（进度百分比 + 轻点/长按说明），固定一行不挤占预览太多
+                if (progressJob != null) {
+                    val statusText = capsuleStatus(progressJob, queuedExtra, uiCtx)
+                    val hintText = if (
+                        queuedLooksStuck(progressJob.phase, progressJob.phaseSince, nowMs) ||
+                        progressJob.stalledSince > 0L
+                    ) {
+                        uiCtx.getString(R.string.queue_stuck_hint)
+                    } else {
+                        capsuleHint(progressJob, uiCtx)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            failedLine,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.onErrorContainer,
-                            maxLines = 2,
+                            statusText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = kitAccent(),
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Spacer(Modifier.width(8.dp))
+                        if (hintText.isNotBlank()) {
+                            Text(
+                                hintText,
+                                fontSize = 11.sp,
+                                color = kitInk3(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                // 提示词卡（无论工作流有没有文本槽都显示）+ 操作行，全部一屏内可见
+                run {
+                    val generatingNow = progressJob != null
+                    val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
+                    PromptCard(
+                        value = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else freePrompt,
+                        onValueChange = {
+                            if (mainSpecKey != null && mainPromptSpec != null) {
+                                vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
+                                vm.persist()
+                            } else {
+                                freePrompt = it
+                            }
+                        },
+                        placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
+                            .ifBlank { stringResource(R.string.prompt_placeholder) },
+                        submitting = vm.submitting,
+                        enabled = !vm.loading && (generatingNow || canEnqueueNow),
+                        dimmed = !generatingNow && !canEnqueueNow,
+                        onExpand = { promptExpanded = true },
+                        onPaste = clearAndPaste,
+                        onParams = { paramsOpen = true },
+                        onLora = { loraOpen = true },
+                        onSend = {
+                            val job = progressJob
+                            if (job?.phase == "paused") {
+                                vm.resume(job.clientJobId)
+                            } else if (job?.phase == "downloading" && job.downloadFailed) {
+                                vm.retryDownload(job.clientJobId)
+                            } else if (job?.phase == "queued") {
+                                cancelAsk = true
+                            } else if (canEnqueueNow) {
+                                val app = vm.getApplication<android.app.Application>()
+                                val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
+                                    ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
+                            }
+                        },
+                        onLongPress = if (generatingNow) {
+                            {
+                                haptic.buzz(HapticFeedbackType.LongPress)
+                                cancelAsk = true
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                    if (otherPrompts.isNotEmpty()) {
                         Text(
-                            stringResource(R.string.err_detail_open),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onErrorContainer,
-                            maxLines = 1,
+                            stringResource(R.string.other_prompts, otherPrompts.size),
+                            fontSize = 11.sp,
+                            color = kitInk2(),
+                            modifier = Modifier
+                                .align(Alignment.End)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { promptOpen = true }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }
-                detailAsk?.let { (err, det, raw) ->
-                    ErrorDetailDialog(error = err, detail = det, raw = raw, onDismiss = { detailAsk = null })
-                }
             }
-            if (vm.message.isNotBlank()) {
-                Text(
-                    vm.message,
-                    color = scheme.error,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-            }
-            // ① 提示词框（v2.1.3）：无论工作流有没有文本槽都显示（图生图/放大器也要能改参数、加 LoRA、点发送）
-            run {
-                val generatingNow = progressJob != null
-                val canEnqueueNow = !vm.submitting && !overLimit && !vm.loading
-                ApplePromptBox(
-                    value = if (mainSpecKey != null) vm.textValues[mainSpecKey].orEmpty() else freePrompt,
-                    onValueChange = {
-                        if (mainSpecKey != null && mainPromptSpec != null) {
-                            vm.setText(mainSpecKey, it, Specs.maxChars(mainPromptSpec))
-                            vm.persist()
-                        } else {
-                            freePrompt = it
-                        }
-                    },
-                    placeholder = mainPromptSpec?.let { Specs.defaultText(it) }.orEmpty()
-                        .ifBlank { stringResource(R.string.prompt_placeholder) },
-                    generating = generatingNow,
-                    submitting = vm.submitting,
-                    enabled = !vm.loading && (generatingNow || canEnqueueNow),
-                    dimmed = !generatingNow && !canEnqueueNow,
-                    onExpand = { promptExpanded = true },
-                    onPaste = clearAndPaste,
-                    onParams = { paramsOpen = true },
-                    onLora = { loraOpen = true },
-                    onSend = {
-                        val job = progressJob
-                        if (job?.phase == "paused") {
-                            vm.resume(job.clientJobId)
-                        } else if (job?.phase == "downloading" && job.downloadFailed) {
-                            vm.retryDownload(job.clientJobId)
-                        } else if (job?.phase == "queued") {
-                            cancelAsk = true
-                        } else if (canEnqueueNow) {
-                            val app = vm.getApplication<android.app.Application>()
-                            val need = Build.VERSION.SDK_INT >= 33 && s.notifyEnabled &&
-                                ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                            if (need) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.generateFromButton()
-                        }
-                    },
-                    onLongPress = if (generatingNow) {
-                        {
-                            haptic.buzz(HapticFeedbackType.LongPress)
-                            cancelAsk = true
-                        }
-                    } else {
-                        null
-                    },
-                )
-                if (otherPrompts.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.other_prompts, otherPrompts.size),
-                        fontSize = 11.sp,
-                        color = ImmersiveInkMuted,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { promptOpen = true }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
-        }
-        }
         }
     }
 
@@ -645,14 +560,14 @@ fun CustomScreen(
             Text(
                 stringResource(R.string.pick_from_gallery),
                 modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = ImmersiveInk,
+                color = kitInk(),
             )
             // 护栏（direct12）：只给图片行——文本行无文件、视频不能当参考图，都不进网格
             val pickerRows = vm.pickerImages()
             if (pickerRows.isEmpty()) {
-                Text(stringResource(R.string.gallery_empty_short), modifier = Modifier.padding(16.dp), color = ImmersiveInkMuted)
+                Text(stringResource(R.string.gallery_empty_short), modifier = Modifier.padding(16.dp), color = kitInk2())
             }
             LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.height(360.dp).padding(8.dp)) {
                 items(pickerRows, key = { it.id }) { img ->
@@ -680,14 +595,14 @@ fun CustomScreen(
             Text(
                 stringResource(R.string.pick_video_from_gallery),
                 modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = ImmersiveInk,
+                color = kitInk(),
             )
             // 护栏（round17）：只列还存在的视频行——文本行 / 图片行 / localPath 为空或文件已丢的行都不进网格
             val videoRows = vm.pickerVideos()
             if (videoRows.isEmpty()) {
-                Text(stringResource(R.string.gallery_empty_videos), modifier = Modifier.padding(16.dp), color = ImmersiveInkMuted)
+                Text(stringResource(R.string.gallery_empty_videos), modifier = Modifier.padding(16.dp), color = kitInk2())
             }
             LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.height(360.dp).padding(8.dp)) {
                 items(videoRows, key = { it.id }) { img ->
@@ -736,7 +651,7 @@ fun CustomScreen(
                 TextButton(onClick = {
                     cancelAsk = false
                     vm.cancel(jobId)
-                }) { Text(stringResource(R.string.cancel_gen_confirm), color = GlassDanger) }
+                }) { Text(stringResource(R.string.cancel_gen_confirm), color = kitDanger()) }
             },
             dismissButton = {
                 if (stuck) {
@@ -744,7 +659,7 @@ fun CustomScreen(
                         TextButton(onClick = {
                             cancelAsk = false
                             forceClearAll()
-                        }) { Text(stringResource(R.string.queue_stuck_force_clear), color = GlassDanger) }
+                        }) { Text(stringResource(R.string.queue_stuck_force_clear), color = kitDanger()) }
                         TextButton(onClick = { cancelAsk = false }) { Text(stringResource(R.string.cancel_gen_dismiss)) }
                     }
                 } else {
@@ -764,7 +679,7 @@ fun CustomScreen(
                 TextButton(onClick = {
                     stallAsk = null
                     forceClearAll()
-                }) { Text(stringResource(R.string.queue_stuck_force_clear), color = GlassDanger) }
+                }) { Text(stringResource(R.string.queue_stuck_force_clear), color = kitDanger()) }
             },
             dismissButton = {
                 TextButton(onClick = { stallAsk = null }) { Text(stringResource(R.string.queue_stuck_wait)) }
@@ -786,7 +701,7 @@ fun CustomScreen(
                     modifier = Modifier.padding(vertical = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = ImmersiveInk,
+                    color = kitInk(),
                 )
                 otherPrompts.forEach { spec ->
                     SpecRow(
@@ -794,14 +709,13 @@ fun CustomScreen(
                         { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         { sheet = true },
                         cardTitle = R.string.label_prompt,
-                        allowDraw = false,
                     )
                 }
             }
         }
     }
 
-    // 全屏编辑主提示词：46dp 胶囊只显示一行，点右侧放大按钮进这里（无提示词库入口）
+    // 全屏编辑主提示词：提示词卡右上角放大按钮进这里（无提示词库入口）
     if (promptExpanded) {
         val pKey = mainSpecKey
         val pSpec = mainPromptSpec
@@ -814,7 +728,7 @@ fun CustomScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp)
+                    .padding(horizontal = 16.dp)
                     .padding(bottom = 16.dp),
             ) {
                 Row(
@@ -823,13 +737,13 @@ fun CustomScreen(
                 ) {
                     Text(
                         stringResource(R.string.prompt_edit_title),
-                        color = ImmersiveInk,
-                        fontSize = if (isClaude()) 21.sp else 19.sp,
-                        fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
-                        fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
-                        letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
+                        color = kitInk(),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
+                    PasteReplaceChip(onClick = clearAndPaste)
+                    Spacer(Modifier.width(8.dp))
                     SheetCloseButton { closeEditor() }
                 }
                 GlassCard(padding = 12.dp) {
@@ -849,20 +763,20 @@ fun CustomScreen(
                             .heightIn(min = 180.dp, max = 320.dp)
                             .focusRequester(pFocus),
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = ImmersiveInk,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
+                            color = kitInk(),
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
                         ),
-                        cursorBrush = SolidColor(ImmersiveInk),
+                        cursorBrush = SolidColor(kitAccent()),
                         decorationBox = { inner ->
                             Box(Modifier.fillMaxWidth()) {
                                 if (current.isEmpty()) {
                                     Text(
                                         pSpec?.let { Specs.defaultText(it) }.orEmpty()
                                             .ifBlank { stringResource(R.string.prompt_placeholder) },
-                                        color = ImmersiveInkMuted,
-                                        fontSize = 14.sp,
-                                        lineHeight = 20.sp,
+                                        color = kitInk2(),
+                                        fontSize = 15.sp,
+                                        lineHeight = 22.sp,
                                     )
                                 }
                                 inner()
@@ -878,12 +792,11 @@ fun CustomScreen(
     // 更多设置（mockup ②）：实色面板 + 标题/关闭 X + 五组小标签（r1.3.0 删掉黑底白字序号），每组内嵌白卡
     if (paramsOpen) {
         GlassBottomSheet(onDismissRequest = { paramsOpen = false }) {
-            CompositionLocalProvider(LocalGlassFields provides !isClassic()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 13.dp)
+                        .padding(horizontal = 16.dp)
                         .padding(bottom = 18.dp),
                 ) {
                     Row(
@@ -892,11 +805,9 @@ fun CustomScreen(
                     ) {
                         Text(
                             stringResource(R.string.more_settings),
-                            color = ImmersiveInk,
-                            fontSize = if (isClaude()) 21.sp else 19.sp,
-                            fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
-                            fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
-                            letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
+                            color = kitInk(),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
                         SheetCloseButton { paramsOpen = false }
@@ -910,9 +821,9 @@ fun CustomScreen(
                         ) {
                             Text(
                                 stringResource(R.string.settings_live_preview),
-                                style = MaterialTheme.typography.titleSmall,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = ImmersiveInk,
+                                color = kitInk(),
                                 modifier = Modifier.weight(1f),
                             )
                             Switch(
@@ -927,14 +838,14 @@ fun CustomScreen(
                     SheetGroupLabel(stringResource(R.string.label_model))
                     GlassCard(padding = 12.dp) {
                         if (vm.choicesFromCache) {
-                            Text(stringResource(R.string.choice_cache_stale), fontSize = 11.sp, color = ImmersiveInkMuted)
+                            Text(stringResource(R.string.choice_cache_stale), fontSize = 11.sp, color = kitInk2())
                         }
                         if (vm.loading) {
                             Spacer(Modifier.height(6.dp))
                             ContainedLoadingIndicator(Modifier.size(28.dp))
                         }
                         if (vm.specs.isEmpty() && !vm.loading) {
-                            Text(stringResource(R.string.workflows_empty), fontSize = 11.sp, color = ImmersiveInkMuted)
+                            Text(stringResource(R.string.workflows_empty), fontSize = 11.sp, color = kitInk2())
                         }
                         modelHead.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                         modelTail.forEach { spec -> SpecRow(vm, spec, {}, {}) }
@@ -956,13 +867,13 @@ fun CustomScreen(
                         Text(
                             if (overLimit) stringResource(R.string.over_limit, total) else pluralStringResource(R.plurals.image_total, total, total),
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (overLimit) GlassDanger else ImmersiveInkMuted,
+                            color = if (overLimit) kitDanger() else kitInk2(),
                         )
                     }
                     if (genInts.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         GlassCard(padding = 12.dp) {
-                            Text(stringResource(R.string.card_video), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
+                            Text(stringResource(R.string.card_video), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = kitInk())
                             genInts.forEach { spec ->
                                 SpecRow(
                                     vm, spec,
@@ -980,7 +891,7 @@ fun CustomScreen(
                         paramSpecs.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                         if (seeds.isNotEmpty()) {
                             Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.label_seed), style = MaterialTheme.typography.labelLarge, color = ImmersiveInk)
+                            Text(stringResource(R.string.label_seed), fontSize = 15.sp, color = kitInk())
                             seeds.forEach { spec -> SpecRow(vm, spec, {}, {}) }
                         }
                         if (advanced.isNotEmpty()) {
@@ -997,13 +908,13 @@ fun CustomScreen(
                                 Text(
                                     stringResource(R.string.label_advanced),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = ImmersiveInk,
+                                    color = kitInk(),
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
                                     if (advOpen) stringResource(R.string.collapse) else stringResource(R.string.expand),
-                                    fontSize = 12.sp,
-                                    color = ImmersiveInkMuted,
+                                    fontSize = 13.sp,
+                                    color = kitInk2(),
                                 )
                             }
                             if (advOpen) {
@@ -1055,30 +966,28 @@ fun CustomScreen(
                             Text(
                                 stringResource(R.string.restore_defaults),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = ImmersiveInk,
+                                color = kitInk(),
                                 modifier = Modifier.weight(1f),
                             )
-                            Icon(Lucide.ChevronRight, contentDescription = null, tint = ImmersiveInkMuted, modifier = Modifier.size(12.dp))
+                            Icon(Lucide.ChevronRight, contentDescription = null, tint = kitInk2(), modifier = Modifier.size(12.dp))
                         }
                     }
                     if (vm.message.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(vm.message, color = GlassDanger)
+                        Text(vm.message, color = kitDanger(), fontSize = 13.sp)
                     }
                 }
-            }
         }
     }
 
     // r1.0（Comfy）：LoRA 设置独立弹层（从「更多设置」拆出）；含 LoRA 栈与无对应加载器的单 LoRA 开关
     if (loraOpen) {
         GlassBottomSheet(onDismissRequest = { loraOpen = false }) {
-            CompositionLocalProvider(LocalGlassFields provides !isClassic()) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 13.dp)
+                        .padding(horizontal = 16.dp)
                         .padding(bottom = 18.dp),
                 ) {
                     Row(
@@ -1087,11 +996,9 @@ fun CustomScreen(
                     ) {
                         Text(
                             stringResource(R.string.apple_lora_settings),
-                            color = ImmersiveInk,
-                            fontSize = if (isClaude()) 21.sp else 19.sp,
-                            fontWeight = if (isClaude()) FontWeight.Normal else FontWeight.Bold,
-                            fontFamily = if (isClaude()) kitSerif() else FontFamily.Default,
-                            letterSpacing = if (isClaude()) 0.sp else (-0.2).sp,
+                            color = kitInk(),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
                         SheetCloseButton { loraOpen = false }
@@ -1114,17 +1021,16 @@ fun CustomScreen(
                         GlassCard(padding = 12.dp) {
                             Text(
                                 stringResource(R.string.lora_stack_empty_rows),
-                                fontSize = 12.sp,
-                                color = ImmersiveInkMuted,
+                                fontSize = 13.sp,
+                                color = kitInk2(),
                             )
                         }
                     }
                     if (vm.message.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(vm.message, color = GlassDanger)
+                        Text(vm.message, color = kitDanger(), fontSize = 13.sp)
                     }
                 }
-            }
         }
     }
 
@@ -1170,14 +1076,14 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
             ) {
                 SelectionContainer {
                     Column {
-                        Text(visible, fontSize = 11.sp, color = ImmersiveInkMuted)
+                        Text(visible, fontSize = 13.sp, color = kitInk())
                         if (showRaw && !raw.isNullOrBlank()) {
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 raw,
-                                fontSize = 10.sp,
+                                fontSize = 11.sp, // 特例：报错原文等宽小字
                                 fontFamily = FontFamily.Monospace,
-                                color = ImmersiveInkMuted,
+                                color = kitInk2(),
                             )
                         }
                     }
@@ -1212,8 +1118,8 @@ private fun ErrorDetailDialog(error: String, detail: String?, raw: String?, onDi
     )
 }
 
-/** v2.1.2：生成页顶栏——左设置、中工作流快速切换（当前工作流名 + 下拉列表）、右相册。
- *  去掉原来的大标题，一行三件套把纵向空间让给预览区。 */
+/** 生成页顶栏：工作流快速切换（白卡选择器 + 下拉）+ LoRA 库 / 工作流库实心白圆钮。
+ *  设置/相册入口已由底栏四 tab 覆盖，顶栏不再重复。 */
 @Composable
 private fun GenTopBar(
     workflowId: String,
@@ -1221,12 +1127,10 @@ private fun GenTopBar(
     workflows: List<ImportedWorkflowMeta>,
     onOpenFlows: () -> Unit,
     onSwitchWorkflow: (String) -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenGallery: () -> Unit,
     onOpenLora: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -1234,15 +1138,14 @@ private fun GenTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GenCircleKey(Lucide.Settings, stringResource(R.string.more_settings), onOpenSettings)
         Box(Modifier.weight(1f)) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .height(44.dp)
                     .clip(shape)
-                    .immersiveGlass(22.dp, shape)
-                    .border(1.dp, ImmersiveHairline, shape)
+                    .background(kitCard())
+                    .border(1.dp, kitHairline(), shape)
                     .clickable { menu = true }
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1250,8 +1153,8 @@ private fun GenTopBar(
             ) {
                 Text(
                     displayName.ifBlank { stringResource(R.string.tab_library) },
-                    color = ImmersiveInk,
-                    fontSize = 13.sp,
+                    color = kitInk(),
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1262,16 +1165,18 @@ private fun GenTopBar(
                 Icon(
                     Lucide.ChevronDown,
                     contentDescription = null,
-                    tint = ImmersiveInk.copy(alpha = 0.55f),
+                    tint = kitInk2(),
                     modifier = Modifier.size(16.dp),
                 )
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            GlassDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 workflows.forEach { w ->
                     DropdownMenuItem(
                         text = {
                             Text(
                                 w.displayName,
+                                color = if (w.id == workflowId) kitAccent() else kitInk(),
+                                fontSize = 15.sp,
                                 fontWeight = if (w.id == workflowId) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1284,7 +1189,7 @@ private fun GenTopBar(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.gen_workflow_manage)) },
+                    text = { Text(stringResource(R.string.gen_workflow_manage), color = kitInk(), fontSize = 15.sp) },
                     onClick = {
                         menu = false
                         onOpenFlows()
@@ -1293,31 +1198,29 @@ private fun GenTopBar(
             }
         }
         GenCircleKey(Lucide.Library, stringResource(R.string.lora_lib_title), onOpenLora)
-        GenCircleKey(Lucide.Images, stringResource(R.string.tab_gallery), onOpenGallery)
+        GenCircleKey(Lucide.Layers2, stringResource(R.string.gen_workflow_manage), onOpenFlows)
     }
 }
 
-/** 生成页顶栏两端的圆形玻璃入口键（设置 / 相册）。 */
+/** 生成页顶栏实心白圆钮（LoRA 库 / 工作流库）。 */
 @Composable
 private fun GenCircleKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Box(
         Modifier
-            .width(64.dp)
-            .height(44.dp)
+            .size(44.dp)
             .clip(shape)
-            .immersiveGlass(22.dp, shape)
-            .border(1.dp, ImmersiveHairline, shape)
+            .background(kitCard())
+            .border(1.dp, kitHairline(), shape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = desc, tint = kitInk(), modifier = Modifier.size(19.dp))
     }
 }
 
-/** 生成页主区（r1.3.3）：页头（大标题 + 「流」键；删掉「ComfyUI · 已连接」小字）+ 白卡预览
- *  （吃满剩余高度，最近成品可左右翻页、右上角 1/N、生成中底部细进度条）+ 卡下 meta 行；
- *  文本结果 / 负向词高度封顶内部滚动，不挤占预览。 */
+/** 生成页主区：顶栏 + 白卡预览（weight 吃满剩余高度，约屏高 55%，最近成品可左右翻页、
+ *  右上角 1/N、生成中底部细进度条）+ 卡下 meta 行；文本结果 / 负向词封顶内部滚动，不挤占预览。 */
 @Composable
 private fun GenStage(
     vm: CustomModel,
@@ -1340,16 +1243,12 @@ private fun GenStage(
     displayName: String,
     workflows: List<ImportedWorkflowMeta>,
     onSwitchWorkflow: (String) -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenGallery: () -> Unit,
     onOpenLora: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dark = LocalIsDark.current
     val slots = refSlots(vm, images, videos)
     val pages = remember(media) { media.take(12) }
     val pager = rememberPagerState(pageCount = { pages.size })
-    val scope = rememberCoroutineScope()
     val latest = media.firstOrNull()
     // 新成品到达（最新的 id 变化）时回到第一页
     LaunchedEffect(pages.firstOrNull()?.id) {
@@ -1359,28 +1258,25 @@ private fun GenStage(
         modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 13.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        // v2.1.2：顶栏三件套（设置 / 工作流快速切换 / 相册），不再显示大标题，预览区吃满剩余高度。
         GenTopBar(
             workflowId = workflowId,
             displayName = displayName,
             workflows = workflows,
             onOpenFlows = onOpenFlows,
             onSwitchWorkflow = onSwitchWorkflow,
-            onOpenSettings = onOpenSettings,
-            onOpenGallery = onOpenGallery,
             onOpenLora = onOpenLora,
         )
-        // 白卡：圆角预览（weight 吃满剩余高度）+ 卡下 meta 行
-        GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = if (isClaude()) 9.dp else 11.dp) {
-            val artShape = RoundedCornerShape(if (isFuji()) 3.dp else if (isClaude()) 10.dp else 12.dp)
+        // 白卡预览：圆角 16 卡 + 沉底图区（weight 自适应剩余高度）
+        GlassCard(modifier = Modifier.fillMaxWidth().weight(1f), padding = 12.dp) {
+            val artShape = RoundedCornerShape(12.dp)
             Box(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(artShape)
-                    .background(artBrush(dark)),
+                    .background(kitSunk()),
             ) {
                 when {
                     liveFrame != null -> Image(
@@ -1415,34 +1311,38 @@ private fun GenStage(
                             }
                         }
                     }
+                    else -> Icon(
+                        Lucide.Images,
+                        contentDescription = null,
+                        tint = kitInk3(),
+                        modifier = Modifier.align(Alignment.Center).size(40.dp),
+                    )
                 }
-                // 多张成品：右上角 1/N 翻页角标
+                // 多张成品：右上角 1/N 翻页角标（实心墨底白字）
                 if (liveFrame == null && pages.size > 1) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF111114).copy(alpha = 0.55f))
+                            .background(kitInk())
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                     ) {
                         Text(
                             "${pager.currentPage + 1} / ${pages.size}",
                             color = Color.White,
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
-                // 生成中：底部 3dp 细进度条（有分数走定长填充，否则不定长动画）
+                // 生成中：底部 3dp 墨绿细进度条（有分数走定长填充，否则不定长动画）
                 if (progressing && liveFrame == null) {
-                    // r1.0（Comfy）：Apple 浅色改玉色细条，与网页 v4 预览一致
-                    val ink = Color(0xFF1A9E6F)
                     if (progressIndeterminate || progressFraction < 0f) {
                         LinearProgressIndicator(
                             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
-                            color = ink,
-                            trackColor = ink.copy(alpha = 0.14f),
+                            color = kitAccent(),
+                            trackColor = kitHairline(),
                         )
                     } else {
                         Box(
@@ -1450,13 +1350,13 @@ private fun GenStage(
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .height(3.dp)
-                                .background(ink.copy(alpha = 0.14f)),
+                                .background(kitHairline()),
                         ) {
                             Box(
                                 Modifier
                                     .fillMaxHeight()
                                     .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
-                                    .background(ink),
+                                    .background(kitAccent()),
                             )
                         }
                     }
@@ -1471,67 +1371,9 @@ private fun GenStage(
                         modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
                     )
                 }
-                // Fuji：预览四角绿色对焦框（压在最上层）
-                if (isFuji()) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .kitAfFrame(color = FujiGreen, length = 16.dp, stroke = 1.5.dp, inset = 6.dp),
-                    )
-                }
             }
-            // Fuji：接触印样条——最近帧缩略图，当前页墨框
-            if (isFuji() && pages.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    pages.take(8).forEachIndexed { i, asset ->
-                        val selected = pager.currentPage == i
-                        val frameShape = RoundedCornerShape(2.dp)
-                        Box(
-                            Modifier
-                                .size(28.dp)
-                                .clip(frameShape)
-                                .border(
-                                    if (selected) 1.5.dp else 1.dp,
-                                    if (selected) kitInk() else kitHairline(),
-                                    frameShape,
-                                )
-                                .clickable {
-                                    if (!selected) {
-                                        scope.launch { pager.animateScrollToPage(i) }
-                                    }
-                                },
-                        ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(File(asset.localPath))
-                                    .size(120)
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        "${pages.size} FRAMES",
-                        color = kitInk3(),
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.12.em,
-                        fontFamily = FontFamily.SansSerif,
-                        maxLines = 1,
-                    )
-                }
-            }
-            // r1.0（Comfy）：Apple 浅色不再显示时间/尺寸/seed 灰色小字，预览区保持干净
-            if (latest != null && isBrandKit()) {
+            // meta 行：时间 · 尺寸 · 张数 / seed
+            if (latest != null) {
                 val time = remember(latest.id, latest.createdAt) {
                     runCatching {
                         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(latest.createdAt))
@@ -1545,45 +1387,43 @@ private fun GenStage(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 3.dp, end = 3.dp, top = 8.dp),
+                        .padding(start = 4.dp, end = 4.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         left,
-                        color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted,
-                        fontSize = if (isClaude()) 12.sp else 10.sp,
+                        color = kitInk2(),
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        fontFamily = if (isClaude()) kitSerif() else if (isFuji()) kitNumeric() else FontFamily.Default,
                         maxLines = 1,
                         modifier = Modifier.weight(1f),
                     )
                     if (latest.seed > 0L) {
                         Text(
                             "seed ${latest.seed}",
-                            color = if (isBrandKit()) kitInk3() else ImmersiveInkMuted,
-                            fontSize = if (isClaude()) 12.sp else 10.sp,
+                            color = kitInk2(),
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            fontFamily = if (isClaude()) kitSerif() else if (isFuji()) kitNumeric() else FontFamily.Default,
                             maxLines = 1,
                         )
                     }
                 }
             }
         }
-        // 文本结果 / 负向词 / 加载提示：封顶 240dp 内部滚动，不挤占预览卡
+        // 文本结果 / 负向词 / 加载提示：封顶 180dp 内部滚动，不挤占预览卡
         val hasExtras = vm.loading || textRows.isNotEmpty() || negatives.isNotEmpty()
         if (hasExtras) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 240.dp)
+                    .heightIn(max = 180.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
                 if (vm.loading) {
                     Text(
                         stringResource(R.string.state_loading),
-                        color = ImmersiveInkMuted,
-                        fontSize = 12.sp,
+                        color = kitInk2(),
+                        fontSize = 13.sp,
                         modifier = Modifier.padding(start = 2.dp, top = 8.dp),
                     )
                 }
@@ -1603,14 +1443,6 @@ private fun GenStage(
         }
     }
 }
-
-/** 无预览图时的占位底：air 浅底线性渐变（深色主题用暗底）。 */
-private fun artBrush(dark: Boolean): Brush =
-    if (dark) {
-        Brush.linearGradient(listOf(Color(0xFF1B1D22), Color(0xFF14161A)))
-    } else {
-        Brush.linearGradient(listOf(Color(0xFFEBF0F6), Color(0xFFD5DFE8), Color(0xFFE3EBE7)))
-    }
 
 /** 左下角一排参考槽。现在每个输入一个槽；以后多图只往这个列表里加。 */
 private fun refSlots(vm: CustomModel, images: List<JSONObject>, videos: List<JSONObject>): List<RefSlotModel> {
@@ -1657,7 +1489,7 @@ private fun RefSlotRow(
     }
 }
 
-/** 空槽是同样大小的毛玻璃方框，中间一个加号。有内容时点开全屏查看。 */
+/** 参考槽：实心白卡方框，空槽中间加号；有内容时点开全屏查看。 */
 @Composable
 private fun RefSlot(
     slot: RefSlotModel,
@@ -1667,36 +1499,33 @@ private fun RefSlot(
 ) {
     var choosing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     val desc = stringResource(if (slot.video) R.string.card_reference_video else R.string.card_reference)
     Box {
         Box(
             Modifier
                 .size(76.dp)
                 .clip(shape)
-                .immersiveGlass(shape = shape)
-                .border(1.dp, ImmersiveHairline, shape)
+                .background(kitCard())
+                .border(1.dp, kitHairline(), shape)
                 .clickable { if (slot.filled) viewing = true else choosing = true },
             contentAlignment = Alignment.Center,
         ) {
-            // 参考槽是实心小面：里面的加号跟主题字色，不跟「压图白字」。
-            CompositionLocalProvider(LocalOverPhoto provides false) {
             when {
                 slot.image != null -> AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current).data(slot.image).size(240).build(),
                     contentDescription = desc,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(13.dp)),
+                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(8.dp)),
                 )
                 slot.frame != null -> Image(
                     bitmap = slot.frame,
                     contentDescription = desc,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(13.dp)),
+                    modifier = Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(8.dp)),
                 )
-                slot.filled -> Icon(Lucide.Video, desc, tint = PhotoOnBackdrop)
-                else -> ImmersiveIcon(Lucide.Plus, desc, size = 22.dp)
-            }
+                slot.filled -> Icon(Lucide.Video, desc, tint = kitInk2(), modifier = Modifier.size(22.dp))
+                else -> Icon(Lucide.Plus, desc, tint = kitInk2(), modifier = Modifier.size(22.dp))
             }
         }
         if (choosing) {
@@ -1733,7 +1562,7 @@ private fun RefSlot(
     }
 }
 
-/** 相册 / 图库选在槽位上方，不盖住方框。 */
+/** 相册 / 图库选在槽位上方，不盖住方框。实心白卡菜单。 */
 @Composable
 private fun RefSourcePopup(onAlbum: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
     val density = LocalDensity.current
@@ -1746,19 +1575,22 @@ private fun RefSourcePopup(onAlbum: () -> Unit, onGallery: () -> Unit, onDismiss
         Column(
             Modifier
                 .width(112.dp)
-                .glassPopupPanel(),
+                .clip(RoundedCornerShape(12.dp))
+                .background(kitCard())
+                .border(1.dp, kitHairline(), RoundedCornerShape(12.dp))
+                .padding(4.dp),
         ) {
             TextButton(onClick = onAlbum, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.ref_pick_album))
+                Text(stringResource(R.string.ref_pick_album), color = kitInk(), fontSize = 15.sp)
             }
             TextButton(onClick = onGallery, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.ref_pick_gallery))
+                Text(stringResource(R.string.ref_pick_gallery), color = kitInk(), fontSize = 15.sp)
             }
         }
     }
 }
 
-/** 全屏看参考图或视频首帧。底部是替换和移除，样式对齐图库查看器。 */
+/** 全屏看参考图或视频首帧：暖纸底 + 实心白底操作条（替换 / 移除）。 */
 @Composable
 private fun RefViewer(
     slot: RefSlotModel,
@@ -1773,8 +1605,8 @@ private fun RefViewer(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        SystemBarAppearance(dark = true)
-        Box(Modifier.fillMaxSize().background(PhotoBackdrop)) {
+        SystemBarAppearance(dark = false)
+        Box(Modifier.fillMaxSize().background(kitPaper())) {
             when {
                 slot.image != null -> AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current).data(slot.image).size(1600).build(),
@@ -1791,33 +1623,41 @@ private fun RefViewer(
                 else -> Icon(
                     Lucide.Video,
                     desc,
-                    tint = PhotoOnBackdrop,
+                    tint = kitInk3(),
                     modifier = Modifier.align(Alignment.Center).size(48.dp),
                 )
             }
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(16.dp)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(kitCard())
+                    .border(1.dp, kitHairline(), RoundedCornerShape(50))
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = PhotoOnBackdrop)
+                Icon(Lucide.ArrowLeft, stringResource(R.string.action_back), tint = kitInk(), modifier = Modifier.size(19.dp))
             }
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .glass(Color.Black.copy(alpha = 0.45f), tint = Color.Black.copy(alpha = 0.35f))
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))))
+                    .background(kitCard())
+                    .border(1.dp, kitHairline())
                     .navigationBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (replacing) {
-                    TextButton(onClick = onAlbum) { Text(stringResource(R.string.ref_pick_album), color = PhotoOnBackdrop) }
-                    TextButton(onClick = onGallery) { Text(stringResource(R.string.ref_pick_gallery), color = PhotoOnBackdrop) }
+                    TextButton(onClick = onAlbum) { Text(stringResource(R.string.ref_pick_album), color = kitInk(), fontSize = 15.sp) }
+                    TextButton(onClick = onGallery) { Text(stringResource(R.string.ref_pick_gallery), color = kitInk(), fontSize = 15.sp) }
                 } else {
-                    TextButton(onClick = { replacing = true }) { Text(stringResource(R.string.ref_replace), color = PhotoOnBackdrop) }
-                    TextButton(onClick = onRemove) { Text(stringResource(R.string.ref_remove), color = PhotoOnBackdrop) }
+                    TextButton(onClick = { replacing = true }) { Text(stringResource(R.string.ref_replace), color = kitInk(), fontSize = 15.sp) }
+                    TextButton(onClick = onRemove) { Text(stringResource(R.string.ref_remove), color = kitDanger(), fontSize = 15.sp) }
                 }
             }
         }
@@ -1827,23 +1667,26 @@ private fun RefViewer(
 @Composable
 private fun TextResultCards(rows: List<ImageRow>) {
     if (rows.isEmpty()) return
-    val app = LocalContext.current.applicationContext as KreaApp
+    val ctx = LocalContext.current
+    val toaster = LocalToaster.current
     rows.forEach { row ->
         Spacer(Modifier.height(10.dp))
-        // 文本结果留在主列里整块可读：标题 + 正文（自带纵向滚动，封顶 220dp）+ 复制/存入提示词库
-        GlassCard(padding = 14.dp) {
+        // 文本结果留在主列里整块可读：标题 + 正文（自带纵向滚动，封顶 220dp）+ 复制。
+        // 提示词库入口已删除：不再提供「存入提示词库」（原 TextResultActions 的存库按钮）。
+        GlassCard(padding = 16.dp) {
             Text(
                 stringResource(R.string.text_result),
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = ImmersiveInk,
+                color = kitInk(),
             )
             Spacer(Modifier.height(8.dp))
             SelectionContainer {
                 Text(
                     row.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ImmersiveInk,
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    color = kitInk(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 220.dp)
@@ -1851,7 +1694,22 @@ private fun TextResultCards(rows: List<ImageRow>) {
                 )
             }
             Spacer(Modifier.height(8.dp))
-            TextResultActions(text = row.text, app = app)
+            OutlinedButton(
+                onClick = {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as? android.content.ClipboardManager
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("caption", row.text))
+                    notify(toaster, ctx, ctx.getString(R.string.copied))
+                },
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = kitInk()),
+                border = BorderStroke(1.dp, kitHairline()),
+            ) {
+                Icon(Lucide.ClipboardCopy, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.action_copy), fontSize = 15.sp)
+            }
         }
     }
 }
@@ -1867,9 +1725,9 @@ private fun CollapsibleCard(
             Modifier.fillMaxWidth().clickable { open = !open },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ImmersiveInk)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = kitInk())
             Spacer(Modifier.weight(1f))
-            Text(if (open) stringResource(R.string.collapse) else stringResource(R.string.expand), fontSize = 12.sp, color = ImmersiveInkMuted)
+            Text(if (open) stringResource(R.string.collapse) else stringResource(R.string.expand), fontSize = 13.sp, color = kitInk2())
         }
         if (open) {
             Spacer(Modifier.height(8.dp))
@@ -1878,110 +1736,79 @@ private fun CollapsibleCard(
     }
 }
 
-/** 生成页主提示词输入（mockup ①）：46dp 高浅底毛玻璃胶囊，单行，右端是全屏编辑按钮。 */
-@Composable
-private fun PromptPill(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    onExpand: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(23.dp)
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier
-            .height(46.dp)
-            .clip(shape)
-            .immersiveGlass(23.dp, shape)
-            .border(1.dp, ImmersiveHairline, shape),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk, fontSize = 12.5.sp),
-        cursorBrush = SolidColor(ImmersiveInk),
-        singleLine = true,
-        decorationBox = { inner ->
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(start = 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) {
-                        Text(
-                            placeholder,
-                            color = ImmersiveInkMuted,
-                            fontSize = 12.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    inner()
-                }
-                Box(
-                    Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onExpand),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Lucide.Maximize2,
-                        contentDescription = stringResource(R.string.prompt_expand),
-                        tint = ImmersiveInkMuted,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        },
-    )
-}
-
-/** 弹层右上角关闭玻璃圆钮（mockup ②③：30dp 圆 + 13dp X）。 */
+/** 弹层右上角关闭圆钮：沉底实心圆 + X。 */
 @Composable
 private fun SheetCloseButton(onClick: () -> Unit) {
     val ring = RoundedCornerShape(50)
     Box(
         Modifier
-            .size(30.dp)
+            .size(36.dp)
             .clip(ring)
-            .immersiveGlass(15.dp, ring)
-            .border(1.dp, ImmersiveHairline, ring)
+            .background(kitSunk())
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             Lucide.X,
             contentDescription = stringResource(R.string.action_done),
-            tint = ImmersiveInk,
-            modifier = Modifier.size(13.dp),
+            tint = kitInk(),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
 
-/** 弹层分组标签（r1.3.0）：仅小号 titanium 文字，不再带黑底白字序号。 */
+/** 弹层分组标签：11sp 次要字。 */
 @Composable
 private fun SheetGroupLabel(text: String) {
-    if (isBrandKit()) {
-        com.mie.kreaworkbench.ui.components.KitSectionLabel(text)
-        return
-    }
     Text(
         text,
-        color = ImmersiveInkMuted,
-        fontSize = 10.5.sp,
+        color = kitInk2(),
+        fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 3.dp, end = 3.dp, top = 2.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
     )
 }
-/** 生成页 Apple 浅色提示词框（v2.0）：多行输入 + 工具按钮行（全屏 / 清空并粘贴 / 参数 / LoRA）+ 向上箭头发送胶囊。 */
+
+/** 「粘贴替换」显眼入口：墨绿实心胶囊（图标 + 文字），一键清空提示词并粘入剪贴板。 */
+@Composable
+private fun PasteReplaceChip(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(kitAccent())
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            Lucide.ClipboardPaste,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            stringResource(R.string.prompt_paste_clear),
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 生成页提示词卡（统一实心版）：白卡圆角 16，标题行（提示词 + 粘贴替换 + 全屏编辑），
+ * 固定高度 72dp 输入框内部滚动，操作行（参数 / LoRA / 墨绿生成主按钮）一屏内可见。
+ * 生成中轻点主按钮继续排队、长按取消（逻辑与旧版一致）。
+ */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ApplePromptBox(
+private fun PromptCard(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    generating: Boolean,
     submitting: Boolean,
     enabled: Boolean,
     dimmed: Boolean,
@@ -1992,470 +1819,131 @@ private fun ApplePromptBox(
     onSend: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
-    val shape = RoundedCornerShape(24.dp)
-    val mute = ImmersiveInkMuted
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .immersiveGlass(24.dp, shape)
-            .border(1.dp, ImmersiveHairline, shape)
-            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
+            .background(kitCard())
+            .border(1.dp, kitHairline(), shape)
+            .padding(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.weight(1f).padding(top = 2.dp),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = ImmersiveInk, fontSize = 13.5.sp, lineHeight = 19.sp),
-                cursorBrush = SolidColor(ImmersiveInk),
-                minLines = 2,
-                maxLines = 4,
-                decorationBox = { inner ->
-                    Box {
-                        if (value.isEmpty()) {
-                            Text(
-                                placeholder,
-                                color = mute,
-                                fontSize = 13.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        inner()
-                    }
-                },
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.label_prompt),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = kitInk(),
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(6.dp))
-            // v2.1.2：放大/全屏放在输入框右上角（草图位置），底行留给粘贴/参数/LoRA/发送。
+            PasteReplaceChip(onClick = onPaste)
+            Spacer(Modifier.width(8.dp))
             Box(
                 Modifier
-                    .size(34.dp)
+                    .size(36.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(ImmersiveInk.copy(alpha = 0.06f))
+                    .background(kitSunk())
                     .clickable(onClick = onExpand),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Lucide.Maximize2,
                     contentDescription = stringResource(R.string.prompt_expand),
-                    tint = ImmersiveInk,
+                    tint = kitInk(),
                     modifier = Modifier.size(16.dp),
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(kitSunk())
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = kitInk(),
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+            ),
+            cursorBrush = SolidColor(kitAccent()),
+            minLines = 3,
+            maxLines = 3,
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxSize()) {
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            color = kitInk3(),
+                            fontSize = 15.sp,
+                            lineHeight = 21.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
+        Spacer(Modifier.height(10.dp))
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PromptToolButton(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
-            PromptToolButton(Lucide.Settings, stringResource(R.string.apple_param_settings), onParams)
-            PromptToolButton(Lucide.Sparkles, stringResource(R.string.apple_lora_settings), onLora)
+            PromptActionButton(Lucide.SlidersHorizontal, stringResource(R.string.apple_param_settings), onParams)
+            PromptActionButton(Lucide.Sparkles, stringResource(R.string.apple_lora_settings), onLora)
             Spacer(Modifier.weight(1f))
-            // 发送/停止：胶囊形向上箭头，宽度略大于高度（与左侧工具钮等高 44dp）
-            Box(
+            // 生成主按钮：墨绿实心圆角 12；不可用时沉底灰字（不降透明度）
+            Row(
                 Modifier
-                    .width(64.dp)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        when {
-                            generating -> ImmersiveInk
-                            dimmed -> Color(0xFFB9BAC0)
-                            else -> ImmersiveInk
-                        },
-                    )
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (dimmed) kitSunk() else kitAccent())
                     .combinedClickable(
                         enabled = enabled,
                         onClick = onSend,
                         onLongClick = onLongPress,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    generating -> Box(
-                        Modifier
-                            .size(11.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color.White),
                     )
-                    submitting -> Text(
-                        "...",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    else -> Icon(
-                        Lucide.ArrowUp,
-                        contentDescription = stringResource(R.string.action_generate),
-                        tint = Color.White,
-                        modifier = Modifier.size(21.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 提示词框底行工具钮（v2.0）：44dp 圆形玻璃按钮，与右侧发送胶囊等高。 */
-@Composable
-private fun PromptToolButton(icon: ImageVector, desc: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(50))
-            .background(ImmersiveInk.copy(alpha = 0.06f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = desc, tint = ImmersiveInk, modifier = Modifier.size(18.dp))
-    }
-}
-
-/** 生成页底栏（r1.3.2）：Claude 白卡 composer（宋体状态行 + 墨黑发送胶囊）；Fuji 哑黑机身条（滚花 + 绿盒面生成键）。 */
-@Composable
-private fun BrandBottomBar(
-    claude: Boolean,
-    promptValue: String,
-    onPromptChange: (String) -> Unit,
-    placeholder: String,
-    onExpand: () -> Unit,
-    onPaste: () -> Unit,
-    onGear: () -> Unit,
-    otherPrompts: Int,
-    onOtherPrompts: () -> Unit,
-    errorLine: String?,
-    errorMessage: String,
-    onErrorClick: () -> Unit,
-    generating: Boolean,
-    submitting: Boolean,
-    status: String,
-    hint: String,
-    fraction: Float,
-    enabled: Boolean,
-    onGenerate: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth()) {
-        if (errorLine != null) {
-            val errShape = RoundedCornerShape(if (claude) 14.dp else 3.dp)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .clip(errShape)
-                    .background(if (claude) kitCard() else Color(0xFF2A1517))
-                    .border(1.dp, if (claude) kitHairline() else Color(0x55E5002D), errShape)
-                    .clickable(onClick = onErrorClick)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    Lucide.CircleAlert,
+                    Lucide.ArrowUp,
                     contentDescription = null,
-                    tint = if (claude) kitInk() else FujiRed,
-                    modifier = Modifier.size(16.dp),
+                    tint = if (dimmed) kitInk3() else Color.White,
+                    modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(8.dp))
                 Text(
-                    errorLine,
-                    color = if (claude) kitInk() else Color(0xFFFFB3BC),
-                    fontSize = 11.5.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    stringResource(R.string.err_detail_open),
-                    color = if (claude) kitInk2() else FujiRed,
-                    fontSize = 10.5.sp,
+                    if (submitting) stringResource(R.string.state_submitting) else stringResource(R.string.action_generate),
+                    color = if (dimmed) kitInk3() else Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                 )
-            }
-        }
-        if (errorMessage.isNotBlank()) {
-            Text(
-                errorMessage,
-                color = if (claude) kitInk2() else FujiRed,
-                fontSize = 11.5.sp,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-            )
-        }
-        if (claude) {
-            if (generating && (status.isNotBlank() || hint.isNotBlank())) {
-                Column(Modifier.padding(start = 8.dp, bottom = 6.dp)) {
-                    if (status.isNotBlank()) {
-                        Text(
-                            status,
-                            color = kitInk2(),
-                            fontSize = 12.5.sp,
-                            fontFamily = kitSerif(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (hint.isNotBlank()) {
-                        Text(
-                            hint,
-                            color = kitInk3(),
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            if (otherPrompts > 0) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
-                    Text(
-                        stringResource(R.string.other_prompts, otherPrompts),
-                        color = kitInk3(),
-                        fontSize = 11.sp,
-                        modifier = Modifier.clickable(onClick = onOtherPrompts),
-                    )
-                }
-            }
-            val shape = RoundedCornerShape(24.dp)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(kitCard())
-                    .border(1.dp, kitHairline(), shape)
-                    .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
-            ) {
-                BasicTextField(
-                    value = promptValue,
-                    onValueChange = onPromptChange,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 20.dp, max = 84.dp),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = kitInk(),
-                        fontSize = 13.5.sp,
-                        lineHeight = 20.sp,
-                    ),
-                    cursorBrush = SolidColor(kitInk()),
-                    decorationBox = { inner ->
-                        Box {
-                            if (promptValue.isEmpty()) {
-                                Text(
-                                    placeholder,
-                                    color = kitInk3(),
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 20.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                )
-                if (generating && fraction >= 0f) {
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(kitSunk()),
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                                .background(kitInk()),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ClaudeMiniKey(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
-                    ClaudeMiniKey(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
-                    ClaudeMiniKey(Lucide.Settings, stringResource(R.string.more_settings), onGear)
-                    Spacer(Modifier.weight(1f))
-                    val sendShape = RoundedCornerShape(19.dp)
-                    Row(
-                        Modifier
-                            .height(36.dp)
-                            .clip(sendShape)
-                            .background(kitBody().copy(alpha = if (enabled) 1f else 0.32f))
-                            .clickable(enabled = enabled, onClick = onGenerate)
-                            .padding(horizontal = 15.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (generating) {
-                            Box(Modifier.size(9.dp).clip(RoundedCornerShape(2.dp)).background(kitBodyOn()))
-                        } else {
-                            Icon(Lucide.Sparkles, contentDescription = null, tint = kitBodyOn(), modifier = Modifier.size(13.dp))
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            when {
-                                generating -> stringResource(R.string.action_cancel)
-                                submitting -> stringResource(R.string.state_submitting)
-                                else -> stringResource(R.string.action_generate)
-                            },
-                            color = kitBodyOn(),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-        } else {
-            // —— Fuji ——
-            if (generating && (status.isNotBlank() || hint.isNotBlank())) {
-                Row(
-                    Modifier.padding(start = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "● LIVE",
-                        color = kitAccent(),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.14.em,
-                        fontFamily = FontFamily.SansSerif,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        status.ifBlank { hint },
-                        color = kitInk3(),
-                        fontSize = 10.sp,
-                        fontFamily = kitNumeric(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            if (otherPrompts > 0) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.End) {
-                    Text(
-                        stringResource(R.string.other_prompts, otherPrompts),
-                        color = kitInk3(),
-                        fontSize = 10.5.sp,
-                        modifier = Modifier.clickable(onClick = onOtherPrompts),
-                    )
-                }
-            }
-            val shape = RoundedCornerShape(14.dp)
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(kitBody()),
-            ) {
-                KitKnurl()
-                Column(Modifier.padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 9.dp)) {
-                    BasicTextField(
-                        value = promptValue,
-                        onValueChange = onPromptChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = FujiEngraving,
-                            fontSize = 12.5.sp,
-                            lineHeight = 18.sp,
-                        ),
-                        cursorBrush = SolidColor(FujiEngraving),
-                        singleLine = true,
-                        decorationBox = { inner ->
-                            Box {
-                                if (promptValue.isEmpty()) {
-                                    Text(
-                                        placeholder,
-                                        color = FujiSilver,
-                                        fontSize = 12.5.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                inner()
-                            }
-                        },
-                    )
-                    if (generating && fraction >= 0f) {
-                        Spacer(Modifier.height(6.dp))
-                        Box(Modifier.fillMaxWidth().height(2.dp).background(Color(0xFF2E2E2C))) {
-                            Box(
-                                Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                                    .background(FujiGreen),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        FujiSquareKey(Lucide.Maximize2, stringResource(R.string.prompt_expand), onExpand)
-                        FujiSquareKey(Lucide.ClipboardPaste, stringResource(R.string.prompt_paste_clear), onPaste)
-                        FujiSquareKey(Lucide.Settings, stringResource(R.string.more_settings), onGear)
-                        Spacer(Modifier.weight(1f))
-                        val boxShape = RoundedCornerShape(3.dp)
-                        Box(
-                            Modifier
-                                .height(34.dp)
-                                .clip(boxShape)
-                                .background(if (enabled) FujiGreen else Color(0xFF2D5B46))
-                                .kitBoxRule(inset = 8.dp, bottom = 4.dp)
-                                .clickable(enabled = enabled, onClick = onGenerate)
-                                .padding(horizontal = 18.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                when {
-                                    generating -> stringResource(R.string.action_cancel)
-                                    submitting -> stringResource(R.string.state_submitting)
-                                    else -> stringResource(R.string.action_generate)
-                                },
-                                color = Color.White,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.03.em,
-                            )
-                        }
-                    }
-                }
             }
         }
     }
 }
 
+/** 提示词卡操作行次按钮：沉底实心圆角 12，图标 + 文字。 */
 @Composable
-private fun ClaudeMiniKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
-    Box(
+private fun PromptActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
         Modifier
-            .size(30.dp)
-            .clip(RoundedCornerShape(50))
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(kitSunk())
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, contentDescription = desc, tint = kitInk2(), modifier = Modifier.size(14.dp))
-    }
-}
-
-@Composable
-private fun FujiSquareKey(icon: ImageVector, desc: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(3.dp)
-    Box(
-        Modifier
-            .size(32.dp)
-            .clip(shape)
-            .background(Color(0xFF232323))
-            .border(1.dp, Color(0x47BDBDB6), shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = desc, tint = FujiEngraving, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = kitInk(), modifier = Modifier.size(17.dp))
+        Text(label, color = kitInk(), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
