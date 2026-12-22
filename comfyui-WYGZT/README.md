@@ -1,11 +1,12 @@
 # comfyui-WYGZT · ComfyUI 工作台相册插件
 
-一个 ComfyUI 插件同时提供两套能力，是 Android APP 与 PC 相册共用的**唯一后端插件**：
+一个 ComfyUI 插件同时提供三套能力，是 Android APP 与 PC 相册共用的**唯一后端插件**：
 
 | 能力 | 路由 | 主要使用方 |
 |---|---|---|
 | 后台资产/相册接口（查询、元数据、评分、收藏、删除/回收站、版本组） | `/houtai/*` | Android APP（`AssetApi`，Kotlin）、PC 相册架 |
 | PC 相册架（拟物书架、摊开书册、大图查看器、评分/合并/回收站） | `/gallery`、`/gallery/*` | 电脑与平板浏览器（PWA） |
+| ComfyUI 界面「相册」按钮（顶栏，点击新标签页打开 `/gallery`） | 前端扩展 `js/gallery_button.js`（`WEB_DIRECTORY = "./js"`） | ComfyUI 网页界面 |
 
 - 版本：**2.0.0**（2026-12-20 合并自两个旧插件：
   `comfyui-WYGZT-houtai` + `comfyui-album-shelf`，旧源码归档在
@@ -13,6 +14,7 @@
 - 源码位置：`D:\AI\comfy工作台\comfyui-WYGZT\`
 - 线上入口：`custom_nodes\comfyui-WYGZT` 是指向源码目录的 **junction**。
 - 访问：
+  - ComfyUI 界面顶栏「相册」按钮：点击新标签页打开同源 `/gallery`（另有顶栏 Extensions 菜单里的「相册」项，见下「界面相册按钮」）。
   - PC/平板相册：`http://127.0.0.1:8188/gallery`（局域网 `http://<本机IP>:8188/gallery`）
   - 后台接口：`http://127.0.0.1:8188/houtai/...`
   - 图片文件：ComfyUI 自带 `/view?filename=&subfolder=&type=`
@@ -23,10 +25,12 @@
 
 ```
 comfyui-WYGZT/
-├── __init__.py            插件入口：加载即调用两个 register_routes；__version__ = "2.0.0"
+├── __init__.py            插件入口：加载即调用两个 register_routes，声明 WEB_DIRECTORY="./js"；__version__ = "2.0.0"
 ├── houtai_db.py           后台数据层（SQLite：comfyui.db + houtai.db）
 ├── houtai_server.py       /houtai/* 的 aiohttp 路由与 handler
 ├── gallery_server.py      /gallery 静态资源路由（白名单，见下）
+├── js/                    ComfyUI 前端扩展目录（WEB_DIRECTORY，只放扩展文件，与 web/ 相册静态目录无关）
+│   └── gallery_button.js  顶栏「相册」按钮：官方扩展点优先 + DOM 注入兜底，点击新标签页开 /gallery
 ├── web/                   PC 相册架插件版前端（由 pc gallery/tools 从 demo 生成）
 │   ├── index.html / style.css / app.js
 │   ├── manifest.webmanifest / sw.js
@@ -119,8 +123,9 @@ PC 相册架统一用 `collapse=0` 拉全量后前端自行折叠；APP 仍用�
 
 ## PC 相册架（/gallery）
 
-- 静态白名单 `gallery_server.py::ALLOWED`：`index.html, style.css, app.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, apple-touch-icon.png`。
+- 静态白名单 `gallery_server.py::ALLOWED`：`index.html, style.css, app.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, apple-touch-icon.png`（共 8 个）。
   `app.js`/`style.css` 等按 `.js/.css/.png/.svg/.webmanifest` 推断 MIME；其余（含 `__init__.py`、`houtai_db.py`、README 等）一律 404，**不暴露源码**。
+  前端扩展目录 `js/` **不进** `/gallery` 白名单（`/gallery/gallery_button.js` 为 404）；扩展文件由 ComfyUI 核心按 `WEB_DIRECTORY` 机制加载，与相册静态资源是两条独立通道。
 - `/gallery` 与 `/gallery/` 都直接 200 返回 `web/index.html`；该页带 `<base href="/gallery/">`，相对资源不依赖尾斜杠。旧文档的「302 尾斜杠」可选项至今未做，不影响使用。
 - **大图查看器（2026-12-20 晚修复）**：移除了打开大图时对 `#lbImg` 的 WAAPI 缩略图→大图位移动画（部分 Chrome/GPU 环境下动画会停在首帧，图片卡在左上角缩略图大小，无法正常查看）。
   现在点开即由 CSS flex 居中显示完整大图，关闭时取消残留动画并清空 `src`；双击放大、下滑关闭、左右切图保留。源码见 `pc gallery\album-shelf-demo.html` 第 1312–1336 行。
@@ -135,6 +140,18 @@ PC 相册架统一用 `collapse=0` 拉全量后前端自行折叠；APP 仍用�
 
   生成后重启 ComfyUI；浏览器强刷。图标、manifest、sw.js 已是手工同步到 `web/` 的副本（图标来源 demo 目录）。
 - 功能、界面组件（Lucian）、已知坑详见 `pc gallery\README.md` 与 `pc gallery\docs\2026-12-20-开发记录.md`。
+
+---
+
+## ComfyUI 界面「相册」按钮（js/gallery_button.js）
+
+- 入口：`__init__.py` 声明 `WEB_DIRECTORY = "./js"`，ComfyUI 加载 `js/gallery_button.js` 后在界面顶栏出现中文「相册」按钮，点击 `window.open("/gallery", "_blank")` 新标签页打开同源相册。不引入外部资源、不发额外请求。
+- 挂载策略（多重兜底，只出现一个可见按钮）：
+  1. 官方扩展点 `actionBarButtons`（新版前端顶栏动作区，图标 + 「相册」文字）；
+  2. 官方扩展点 `commands` + `menuCommands`：顶栏 Extensions 菜单里的「相册」项（与可见按钮并存，也可绑快捷键）；
+  3. DOM 注入兜底：当前前端不支持 `actionBarButtons` 时（等 1.5s 仍检测不到官方按钮），把自绘按钮注入顶栏容器（`.comfyui-menu-right` 等，含旧版 `app.ui.menu`）；顶栏容器也找不到时退化为右上角悬浮按钮。检测到官方按钮出现时自绘按钮自动移除，防重复；被前端重渲染清掉时由 `MutationObserver` 补回。
+- 样式只用 ComfyUI 主题 CSS 变量（`--fg-color`/`--comfy-menu-bg`/`--border-color` 等）+ 中性兜底色，跟随深/浅主题。
+- 生效方式：改完重启 ComfyUI 后刷新页面；若按钮没出现，先看浏览器控制台有无扩展加载报错，再确认设置里该前端扩展（`comfyui-WYGZT.galleryButton`）未被禁用。
 
 ---
 
@@ -164,6 +181,7 @@ D:\AI\ComfyUI_portable_TE_v260619\python_embeded\python.exe "D:\AI\comfy工作�
 - 2026-12-20 晚增量：`houtai_db.py` 改为只认图片（见上），Android 单元测试 **400 项全过（0 失败 / 0 跳过）**，release APK 重新打包并覆盖 `comfy-workbench-2.2.0.apk`；ComfyUI 用 UTF-8 环境变量重启后 `/gallery`、`/gallery/app.js`、`/houtai/assets/query`、`/houtai/assets/rating` 均实测通过。
 - 运行时打印 `routes not registered: cannot import name 'governance' ...` 属导入期尝试使用 PromptServer 失败的噪声（测试自己手动注册路由），不影响结果；真实 ComfyUI 中不会出现。
 - `node --check web/app.js`、`node --check web/sw.js` 通过。
+- 界面相册按钮：`node --check js/gallery_button.js` 语法检查；`python -m py_compile __init__.py` 检查 `WEB_DIRECTORY` 声明。真实 ComfyUI 里按钮是否挂上顶栏需重启后人工确认（前端版本不同走的兜底层不同，见上「界面相册按钮」）。
 
 ---
 

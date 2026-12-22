@@ -18,7 +18,7 @@
 | 上游基线 | `main` = `026593d` = `upstream/main`（官方 v0.6.0，GPL-3.0）；`origin` = 自己的 fork `wangyangsmile/comfy-workbench-android` |
 | 单测 | **58 个测试类 / 397 例全绿**（`testDebugUnitTest`，2026-12-20 实测 failures=0 errors=0 skipped=0；纯 JVM，无设备） |
 | 本机 ComfyUI | `http://127.0.0.1:8188` 运行中（2026-12-20 22:02 重启后加载统一插件，队列空闲）；程序路径 `D:\AI\ComfyUI_portable_TE_v260619\ComfyUI` |
-| 相册插件（唯一） | `custom_nodes\comfyui-WYGZT`（junction → `D:\AI\comfy工作台\comfyui-WYGZT`，**v2.0.0**）：同时提供 `/houtai/*`（15 条，APP 与 PC 共用）与 PC 相册 `/gallery`；旧 `comfyui-WYGZT-houtai`（实体目录）与 `comfyui-album-shelf`（junction）已合并下线，旧源码归档 `_archive\plugins-pre-merge-20261220\`。详见 `comfyui-WYGZT\README.md` 与 `pc gallery\README.md` |
+| 相册插件（唯一） | `custom_nodes\comfyui-WYGZT`（junction → `D:\AI\comfy工作台\comfyui-WYGZT`，**v2.0.0**）：同时提供 `/houtai/*`（15 条，APP 与 PC 共用）、PC 相册 `/gallery` 与 ComfyUI 界面顶栏「相册」按钮（前端扩展 `js/gallery_button.js`，点击新标签页打开 `/gallery`）；旧 `comfyui-WYGZT-houtai`（实体目录）与 `comfyui-album-shelf`（junction）已合并下线，旧源码归档 `_archive\plugins-pre-merge-20261220\`。详见 `comfyui-WYGZT\README.md` 与 `pc gallery\README.md` |
 | 设计参考 | 工作区根目录 `apple-design.md`、`apple-ref.jpg`、`ui-reset-mockup.html`（v3，当前 UI 严格按它对齐） |
 | 记忆文件 | `.workbuddy/memory/2026-11-25.md`、`.workbuddy/memory/2026-12-15.md` |
 
@@ -35,7 +35,7 @@ D:\AI\comfy工作台\
 ├─ README.md                        ← 本文件（唯一权威交接说明）
 ├─ comfy-workbench-2.2.0.apk        ← 当前最新安装包（唯一保留）
 ├─ comfy-workbench-android\         ← 源码（git 仓库，分支 Comfy）
-├─ comfyui-WYGZT\                   ← 唯一 ComfyUI 插件源码（v2.0.0：__init__.py / houtai_db.py / houtai_server.py / gallery_server.py / web/ / tests/ / README.md）
+├─ comfyui-WYGZT\                   ← 唯一 ComfyUI 插件源码（v2.0.0：__init__.py / houtai_db.py / houtai_server.py / gallery_server.py / js/（界面相册按钮扩展）/ web/ / tests/ / README.md）
 ├─ pc gallery\                      ← PC 相册前端源：album-shelf-demo.html（唯一源）、tools\gen_plugin.py + gen_index.py（生成到 comfyui-WYGZT\web\）、docs\、README.md
 ├─ _archive\plugins-pre-merge-20261220\ ← 合并前旧插件只读归档（comfyui-WYGZT-houtai + comfyui-album-shelf）
 ├─ 功能思维导图.html

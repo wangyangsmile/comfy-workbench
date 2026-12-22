@@ -1,5 +1,5 @@
 /* 相册架 SW：只缓存外壳；/houtai/* 与 /view 图片一律走网络，保证实时同步 */
-const CACHE='album-shelf-v2';
+const CACHE='album-shelf-v3';
 const SHELL=['./','./index.html','./style.css','./app.js','./manifest.webmanifest',
   './icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 

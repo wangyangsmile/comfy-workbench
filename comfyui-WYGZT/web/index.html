@@ -17,114 +17,133 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true">◈</div>
-    <h1>相册架<small>COMFYUI ALBUM SHELF</small></h1>
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4.5 3.5 3L17 12l2 2"/></svg></div>
+    <h1>相册<small>COMFYUI GALLERY</small></h1>
   </div>
   <div class="spacer"></div>
-
-  <!-- Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416 -->
-  <div class="seg-nav ux u416" id="segNav">
-    <div class="u416-tl" role="tablist" aria-label="视图切换">
-      <span class="u416-th" aria-hidden="true"></span>
-      <button class="u416-tab" type="button" role="tab" aria-selected="true" data-view="shelf">书架</button>
-      <button class="u416-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-view="trash">回收站</button>
-    </div>
-  </div>
-
   <div class="status-pill" title="连接状态"><i class="dot" id="dot"></i><span id="statusTxt">连接中…</span></div>
-  <button class="icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
   <button class="icon-btn" id="btnRefresh" type="button" aria-label="刷新" title="刷新">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4.5V11h-6.5"/></svg>
   </button>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <p class="eyebrow">COMFYUI · ALBUM SHELF</p>
-      <h2>按天装订的作品书架</h2>
-      <p class="intro">每本是一天的作品，册厚随图片数量变化；点开书脊，左右翻页看片。数据与 ComfyUI 相册及 App 实时互通。</p>
-    </div>
-    <div class="hero-meta" id="heroMeta"></div>
-  </section>
-  <div class="progress hidden" id="progress"><i id="progressBar"></i></div>
-  <div id="shelfArea"></div>
-</main>
+<div class="layout">
+  <!-- 左侧统计栏 -->
+  <aside class="sidebar" aria-label="统计与视图">
+    <section class="side-card">
+      <h3>视图</h3>
+      <nav class="nav-list" id="navList">
+        <button class="nav-item" type="button" data-view="all" aria-current="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+          全部<span class="n" data-count="all">–</span>
+        </button>
+        <button class="nav-item" type="button" data-view="fav" aria-current="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S4 15.3 4 9.6A4.4 4.4 0 0 1 12 6.7a4.4 4.4 0 0 1 8 2.9c0 5.7-8 10.9-8 10.9z"/></svg>
+          收藏<span class="n" data-count="fav">–</span>
+        </button>
+        <button class="nav-item" type="button" data-view="unrated" aria-current="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-4 5.6-.8z"/></svg>
+          未评分<span class="n" data-count="unrated">–</span>
+        </button>
+        <button class="nav-item" type="button" data-view="trash" aria-current="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5h5v2M7.5 7l1 12h7l1-12M10.5 11v5M13.5 11v5"/></svg>
+          回收站<span class="n" data-count="trash">–</span>
+        </button>
+      </nav>
+    </section>
 
-<!-- 摊开书册 -->
-<div class="bookview hidden" id="bookview">
-  <div class="bv-head">
-    <button class="pill-btn" id="bvBack" type="button">← 书架</button>
-    <button class="pill-btn hidden" id="bvGroupBack" type="button">← 返回相册</button>
-    <div class="bv-title" id="bvTitle">—<span></span></div>
-    <div class="spacer"></div>
-    <div class="bv-stat" id="bvStat"></div>
-    <button class="pill-btn accent" id="btnMulti" type="button" title="勾选 ≥2 张合并为一个版本组">⊞ 多选合并</button>
-  </div>
-  <div class="bv-stage" id="bvStage">
-    <button class="nav-arrow prev" id="navPrev" type="button" aria-label="上一页">‹</button>
-    <div class="spread-book" id="book">
-      <section class="page page-left" id="pageLeft">
-        <div class="page-inner" id="pageLeftInner"></div>
-        <div class="page-num" id="pageNumLeft"></div>
+    <div class="side-grid">
+      <section class="side-card">
+        <h3>概览</h3>
+        <div class="stat-total"><b id="statTotal">–</b><span>张图片</span></div>
+        <div class="stat-grid">
+          <div class="stat-cell"><b id="statRated">–</b><span>已评分</span></div>
+          <div class="stat-cell"><b id="statAvg">–</b><span>平均分</span></div>
+          <div class="stat-cell"><b id="statFav">–</b><span>已收藏</span></div>
+          <div class="stat-cell"><b id="statGroups">–</b><span>版本组</span></div>
+        </div>
       </section>
-      <div class="crease" id="spine"></div>
-      <section class="page page-right" id="pageRight">
-        <div class="page-inner" id="pageRightInner"></div>
-        <div class="page-num" id="pageNumRight"></div>
+      <section class="side-card">
+        <h3>模型分布</h3>
+        <div class="dist" id="modelDist"></div>
+      </section>
+      <section class="side-card">
+        <h3>评分分布</h3>
+        <div class="dist" id="ratingDist"></div>
       </section>
     </div>
-    <button class="nav-arrow next" id="navNext" type="button" aria-label="下一页">›</button>
-    <div class="page-indicator" id="pageIndicator"></div>
-  </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <div class="toolbar" role="toolbar" aria-label="分组与排序">
+      <div class="seg" id="segGroup" role="group" aria-label="分组方式">
+        <span class="seg-lab">分组</span>
+        <button type="button" data-group="date" aria-pressed="true">按日期</button>
+        <button type="button" data-group="model" aria-pressed="false">按模型</button>
+        <button type="button" data-group="rating" aria-pressed="false">按评分</button>
+      </div>
+      <div class="seg" id="segSort" role="group" aria-label="排序方式">
+        <span class="seg-lab">排序</span>
+        <button type="button" data-sort="latest" aria-pressed="true">最新</button>
+        <button type="button" data-sort="rating" aria-pressed="false">评分</button>
+      </div>
+      <div class="seg" id="segDensity" role="group" aria-label="显示密度">
+        <button type="button" data-density="comfortable" aria-pressed="true">舒适</button>
+        <button type="button" data-density="compact" aria-pressed="false">紧凑</button>
+      </div>
+      <label class="search" id="searchBox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索文件名…" aria-label="搜索文件名">
+        <button class="clear" id="searchClear" type="button" aria-label="清除搜索">×</button>
+      </label>
+      <span class="result-meta" id="resultMeta"></span>
+      <button class="pill-btn" id="btnMulti" type="button" title="勾选 ≥2 张合并为一个版本组">⊞ 多选合并</button>
+    </div>
+
+    <div class="progress hidden" id="progress"><i id="progressBar"></i></div>
+
+    <div class="group-banner hidden" id="groupBanner">
+      <button class="pill-btn" id="btnGroupBack" type="button">← 返回相册</button>
+      <div>
+        <div class="gb-title" id="groupTitle">版本组</div>
+        <div class="gb-sub" id="groupSub"></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="pill-btn" id="btnDissolve" type="button">解散组</button>
+    </div>
+
+    <div id="sections"></div>
+    <div class="sentinel" id="sentinel" aria-hidden="true"></div>
+  </main>
 </div>
 
 <!-- 大图查看器 -->
-<!-- Lucian UX/UI Prompt #061 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#061 -->
 <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
   <div class="lb-top">
     <span class="lb-count" id="lbCount"></span>
+    <span class="lb-file" id="lbFile"></span>
     <button class="lb-close" id="lbClose" type="button" aria-label="关闭">×</button>
   </div>
-  <button class="lb-nav prev" id="lbPrev" type="button" aria-label="上一张">‹</button>
-  <figure class="lb-figure">
-    <img id="lbImg" src="" alt="">
-    <div class="lb-panel">
-      <figcaption id="lbCap"></figcaption>
-      <div class="lb-stars" id="lbStars"></div>
-      <div class="lb-ops hidden" id="lbOps"></div>
+  <div class="lb-body">
+    <div class="lb-stage" id="lbStage">
+      <button class="lb-nav prev" id="lbPrev" type="button" aria-label="上一张">‹</button>
+      <img id="lbImg" src="" alt="">
+      <button class="lb-nav next" id="lbNext" type="button" aria-label="下一张">›</button>
     </div>
-  </figure>
-  <button class="lb-nav next" id="lbNext" type="button" aria-label="下一张">›</button>
+    <aside class="lb-info" id="lbInfo" aria-label="图片信息"></aside>
+  </div>
 </div>
 
 <!-- 多选合并工具条 -->
 <div class="multi-bar" id="multiBar">
   <span class="cnt" id="multiCnt">已选 0 张</span>
-  <button class="mbtn" id="btnMultiAll" type="button">全选本册</button>
+  <button class="mbtn" id="btnMultiAll" type="button">全选当前视图</button>
   <button class="mbtn merge" id="btnMerge" type="button" disabled>合并成组</button>
   <button class="mbtn" id="btnMultiCancel" type="button">退出多选</button>
 </div>
 
-<!-- Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 -->
-<nav class="ux u041 bottom-nav" id="bottomNav" aria-label="主导航">
-  <span class="u041-shadow" aria-hidden="true"></span>
-  <div class="u041-bar" aria-hidden="true"></div>
-  <span class="u041-bub" aria-hidden="true"></span>
-  <ul class="u041-tabs" role="tablist" aria-label="主导航">
-    <li role="none"><button class="u041-tab" type="button" role="tab" aria-selected="true" data-nav="shelf"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h6.5v13H4zM13.5 5.5H20v13h-6.5z"/><path d="M4 18.5h16"/></svg></span><span class="u041-lab">书架</span></button></li>
-    <li role="none"><button class="u041-tab" type="button" role="tab" aria-selected="false" data-nav="trash"><span class="u041-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5h5v2M7 7l1 12h8l1-12M10.5 11v5M13.5 11v5"/></svg></span><span class="u041-lab">回收站</span></button></li>
-  </ul>
-</nav>
-
-<!-- Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435 -->
-<div class="ux u435 toast-dock" id="toastDock">
-  <div class="u435-rg" id="toastRg"></div>
-</div>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="starGold" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFD66B"/><stop offset=".6" stop-color="#FFAA2C"/><stop offset="1" stop-color="#FF7A45"/></linearGradient>
-</defs></svg>
+<div class="toast-dock" id="toastDock" aria-live="polite"></div>
 
 
 

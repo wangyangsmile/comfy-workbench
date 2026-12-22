@@ -6,14 +6,15 @@ import org.json.JSONObject
 /**
  * 服务器图库（ComfyUI output 目录）的数据契约。
  *
- * 数据源是 ComfyUI 里 Waxa-Studio 插件的资产管理接口——它建在 ComfyUI 自带的
+ * 数据源是自研插件 comfyui-WYGZT 的 houtai 资产接口——它建在 ComfyUI 自带的
  * `user/comfyui.db`（assets / asset_contents）之上，能列出**所有** output 文件，
  * 而不只是本 App 生成的那些。没有这个插件时整个图库 tab 走降级说明页（见 AssetApi.probe）。
  *
  * 接口契约（全部是相对 baseUrl 的路径）：
- * - 列表  `GET /waxa/assets/query?source=output&media_type=image&sort=generated&order=desc&limit=&offset=`
- * - 元数据 `GET /waxa/assets/meta?id=<id>&light=1`
- * - 移走  `POST /waxa/assets/move  {"ids":[…],"folder":"_trash"}`
+ * - 列表  `GET /houtai/assets/query?source=output&limit=&offset=`
+ * - 元数据 `GET /houtai/assets/meta?id=<id>&light=1`
+ * - 评分  `POST /houtai/assets/rating  {"ids":[…],"rating":0..5}`
+ * - 移走  `POST /houtai/assets/move  {"ids":[…],"folder":"_trash"}`（只挪进 _trash，绝不真删）
  *
  * 本文件只有纯函数与 data class，JVM 单测直接调用（见 AssetParseTest）。
  */
@@ -98,6 +99,9 @@ data class AssetPage(
 data class AssetResource(val type: String, val name: String, val weight: Double?) {
     val isLora: Boolean get() = type.equals("lora", ignoreCase = true)
 
+    /** 基座模型只认 `type=checkpoint`，其他资源类型（vae/clip 等）不冒充基座。 */
+    val isCheckpoint: Boolean get() = type.equals("checkpoint", ignoreCase = true)
+
     /** `Moss\style\x.safetensors` → `x`；只影响显示，写回不碰。 */
     val displayName: String
         get() {
@@ -110,11 +114,16 @@ data class AssetParams(
     val seed: Long? = null,
     val steps: Int? = null,
     val cfg: Double? = null,
+    val denoise: Double? = null,
     val sampler: String? = null,
     val scheduler: String? = null,
     val width: Int? = null,
     val height: Int? = null,
-)
+) {
+    val isEmpty: Boolean
+        get() = seed == null && steps == null && cfg == null && denoise == null &&
+            sampler == null && scheduler == null && width == null && height == null
+}
 
 /** 一张图的生成参数：大图页的三项（基座 / LoRA / 提示词）都从这里取。 */
 data class GenerationMeta(
@@ -126,14 +135,15 @@ data class GenerationMeta(
     val params: AssetParams?,
     val hasWorkflow: Boolean,
 ) {
-    val checkpoints: List<AssetResource> get() = resources.filter { !it.isLora }
+    val checkpoints: List<AssetResource> get() = resources.filter { it.isCheckpoint }
     val loras: List<AssetResource> get() = resources.filter { it.isLora }
 
     /** 基座显示名（可能为空：老图没存 workflow / 用了不认的加载器）。 */
     val checkpointName: String get() = checkpoints.firstOrNull()?.name.orEmpty()
 
     val isEmpty: Boolean
-        get() = prompt.isNullOrBlank() && resources.isEmpty() && params == null
+        get() = prompt.isNullOrBlank() && negative.isNullOrBlank() &&
+            resources.isEmpty() && (params == null || params.isEmpty)
 }
 
 fun parseRemoteAsset(o: JSONObject): RemoteAsset? {
@@ -182,23 +192,45 @@ fun parseFolderListing(o: JSONObject): FolderListing {
 }
 
 /**
- * `created_at` 有两种形状：老版本给毫秒数，Waxa 给 `"2026-12-14 14:48:43.406602"`（本地时间）。
- * 解析失败返回 null——排序由服务端负责，这个值只做展示。
+ * `created_at` 的形状与时区约定（相册按日期分组依赖它）：
+ * - 数字：epoch 毫秒（老形状）；小于 1e11 的按 epoch **秒**放大（秒级时间戳只有 10 位）。
+ * - 带时区的 ISO 字符串（`2026-12-14T14:48:43Z` / `...+00:00`）：按其时区解析。
+ * - 无时区的 `"2026-12-14 14:48:43.406602"`（ComfyUI assets 表的形状）：这是 **UTC**，
+ *   不是本地时间——界面分组时再转 Asia/Shanghai。早先按手机时区解释会让凌晨的图
+ *   错位到前一天（上海时区下差 8 小时）。
+ *
+ * 解析失败返回 null——这类图归入「更早」组，不炸列表。
  */
 private val CREATED_AT_FMT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss[.SSSSSS]")
 
+/** epoch 秒与毫秒的分界：秒级时间戳到 5138 年才够 1e11，毫秒级在 1973 年就已超过。 */
+private const val EPOCH_SECONDS_CEILING = 100_000_000_000L
+
+private fun epochToMillis(value: Long): Long? = when {
+    value <= 0L -> null
+    value < EPOCH_SECONDS_CEILING -> value * 1000L
+    else -> value
+}
+
 fun parseCreatedAt(o: JSONObject): Long? {
     return when (val raw = o.opt("created_at")) {
-        is Number -> raw.toLong().takeIf { it > 0 }
+        is Number -> epochToMillis(raw.toLong())
         is String -> {
             val s = raw.trim()
             if (s.isEmpty()) return null
-            s.toLongOrNull()?.takeIf { it > 0 } ?: runCatching {
-                java.time.LocalDateTime.parse(s, CREATED_AT_FMT)
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
-            }.getOrNull()
+            s.toLongOrNull()?.let { return epochToMillis(it) }
+            runCatching { java.time.Instant.parse(s).toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli() }.getOrNull()
+                ?: runCatching {
+                    java.time.LocalDateTime.parse(s, CREATED_AT_FMT)
+                        .toInstant(java.time.ZoneOffset.UTC)
+                        .toEpochMilli()
+                }.getOrNull()
+                ?: runCatching {
+                    java.time.LocalDateTime.parse(s)
+                        .toInstant(java.time.ZoneOffset.UTC)
+                        .toEpochMilli()
+                }.getOrNull()
         }
         else -> null
     }
@@ -217,6 +249,16 @@ fun parseAssetPage(o: JSONObject): AssetPage {
         total = if (o.has("total") && !o.isNull("total")) o.optInt("total", 0) else null,
     )
 }
+
+/** params 字段守卫：缺失 / JSON null / 非数字一律 null，绝不把缺失读成 0 展示。 */
+private fun JSONObject.optLongOrNull(key: String): Long? =
+    if (!has(key) || isNull(key)) null else optLong(key, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
+
+private fun JSONObject.optIntOrNull(key: String): Int? =
+    if (!has(key) || isNull(key)) null else optInt(key, Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE }
+
+private fun JSONObject.optDoubleOrNull(key: String): Double? =
+    if (!has(key) || isNull(key)) null else optDouble(key, Double.NaN).takeIf { !it.isNaN() }
 
 fun parseGenerationMeta(o: JSONObject): GenerationMeta {
     val params = o.optJSONObject("params")
@@ -243,13 +285,15 @@ fun parseGenerationMeta(o: JSONObject): GenerationMeta {
         resources = res,
         params = params?.let {
             AssetParams(
-                seed = if (it.has("seed")) it.optLong("seed") else null,
-                steps = if (it.has("steps")) it.optInt("steps") else null,
-                cfg = if (it.has("cfg")) it.optDouble("cfg") else null,
-                sampler = it.optString("sampler_name").takeIf { s -> s.isNotBlank() },
-                scheduler = it.optString("scheduler").takeIf { s -> s.isNotBlank() },
-                width = if (it.has("width")) it.optInt("width") else null,
-                height = if (it.has("height")) it.optInt("height") else null,
+                seed = it.optLongOrNull("seed") ?: it.optLongOrNull("noise_seed"),
+                steps = it.optIntOrNull("steps"),
+                cfg = it.optDoubleOrNull("cfg"),
+                denoise = it.optDoubleOrNull("denoise"),
+                sampler = it.optString("sampler_name").takeIf { s -> s.isNotBlank() && s != "null" }
+                    ?: it.optString("sampler").takeIf { s -> s.isNotBlank() && s != "null" },
+                scheduler = it.optString("scheduler").takeIf { s -> s.isNotBlank() && s != "null" },
+                width = it.optIntOrNull("width"),
+                height = it.optIntOrNull("height"),
             )
         },
         hasWorkflow = o.optBoolean("has_workflow", false),

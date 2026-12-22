@@ -121,9 +121,11 @@ class AssetParseTest {
                 put(JSONObject().put("type", "checkpoint").put("name", "krea2_turbo.safetensors"))
                 put(JSONObject().put("type", "lora").put("name", "Moss/style/真实系/空気感写真").put("weight", 0.8))
                 put(JSONObject().put("type", "lora").put("name", "Moss\\很好的工作流lora\\lora_latest.safetensors"))
+                // 非 checkpoint/lora 的资源不冒充基座
+                put(JSONObject().put("type", "vae").put("name", "ae.safetensors"))
             })
             put("params", JSONObject().apply {
-                put("seed", 12345L).put("steps", 8).put("cfg", 1.0)
+                put("seed", 12345L).put("steps", 8).put("cfg", 1.0).put("denoise", 0.75)
                 put("sampler_name", "euler").put("scheduler", "simple")
                 put("width", 1328).put("height", 1776)
             })
@@ -140,7 +142,12 @@ class AssetParseTest {
         assertEquals("lora_latest", meta.loras[1].displayName)
         assertEquals(8, meta.params!!.steps)
         assertEquals(12345L, meta.params!!.seed)
+        assertEquals(1.0, meta.params!!.cfg!!, 0.0001)
+        assertEquals(0.75, meta.params!!.denoise!!, 0.0001)
+        assertEquals("euler", meta.params!!.sampler)
+        assertEquals("simple", meta.params!!.scheduler)
         assertEquals(1328, meta.params!!.width)
+        assertEquals(1776, meta.params!!.height)
         assertTrue(meta.hasWorkflow)
         assertFalse(meta.isEmpty)
     }
@@ -180,21 +187,50 @@ class AssetParseTest {
     }
 
     @Test
-    fun createdAtAcceptsWaxaStringShape() {
-        // Waxa 真实返回："2026-12-14 14:48:43.406602"（本地时间，非毫秒数）
+    fun createdAtNaiveStringIsUtc() {
+        // ComfyUI assets 表形状："2026-12-14 14:48:43.406602" 是 UTC，不是本地时间；
+        // 界面分组时再转 Asia/Shanghai（+8h → 上海 22:48，仍是 14 日）。
         val fromString = parseCreatedAt(
             JSONObject().put("created_at", "2026-12-14 14:48:43.406602"),
         )
         val expected = java.time.LocalDateTime.of(2026, 12, 14, 14, 48, 43, 406_602_000)
-            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            .toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
         assertEquals(expected, fromString)
-        // 老形状：毫秒数照收
+        // 带 Z / 偏移的 ISO 形状按其时区解析
+        assertEquals(
+            java.time.Instant.parse("2026-12-14T14:48:43Z").toEpochMilli(),
+            parseCreatedAt(JSONObject().put("created_at", "2026-12-14T14:48:43Z")),
+        )
+        assertEquals(
+            java.time.Instant.parse("2026-12-14T14:48:43Z").toEpochMilli(),
+            parseCreatedAt(JSONObject().put("created_at", "2026-12-14T22:48:43+08:00")),
+        )
+        // 数字形状：毫秒照收，秒级（10 位）放大到毫秒
         assertEquals(1_700_000_000_000L, parseCreatedAt(JSONObject().put("created_at", 1_700_000_000_000L)))
+        assertEquals(1_700_000_000_000L, parseCreatedAt(JSONObject().put("created_at", 1_700_000_000L)))
         // 坏值不炸
         assertNull(parseCreatedAt(JSONObject().put("created_at", "not a date")))
         assertNull(parseCreatedAt(JSONObject()))
         // 数字形状仍能进 RemoteAsset
         assertEquals(1_700_000_000_000L, parseRemoteAsset(assetJson())!!.createdAt)
+    }
+
+    @Test
+    fun metaParamsNullFieldsStayNull() {
+        val json = JSONObject().apply {
+            put("id", "a2")
+            put("params", JSONObject().apply {
+                put("seed", JSONObject.NULL)
+                put("denoise", 0.6)
+            })
+        }
+        val meta = parseGenerationMeta(json)
+        // 缺失/null 绝不读成 0 展示
+        assertNull(meta.params!!.seed)
+        assertNull(meta.params!!.steps)
+        assertNull(meta.params!!.cfg)
+        assertEquals(0.6, meta.params!!.denoise!!, 0.0001)
+        assertFalse(meta.isEmpty)
     }
 
     @Test

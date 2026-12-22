@@ -12,7 +12,6 @@ import com.mie.kreaworkbench.KreaApp
 import com.mie.kreaworkbench.R
 import com.mie.kreaworkbench.data.assets.AssetGroup
 import com.mie.kreaworkbench.data.assets.FolderListing
-import com.mie.kreaworkbench.data.assets.GALLERY_PAGE_SIZE
 import com.mie.kreaworkbench.data.assets.GalleryAvailability
 import com.mie.kreaworkbench.data.assets.GenerationMeta
 import com.mie.kreaworkbench.data.api.baseUrl
@@ -151,12 +150,31 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 total = null
                 return
             }
-            val page = api.filteredPage(offset = 0)
-            offset = GALLERY_PAGE_SIZE
-            val visible = page.items.filter { it.showInAlbum }
+            // 相册改版：分组（日期/模型/评分）、文件名搜索与统计都在本地做，
+            // 只拉第一页的话这些都只覆盖最新 60 张。改为 200 一页拉全（上限
+            // MAX_ALBUM_ITEMS，超限时 hasMore 保持 true、滚动到底继续 loadMore）。
+            val collected = ArrayList<RemoteAsset>()
+            val seen = HashSet<String>()
+            var nextOffset = 0
+            var more = true
+            var serverTotal: Int? = null
+            while (more && collected.size < MAX_ALBUM_ITEMS) {
+                val page = api.filteredPage(offset = nextOffset, limit = ALBUM_PAGE_SIZE)
+                nextOffset += ALBUM_PAGE_SIZE
+                more = page.hasMore
+                if (serverTotal == null) serverTotal = page.total
+                page.items.filter { it.showInAlbum }.forEach { asset ->
+                    if (seen.add(asset.id)) collected.add(asset)
+                }
+                // 服务端整页都是 _trash/非 output 时 collected 不增长，靠 offset 推进；
+                // hasMore 为 false 时自然停，不会死循环。
+                if (page.items.isEmpty()) break
+            }
+            offset = nextOffset
+            val visible = collected
             items = visible
-            hasMore = page.hasMore
-            total = page.total
+            hasMore = more
+            total = serverTotal
             // 选中项收敛到还在列表里的（刷新后可能已不属于当前页）
             val alive = visible.mapTo(HashSet()) { it.id }
             if (selection.isNotEmpty()) selection = selection.filterTo(HashSet()) { it in alive }
@@ -182,8 +200,8 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
                 var guard = 0
                 var added = 0
                 while (guard < 3) {
-                    val page = api.filteredPage(offset = offset)
-                    offset += GALLERY_PAGE_SIZE
+                    val page = api.filteredPage(offset = offset, limit = ALBUM_PAGE_SIZE)
+                    offset += ALBUM_PAGE_SIZE
                     hasMore = page.hasMore
                     page.total?.let { total = it }
                     val fresh = page.items.filter { it.showInAlbum }.filter { a -> items.none { it.id == a.id } }
@@ -284,6 +302,11 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
 
     fun selectAll() {
         selection = items.mapTo(HashSet()) { it.id }
+    }
+
+    /** 全选当前可见（搜索过滤后）的图片，避免把搜不到的图也选上。 */
+    fun selectIds(ids: Collection<String>) {
+        selection = ids.toHashSet()
     }
 
     fun isSelected(id: String): Boolean = id in selection
@@ -547,5 +570,11 @@ class AssetGalleryModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** 竖图（3:4）占多数，未知比例时按它排版，加载完再校正，跳动最小。 */
         const val DEFAULT_RATIO = 0.75f
+
+        /** 拉全相册的单页大小（服务端上限 200）。 */
+        const val ALBUM_PAGE_SIZE = 200
+
+        /** 一次拉全的上限：超过后靠滚动 loadMore 继续，避免超大图库首屏等太久。 */
+        const val MAX_ALBUM_ITEMS = 6000
     }
 }

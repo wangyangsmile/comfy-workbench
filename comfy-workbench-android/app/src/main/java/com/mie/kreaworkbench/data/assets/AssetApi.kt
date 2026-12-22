@@ -132,11 +132,14 @@ class AssetApi(
         return parseFolderListing(json)
     }
 
-    /** r1.4.2：相册资产页（服务端默认折叠版本组，只返回封面一张；评分/搜索/文件夹已移除）。 */
-    suspend fun filteredPage(offset: Int = 0): AssetPage {
+    /**
+     * 相册资产页（服务端默认折叠版本组，只返回封面一张）。
+     * [limit] 服务端夹在 1..200；相册改版后分组/搜索/统计都在本地做，模型层用 200 一页拉全。
+     */
+    suspend fun filteredPage(offset: Int = 0, limit: Int = GALLERY_PAGE_SIZE): AssetPage {
         val base = settings.baseUrl()
         // v2.2.0：相册只展示 output 来源，排除 input/temp 等非 output 目录。
-        val q = "source=output&limit=" + GALLERY_PAGE_SIZE.coerceIn(1, 200) + "&offset=" + offset.coerceAtLeast(0)
+        val q = "source=output&limit=" + limit.coerceIn(1, 200) + "&offset=" + offset.coerceAtLeast(0)
         val json = http.callJson({
             Request.Builder().url(base + "$ROOT/assets/query?" + q).get().build()
         }, idempotent = true)
