@@ -117,6 +117,8 @@ import java.util.UUID
 import kotlin.math.abs
 import com.mie.kreaworkbench.ui.theme.kitInk
 import com.mie.kreaworkbench.ui.theme.kitDanger
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight

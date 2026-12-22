@@ -48,6 +48,11 @@ import com.composables.icons.lucide.Play
 import com.composables.icons.lucide.Volume2
 import com.composables.icons.lucide.VolumeX
 import com.mie.kreaworkbench.R
+import com.mie.kreaworkbench.ui.theme.kitAccent
+import com.mie.kreaworkbench.ui.theme.kitCard
+import com.mie.kreaworkbench.ui.theme.kitHairline
+import com.mie.kreaworkbench.ui.theme.kitInk
+import com.mie.kreaworkbench.ui.theme.kitSunk
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.Locale
