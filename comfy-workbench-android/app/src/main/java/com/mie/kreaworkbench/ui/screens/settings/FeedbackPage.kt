@@ -29,7 +29,7 @@ import com.mie.kreaworkbench.ui.components.LocalToaster
 import com.mie.kreaworkbench.ui.components.notify
 
 /**
- * r43：设置首页「反馈与建议」二级页。整组逻辑自关于页原样搬来（GitHub / Gitee / 酷安 /
+ * r43：设置首页「反馈与建议」二级页。整组逻辑自关于页原样搬来（GitHub / 酷安 /
  * 复制诊断信息）；酷安行在 [ABOUT_COOLAPK_URL] 为空时不显示，count 同步少 1。
  * vm 与设置页共用同一 Activity 级实例，诊断信息直接取当前状态。
  */
@@ -48,7 +48,7 @@ fun FeedbackPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
         ) {
             // 酷安行在常量为空时不显示，count 同步少 1（圆角靠 index/count 正确闭合）。
             val coolapk = aboutOpenUrl(ABOUT_COOLAPK_URL)
-            val feedbackCount = 3 + if (coolapk != null) 1 else 0
+            val feedbackCount = 2 + if (coolapk != null) 1 else 0
             CardGroup {
                 GroupedItem(
                     index = 0,
@@ -73,19 +73,9 @@ fun FeedbackPage(onBack: () -> Unit, vm: AppSettingsModel = viewModel()) {
                     },
                     headline = { Text(stringResource(R.string.about_feedback_github)) },
                 )
-                GroupedItem(
-                    index = 1,
-                    count = feedbackCount,
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ABOUT_GITEE_ISSUES_NEW_URL)))
-                        }
-                    },
-                    headline = { Text(stringResource(R.string.about_feedback_gitee)) },
-                )
                 if (coolapk != null) {
                     GroupedItem(
-                        index = 2,
+                        index = 1,
                         count = feedbackCount,
                         onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(coolapk))) }

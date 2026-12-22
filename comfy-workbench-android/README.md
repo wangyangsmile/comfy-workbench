@@ -6,9 +6,7 @@
 
 > 装上、连上你的 ComfyUI、挑一个内置模板，手机上点一下出图。不连线，不改节点。
 
-[![Release](https://img.shields.io/github/v/release/Mimikkoro1/comfy-workbench-android)](https://github.com/Mimikkoro1/comfy-workbench-android/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE) [![Android CI](https://github.com/Mimikkoro1/comfy-workbench-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Mimikkoro1/comfy-workbench-android/actions/workflows/android-ci.yml)
-
-国内访问 GitHub 不稳定的话，可以看 Gitee 镜像：[gitee.com/Mimikkoro1/comfy-workbench-android](https://gitee.com/Mimikkoro1/comfy-workbench-android)（代码同步，APK 以 GitHub Releases 为准）。
+[![Release](https://img.shields.io/github/v/release/wangyangsmile/comfy-workbench)](https://github.com/wangyangsmile/comfy-workbench/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE) [![Android 自动打包](https://github.com/wangyangsmile/comfy-workbench/actions/workflows/android-release.yml/badge.svg)](https://github.com/wangyangsmile/comfy-workbench/actions/workflows/android-release.yml)
 
 **Comfy工作台** 是一个原生 Android（Kotlin + Jetpack Compose）应用。自带 6 个内置模板，开箱就能出图；也可以把自己的 ComfyUI 工作流导出成 API 格式导进来。参数变成几个输入框：提示词、种子、尺寸、参考图、一条参考视频。点一下就提交到你自己的 ComfyUI。
 
@@ -16,7 +14,7 @@
 
 人不在电脑前，也能用同一套已经调好的工作流出图、图生图、图生视频、反推提示词。
 
-**最新版是 v0.6.0**（相对第一个稳定版 v0.5.0 的体验更新）。更早版本见 [Releases](https://github.com/Mimikkoro1/comfy-workbench-android/releases)。
+**最新版是 v0.6.0**（相对第一个稳定版 v0.5.0 的体验更新）。更早版本见 [Releases](https://github.com/wangyangsmile/comfy-workbench/releases)。
 
 ## v0.6.0 新在哪
 
@@ -145,6 +143,14 @@ gradlew.bat assembleRelease
 
 签名：复制 `keystore.properties.example` 为 `keystore.properties` 并填入 keystore。未配置时使用 debug 签名。
 
+### 自动打包与发布（GitHub Actions）
+
+仓库根目录 `.github/workflows/android-release.yml` 负责自动打包：先跑单元测试，再打 Release APK。
+
+- **需要的 Secrets**（仓库 Settings → Secrets and variables → Actions）：`KEYSTORE_BASE64`（签名文件 `krea-release.jks` 的 Base64 编码）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。缺任何一个工作流会直接失败，不会产出 debug 签名包。
+- **触发**：Actions 页手动 Run workflow 只产出 APK artifact（在该次运行页底部下载）；推送 `v*` tag（如 `v2.3.0`，须与 `versionName` 一致）则额外创建 GitHub Release 并附 APK，APP 应用内更新即读此 Release。
+- **签名一致性**：Secrets 里的 keystore 必须与手机上已装版本同签名，否则无法覆盖安装（需卸载重装、设置丢失）。签名文件与密码只存 Secrets，绝不进仓库。
+
 ## FAQ
 
 **连不上服务器 / 自动查找扫不到？** ComfyUI 要用 `--listen` 听 `0.0.0.0`。只听 `127.0.0.1` 时手机进不去。防火墙放行 8188。自动查找只走 WiFi 扫描，开着 VPN 也能找到，但访客网络、路由器 AP 隔离仍会扫不到；Android 17 上还要允许本应用访问局域网（连接前会有提示）。先用手机浏览器打开 `http://<ip>:8188` 看通不通。
@@ -208,7 +214,7 @@ Your own workflow (advanced): ComfyUI web UI, Workflow menu (File in newer versi
 
 Remote access (Pgyer, IPv6 + DDNS, Tailscale) is only for using it away from home.
 
-**New in v0.6.0** (older releases: [Releases](https://github.com/Mimikkoro1/comfy-workbench-android/releases))
+**New in v0.6.0** (older releases: [Releases](https://github.com/wangyangsmile/comfy-workbench/releases))
 
 - **Live preview (off by default)**: turn it on under Generate → More settings; while a job is running, ComfyUI preview frames cover the finished-image backdrop (memory only, never the gallery). Your PC needs `--preview-method auto` (or equivalent)
 - **Liquid glass**: the immersive UI switches to a clearer liquid-glass look

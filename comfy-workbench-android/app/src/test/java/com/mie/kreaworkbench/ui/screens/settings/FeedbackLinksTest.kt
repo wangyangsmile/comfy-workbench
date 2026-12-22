@@ -10,8 +10,8 @@ class FeedbackLinksTest {
 
     @Test
     fun buildsPrefilledIssueUrl() {
-        val url = buildGithubIssueUrl("https://github.com/Mimikkoro1/comfy-workbench-android", "[Feedback] ", "body")
-        assertTrue(url.startsWith("https://github.com/Mimikkoro1/comfy-workbench-android/issues/new?title="))
+        val url = buildGithubIssueUrl("https://github.com/wangyangsmile/comfy-workbench", "[Feedback] ", "body")
+        assertTrue(url.startsWith("https://github.com/wangyangsmile/comfy-workbench/issues/new?title="))
         assertTrue(url.contains("&body=body"))
     }
 

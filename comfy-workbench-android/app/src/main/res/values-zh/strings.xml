@@ -153,7 +153,6 @@
     <string name="settings_feedback">反馈与建议</string>
     <string name="settings_feedback_sub">GitHub · Gitee · 复制诊断信息</string>
     <string name="about_feedback_github">反馈到 GitHub</string>
-    <string name="about_feedback_gitee">反馈到 Gitee</string>
     <string name="about_feedback_coolapk">酷安反馈</string>
     <string name="about_copy_diagnostics">复制诊断信息</string>
     <string name="feedback_copied">已复制</string>
@@ -684,10 +683,6 @@
     <string name="update_later">稍后</string>
     <string name="update_no_notes">（无更新说明）</string>
     <!-- r40 update source -->
-    <string name="update_source">更新下载源</string>
-    <string name="update_source_option_auto">自动</string>
-    <string name="update_source_auto_cn">自动（国内）</string>
-    <string name="update_source_auto_global">自动（国外）</string>
     <!-- r40 in-app download -->
     <string name="update_download_install">下载并安装</string>
     <string name="update_download_cancel">取消下载</string>

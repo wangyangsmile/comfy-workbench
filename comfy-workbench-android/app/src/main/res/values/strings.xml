@@ -153,7 +153,6 @@
     <string name="settings_feedback">Feedback &amp; suggestions</string>
     <string name="settings_feedback_sub">GitHub · Gitee · Copy diagnostics</string>
     <string name="about_feedback_github">Send feedback on GitHub</string>
-    <string name="about_feedback_gitee">Send feedback on Gitee</string>
     <string name="about_feedback_coolapk">Feedback on Coolapk</string>
     <string name="about_copy_diagnostics">Copy diagnostics</string>
     <string name="feedback_copied">Copied</string>
@@ -684,10 +683,6 @@
     <string name="update_later">Later</string>
     <string name="update_no_notes">(No release notes)</string>
     <!-- r40 update source -->
-    <string name="update_source">Update source</string>
-    <string name="update_source_option_auto">Automatic</string>
-    <string name="update_source_auto_cn">Automatic (Mainland China)</string>
-    <string name="update_source_auto_global">Automatic (Global)</string>
     <!-- r40 in-app download -->
     <string name="update_download_install">Download &amp; install</string>
     <string name="update_download_cancel">Cancel download</string>

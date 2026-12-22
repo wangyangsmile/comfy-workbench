@@ -17,7 +17,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
-/** 最新 Release 的必要字段。version = tag 去掉前导 v。source = gitee / github。 */
+/** 最新 Release 的必要字段。version = tag 去掉前导 v。source 固定为 github。 */
 data class ReleaseInfo(
     val tag: String,
     val version: String,
@@ -39,14 +39,13 @@ sealed interface UpdateResult {
 /**
  * 轻量更新检查（round14）：比较 tag 与 BuildConfig.VERSION_NAME，有新版就弹窗（r40 起支持应用内下载）。
  * 启动自动检查最多 24h 一次、尊重「忽略此版本」，任何失败静默；关于页手动检查无视两者。
- * r40：国内优先 Gitee、失败换 GitHub；国外只 GitHub；设置里可手动固定源（Gitee 的 Release/附件
- * 由 GitHub Action 同步，可能暂时缺失，缺失即当失败回落）。
+ * 更新源为本仓库 wangyangsmile/comfy-workbench 的 GitHub Releases（旧仓与 Gitee 镜像已弃用，
+ * 历史设置里存的 gitee/auto 值一律按 GitHub 处理）。
  * 用独立 OkHttpClient：不挂 ComfyUI 的 Basic Auth 拦截器，走系统默认代理（不像 ComfyUI 客户端强制直连）。
  */
 object UpdateChecker {
-    const val GITHUB_LATEST_URL = "https://api.github.com/repos/Mimikkoro1/comfy-workbench-android/releases/latest"
-    const val GITEE_LATEST_URL = "https://gitee.com/api/v5/repos/Mimikkoro1/comfy-workbench-android/releases/latest"
-    const val RELEASES_PAGE = "https://github.com/Mimikkoro1/comfy-workbench-android/releases"
+    const val GITHUB_LATEST_URL = "https://api.github.com/repos/wangyangsmile/comfy-workbench/releases/latest"
+    const val RELEASES_PAGE = "https://github.com/wangyangsmile/comfy-workbench/releases"
     private const val AUTO_INTERVAL_MS = 24L * 60 * 60 * 1000
 
     /** 「是不是国内」按这两个时区/地区判，不申请任何权限。 */
@@ -74,19 +73,9 @@ object UpdateChecker {
     fun isInChina(): Boolean =
         TimeZone.getDefault().id in CHINA_TIME_ZONES || Locale.getDefault().country == "CN"
 
-    /** 按设置展开实际尝试顺序（r40）。 */
-    internal fun sourceOrder(updateSource: String): List<String> = when (updateSource) {
-        SettingsStore.UPDATE_SOURCE_GITEE -> listOf(
-            SettingsStore.UPDATE_SOURCE_GITEE,
-            SettingsStore.UPDATE_SOURCE_GITHUB,
-        )
-        SettingsStore.UPDATE_SOURCE_GITHUB -> listOf(SettingsStore.UPDATE_SOURCE_GITHUB)
-        else -> if (isInChina()) {
-            listOf(SettingsStore.UPDATE_SOURCE_GITEE, SettingsStore.UPDATE_SOURCE_GITHUB)
-        } else {
-            listOf(SettingsStore.UPDATE_SOURCE_GITHUB)
-        }
-    }
+    /** 更新源已统一为 GitHub；历史设置值（auto / gitee）一律按 GitHub 处理。 */
+    internal fun sourceOrder(updateSource: String): List<String> =
+        listOf(SettingsStore.UPDATE_SOURCE_GITHUB)
 
     /** 启动时调用：未到 24h 或失败返回 null；已忽略的 tag 也返回 null。 */
     suspend fun autoCheck(settings: SettingsStore): ReleaseInfo? = try {
@@ -116,35 +105,10 @@ object UpdateChecker {
         UpdateResult.Failed(e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName)
     }
 
-    /** 按顺序试各源；前一个源失败（HTTP 非 2xx / 无 tag_name / JSON 解析失败）自动换下一个。 */
-    private suspend fun fetchLatest(updateSource: String): ReleaseInfo = withContext(Dispatchers.IO) {
-        val order = sourceOrder(updateSource)
-        var lastError: Throwable? = null
-        for (source in order) {
-            try {
-                val info = fetchFrom(source)
-                // Gitee 能查到 Release 但没有 APK 附件：版本信息用 Gitee 的，apkUrl 再去 GitHub 拿一次
-                if (source == SettingsStore.UPDATE_SOURCE_GITEE && info.apkUrl == null) {
-                    runCatching { fetchApkFromGithub() }.getOrNull()?.let { (url, size) ->
-                        return@withContext info.copy(apkUrl = url, apkSize = size)
-                    }
-                }
-                return@withContext info
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                lastError = e
-            }
-        }
-        throw lastError ?: IOException("no update source")
-    }
+    /** 只查 GitHub 最新 Release；失败抛错由调用方处理。 */
+    private suspend fun fetchLatest(updateSource: String): ReleaseInfo = fetchGithub()
 
-    private suspend fun fetchFrom(source: String): ReleaseInfo = when (source) {
-        SettingsStore.UPDATE_SOURCE_GITEE -> fetchGitee()
-        else -> fetchGithub()
-    }
-
-    /** 只从 GitHub 拿最新 Release 的 APK 附件（Gitee 缺附件 / 下载兜底候选用），失败抛错由调用方吞掉。 */
+    /** 只从 GitHub 拿最新 Release 的 APK 附件（下载兜底候选用），失败抛错由调用方吞掉。 */
     internal suspend fun fetchApkFromGithub(): Pair<String, Long> {
         val info = fetchGithub()
         val url = info.apkUrl ?: throw IOException("no apk asset")
@@ -165,19 +129,7 @@ object UpdateChecker {
         }
     }
 
-    private suspend fun fetchGitee(): ReleaseInfo = withContext(Dispatchers.IO) {
-        val req = Request.Builder()
-            .url(GITEE_LATEST_URL)
-            .header("User-Agent", "ComfyWorkbench-Android/${BuildConfig.VERSION_NAME}")
-            .get()
-            .build()
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("Gitee HTTP ${resp.code}")
-            parseRelease(resp.body?.string().orEmpty(), SettingsStore.UPDATE_SOURCE_GITEE, RELEASES_PAGE)
-        }
-    }
-
-    /** GitHub / Gitee 的 latest 响应字段同名，一套解析共用。缺 tag_name 或 JSON 坏了都算失败。 */
+    /** 解析 GitHub latest Release 响应。缺 tag_name 或 JSON 坏了都算失败。 */
     private fun parseRelease(text: String, source: String, fallbackPage: String): ReleaseInfo {
         val o = JSONObject(text)
         val tag = o.optString("tag_name").trim()

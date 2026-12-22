@@ -139,7 +139,7 @@ class SettingsStore(private val context: Context) {
     // round14 更新检查：上次自动检查时间 + 用户忽略的 tag（不进 UserSettings，单独读写）
     private val kUpdateLast = longPreferencesKey("update_last_check")
     private val kUpdateIgnored = stringPreferencesKey("update_ignored_tag")
-    // r40 更新下载源：auto（默认）/ gitee / github（不进 UserSettings，单独读写）
+    // 更新下载源历史存值（auto / gitee / github）；现统一走 GitHub，旧值仅作兼容保留
     private val kUpdateSource = stringPreferencesKey("update_source")
     // r40 局域网扫描顺手记下的抽卡服务地址（不进 UserSettings，单独读写；最多 3 个，新扫描覆盖）
     private val kScannedGacha = stringPreferencesKey("scanned_gacha_urls")
