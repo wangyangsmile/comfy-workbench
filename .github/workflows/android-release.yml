@@ -1,0 +1,157 @@
+name: Android 自动打包发布
+
+# 触发方式：
+# - 手动：GitHub 仓库页 Actions → 本工作流 → Run workflow（只出 APK artifact，不发 Release）
+# - 打 tag：推送 v* tag（如 v2.3.0）→ 打包并创建 GitHub Release 附 APK，APP 应用内更新即读此 Release
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: comfy-workbench-android
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      # 签名 secrets 缺失时快速失败，绝不静默产出 debug 签名包冒充正式包
+      # （debug 签名无法覆盖安装已装的正式版）。只报缺哪个，不打印任何值。
+      - name: 检查签名 Secrets 是否齐全
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$KEYSTORE_BASE64" ] && missing="$missing KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && missing="$missing KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && missing="$missing KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::缺少签名 Secrets:$missing"
+            echo "请到仓库 Settings → Secrets and variables → Actions → New repository secret 逐个添加后重新运行。"
+            echo "KEYSTORE_BASE64 是签名文件 krea-release.jks 的 Base64 编码内容；其余三个分别是 keystore 密码、key 别名、key 密码。"
+            exit 1
+          fi
+          echo "签名 Secrets 齐全。"
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 配置 Gradle（带缓存）
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 配置 Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # 默认 packages 含已下架的 'tools' 包，会令 sdkmanager 失败
+          packages: 'platform-tools'
+
+      # compileSdk 37 对应平台包名为 platforms;android-37.0（旧 CI 实测），
+      # build-tools 36.0.0 为 AGP 9.1.1 本地实际使用版本。
+      - name: 安装 SDK 平台与构建工具
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;36.0.0" \
+            || sdkmanager "platforms;android-37" "build-tools;36.0.0"
+
+      - name: 注入签名文件
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/krea-release.jks
+          {
+            echo "storeFile=keystore/krea-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+          echo "签名文件已注入（内容不打印）。"
+
+      - name: 读取版本号并核对 tag
+        id: version
+        run: |
+          version=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
+          code=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "将打包 v$version (versionCode $code)"
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "v$version" ]; then
+            echo "::error::tag ${{ github.ref_name }} 与 versionName $version 不一致，请改 tag 或先升版本号，避免 APP 更新判定错乱。"
+            exit 1
+          fi
+
+      - name: 运行单元测试
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: 上传测试报告（失败排查用）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: comfy-workbench-android/app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: 打包 Release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      # UpdateChecker 取 Release 中第一个 .apk 附件，文件名带版本号便于辨认
+      - name: 整理 APK 文件名
+        id: apk
+        run: |
+          src=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          dest="comfy-workbench-v${{ steps.version.outputs.version }}.apk"
+          cp "$src" "$dest"
+          ls -lh "$dest"
+          echo "path=comfy-workbench-android/$dest" >> "$GITHUB_OUTPUT"
+          echo "name=$dest" >> "$GITHUB_OUTPUT"
+
+      - name: 上传 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: comfy-workbench-v${{ steps.version.outputs.version }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+
+      - name: 创建 GitHub Release 并附 APK（仅 tag 触发）
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Comfy工作台 ${{ github.ref_name }}
+          files: ${{ steps.apk.outputs.path }}
+          body: |
+            # Comfy工作台 ${{ github.ref_name }}
+
+            ## 中文
+            - **相册现代化重构**：按日期 / 模型（Moss、Krea2、Qwen2.1）/ 评分分组展示，统计条、文件名搜索、最新/评分排序
+            - **大图生图参数**：基座模型、LoRA 配方及强度、采样参数，正负提示词一键复制
+            - 卡片模型徽标与星级直评；版本组、回收站、多选下载保留
+            - 更新检查改为本仓库 GitHub Releases
+
+            ## English
+            - **Modernized gallery**: group by date / model (Moss, Krea2, Qwen2.1) / rating, with stats, filename search and sorting
+            - **Generation parameters in viewer**: base model, LoRA recipe with strengths, sampler settings, one-tap prompt copy
+            - Model badges and inline star rating on cards; version groups, trash and multi-select download kept
+            - Update checks now point to this repository's GitHub Releases
